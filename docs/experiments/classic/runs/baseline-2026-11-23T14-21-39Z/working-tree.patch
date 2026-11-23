@@ -1,0 +1,58 @@
+diff --git a/src/pricing.c b/src/pricing.c
+index 5f3960b..6c4b26c 100644
+--- a/src/pricing.c
++++ b/src/pricing.c
+@@ -15,7 +15,7 @@ int us_calculate_total(const us_cart_t *cart, const char *coupon, int vip,
+     }
+     out->subtotal = subtotal;
+     out->discount = 0;
+-    if (coupon && strcmp(coupon, "SAVE10") == 0 && out->subtotal > 10000) {
++    if (coupon && strcmp(coupon, "SAVE10") == 0 && out->subtotal >= 10000) {
+         out->discount += out->subtotal / 10;
+     } else if (coupon && strcmp(coupon, "FIXED5") == 0) {
+         out->discount += 500;
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 1c74ba3..c94492b 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -131,6 +131,32 @@ static void test_regular_total(void) {
+     MT_ASSERT_INT_EQ(1699, price.total);
+ }
+ 
++/* Requirement: PRICE-01, C-021; SAVE10 applies at and above 10000 cents.
++ * Category: boundary, table T04. Inputs: subtotals immediately below, at and
++ * above threshold, with zero tax and no VIP. Expected: US_OK and discounts
++ * 0, 1000 and 1000 cents respectively. */
++static void test_save10_threshold(void) {
++    static const struct { int64_t subtotal; int64_t discount; } cases[] = {
++        /* Below threshold: no discount. */
++        {9999, 0},
++        /* At threshold: discount 1000. */
++        {10000, 1000},
++        /* Above threshold: discount 1000. */
++        {10001, 1000}
++    };
++    size_t i;
++    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
++        us_product_t product = {0};
++        us_cart_t cart = {0};
++        us_price_t price = {0};
++        MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", cases[i].subtotal, 1));
++        MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
++        MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, "SAVE10", 0, 0, &price));
++        MT_ASSERT_TRUE(price.subtotal == cases[i].subtotal);
++        MT_ASSERT_TRUE(price.discount == cases[i].discount);
++    }
++}
++
+ /* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
+  * no greater than stock. Category: normal/boundary/malformed, table T02.
+  * Inputs: independently initialized products and quantities below.
+@@ -342,6 +368,7 @@ int main(void) {
+     MT_RUN(test_product_init_rejects_long_name);
+     MT_RUN(test_regular_cart_subtotal);
+     MT_RUN(test_regular_total);
++    MT_RUN(test_save10_threshold);
+     MT_RUN(test_product_reserve_boundaries);
+     MT_RUN(test_product_release_rejects_negative_quantity);
+     MT_RUN(test_product_release_rejects_stock_overflow);
