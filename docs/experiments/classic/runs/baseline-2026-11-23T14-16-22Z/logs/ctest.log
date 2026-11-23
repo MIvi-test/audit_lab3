@@ -1,0 +1,28 @@
+Test project /scratch/build
+    Start 1: unishop_tests
+1/1 Test #1: unishop_tests ....................***Failed    0.00 sec
+/src/tests/test_main.c:226: assertion failed: (long long)(US_ERR_RANGE) == (long long)(us_calculate_total(&cart, ((void *)0), 0, 0, &price))
+/src/tests/test_main.c:243: assertion failed: (long long)(US_ERR_RANGE) == (long long)(us_cart_subtotal(&cart))
+[PASS] test_product_regular_initialization
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+[PASS] test_product_reserve_boundaries
+[PASS] test_product_release_rejects_negative_quantity
+[PASS] test_product_release_rejects_stock_overflow
+[PASS] test_cart_accumulates_existing_sku
+[PASS] test_cart_rejects_quantity_overflow
+[PASS] test_cart_capacity_and_existing_item
+[PASS] test_cart_remove_last_from_full_cart
+[PASS] test_cart_subtotal_above_int_max
+[FAIL] test_cart_subtotal_rejects_multiplication_overflow
+[FAIL] test_cart_subtotal_rejects_addition_overflow
+13 tests, 2 failures
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.00 sec
+
+The following tests FAILED:
+	  1 - unishop_tests (Failed)
+Errors while running CTest

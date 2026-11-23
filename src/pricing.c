@@ -5,10 +5,15 @@
 int us_calculate_total(const us_cart_t *cart, const char *coupon, int vip,
                        int tax_basis_points, us_price_t *out) {
     int64_t discounted;
+    int64_t subtotal;
     if (!cart || !out || tax_basis_points > 10000) {
         return US_ERR_ARGUMENT;
     }
-    out->subtotal = us_cart_subtotal(cart);
+    subtotal = us_cart_subtotal(cart);
+    if (subtotal == US_ERR_RANGE) {
+        return US_ERR_RANGE;
+    }
+    out->subtotal = subtotal;
     out->discount = 0;
     if (coupon && strcmp(coupon, "SAVE10") == 0 && out->subtotal > 10000) {
         out->discount += out->subtotal / 10;

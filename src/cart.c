@@ -57,7 +57,18 @@ int64_t us_cart_subtotal(const us_cart_t *cart) {
         return 0;
     }
     for (i = 0; i < cart->count; ++i) {
-        total += cart->lines[i].product->price_cents * cart->lines[i].quantity;
+        int64_t price = cart->lines[i].product->price_cents;
+        int quantity = cart->lines[i].quantity;
+        int64_t line_total;
+        if (price < 0 || quantity < 0 ||
+            (quantity != 0 && price > INT64_MAX / quantity)) {
+            return US_ERR_RANGE;
+        }
+        line_total = price * quantity;
+        if (total > INT64_MAX - line_total) {
+            return US_ERR_RANGE;
+        }
+        total += line_total;
     }
     return total;
 }

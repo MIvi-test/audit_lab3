@@ -1,0 +1,2 @@
+/src/src/cart.c:60:54: runtime error: signed integer overflow: 9223372036854775807 * 2 cannot be represented in type 'int64_t' (aka 'long')
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior /src/src/cart.c:60:54 

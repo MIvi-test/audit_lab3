@@ -1,0 +1,52 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 6d92f67..c7605cc 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -212,6 +212,39 @@ static void test_cart_subtotal_above_int_max(void) {
+     MT_ASSERT_TRUE(memcmp(&product, &product_before, sizeof(product)) == 0);
+ }
+ 
++/* Requirement: subtotal arithmetic must not overflow int64_t.
++ * Category: boundary. Input: INT64_MAX cents with quantity two.
++ * Expected: US_ERR_RANGE; cart and output price remain unchanged. */
++static void test_cart_subtotal_rejects_multiplication_overflow(void) {
++    us_product_t product = {0};
++    us_cart_t cart = {0};
++    us_price_t price = {1, 2, 3, 4, 5};
++    us_price_t before = price;
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "MAX", "Item", INT64_MAX, 2));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 2));
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_cart_subtotal(&cart));
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_calculate_total(&cart, NULL, 0, 0, &price));
++    MT_ASSERT_TRUE(memcmp(&price, &before, sizeof(price)) == 0);
++    MT_ASSERT_INT_EQ(1, cart.count);
++    MT_ASSERT_INT_EQ(2, cart.lines[0].quantity);
++}
++
++/* Requirement: subtotal arithmetic must not overflow int64_t.
++ * Category: boundary. Input: INT64_MAX cents plus one cent.
++ * Expected: US_ERR_RANGE; both cart lines remain unchanged. */
++static void test_cart_subtotal_rejects_addition_overflow(void) {
++    us_product_t a = {0};
++    us_product_t b = {0};
++    us_cart_t cart = {0};
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&a, "MAX", "Item", INT64_MAX, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&b, "ONE", "Item", 1, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &a, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &b, 1));
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_cart_subtotal(&cart));
++    MT_ASSERT_INT_EQ(2, cart.count);
++    MT_ASSERT_TRUE(cart.lines[0].product == &a && cart.lines[1].product == &b);
++}
++
+ int main(void) {
+     MT_RUN(test_product_regular_initialization);
+     MT_RUN(test_regular_cart_subtotal);
+@@ -224,5 +257,7 @@ int main(void) {
+     MT_RUN(test_cart_capacity_and_existing_item);
+     MT_RUN(test_cart_remove_last_from_full_cart);
+     MT_RUN(test_cart_subtotal_above_int_max);
++    MT_RUN(test_cart_subtotal_rejects_multiplication_overflow);
++    MT_RUN(test_cart_subtotal_rejects_addition_overflow);
+     return MT_RESULT();
+ }
