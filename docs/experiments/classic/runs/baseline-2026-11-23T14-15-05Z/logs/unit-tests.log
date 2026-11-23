@@ -1,0 +1,13 @@
+/src/tests/test_main.c:210: assertion failed: us_cart_subtotal(&cart) == INT64_C(3000000000)
+[PASS] test_product_regular_initialization
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+[PASS] test_product_reserve_boundaries
+[PASS] test_product_release_rejects_negative_quantity
+[PASS] test_product_release_rejects_stock_overflow
+[PASS] test_cart_accumulates_existing_sku
+[PASS] test_cart_rejects_quantity_overflow
+[PASS] test_cart_capacity_and_existing_item
+[PASS] test_cart_remove_last_from_full_cart
+[FAIL] test_cart_subtotal_above_int_max
+11 tests, 1 failures
