@@ -7,3 +7,4 @@
 /oom-*
 /timeout-*
 __pycache__/
+/.worktrees/

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect initial measurements of an unchanged Git revision in isolation."""
+"""Measure a Git revision or explicit worktree snapshot in isolation."""
 
 import argparse
 import datetime as dt
@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 
+from artifact_transfer import MAX_FILES, MAX_TOTAL_BYTES, save_input
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE_REVISION = '6158118b53b4d210e0544fcc78d76b4d22ac2aa3'
@@ -33,6 +34,7 @@ import resource
 import subprocess
 import sys
 import time
+from artifact_transfer import collect_inputs
 
 # Inherited by builds, analyzers and programs. tmpfs separately limits total disk.
 resource.setrlimit(resource.RLIMIT_CPU, (180, 180))
@@ -84,7 +86,7 @@ def build(name, options):
         return False
     return run(name + '-build', ['cmake', '--build', directory, '--parallel', '2']) == 0
 
-if 'all' in checks and build('build', ['-DCMAKE_C_COMPILER=gcc']):
+if checks & {'all', 'unit'} and build('build', ['-DCMAKE_C_COMPILER=gcc']):
     run('ctest', ['ctest', '--test-dir', '/scratch/build', '--output-on-failure'])
     run('unit-tests', ['/scratch/build/unishop_tests'])
     run('cli', ['/scratch/build/unishop_cli'])
@@ -95,13 +97,13 @@ if 'all' in checks and build('build', ['-DCMAKE_C_COMPILER=gcc']):
 if 'all' in checks and build('build-clang', ['-DCMAKE_C_COMPILER=clang']):
     run('clang-unit-tests', ['/scratch/build-clang/unishop_tests'])
 
-if 'all' in checks and build('build-san', ['-DCMAKE_C_COMPILER=clang', '-DENABLE_SANITIZERS=ON']):
+if checks & {'all', 'sanitizers'} and build('build-san', ['-DCMAKE_C_COMPILER=clang', '-DENABLE_SANITIZERS=ON']):
     sanitizer_env = {'ASAN_OPTIONS': 'detect_leaks=1', 'UBSAN_OPTIONS': 'halt_on_error=1'}
     run('sanitizer-tests', ['/scratch/build-san/unishop_tests'], extra_env=sanitizer_env)
     run('sanitizer-cli', ['/scratch/build-san/unishop_cli'], extra_env=sanitizer_env)
 
 if checks & {'all', 'coverage'} and build('build-cov', ['-DCMAKE_C_COMPILER=gcc', '-DENABLE_COVERAGE=ON']):
-    # Only the three original unit/smoke cases run in this fresh coverage directory.
+    # Only the unit executable runs in this fresh coverage directory.
     run('coverage-unit-tests', ['/scratch/build-cov/unishop_tests'])
     options = ['gcovr', '--root', '/src', '/scratch/build-cov', '--filter', '/src/src/',
                '--gcov-object-directory', '/scratch/build-cov']
@@ -112,7 +114,7 @@ if checks & {'all', 'coverage'} and build('build-cov', ['-DCMAKE_C_COMPILER=gcc'
                                   '--html-self-contained', '--output', '-'],
         output_limit=2 * 1024**2)
 
-if 'all' in checks:
+if checks & {'all', 'static'}:
     run('cppcheck', ['cppcheck', '--enable=warning,style,performance,portability',
                     '--inconclusive', '--error-exitcode=1', '--std=c11',
                     '-I/src/include', '/src/src'])
@@ -121,14 +123,14 @@ if 'all' in checks:
                         '-I/src/include', '/src/src'])
 
 # Configure through scan-build so CMake caches its compiler wrapper.
-if 'all' in checks and run('scan-configure', ['scan-build', '--use-cc=/usr/bin/clang',
+if checks & {'all', 'static'} and run('scan-configure', ['scan-build', '--use-cc=/usr/bin/clang',
                          '-o', '/scratch/scan-reports', 'cmake', '-S', '/src',
                          '-B', '/scratch/build-scan', '-DCMAKE_BUILD_TYPE=Debug']) == 0:
     run('scan-build', ['scan-build', '--status-bugs', '--use-cc=/usr/bin/clang',
                       '-o', '/scratch/scan-reports', 'cmake', '--build',
                       '/scratch/build-scan', '--clean-first', '--parallel', '2'])
 
-if 'all' in checks and build('build-fuzz', ['-DCMAKE_C_COMPILER=clang', '-DBUILD_TESTING=OFF',
+if checks & {'all', 'fuzz'} and build('build-fuzz', ['-DCMAKE_C_COMPILER=clang', '-DBUILD_TESTING=OFF',
                       '-DBUILD_FUZZERS=ON', '-DENABLE_SANITIZERS=ON',
                       '-DCMAKE_C_FLAGS=-fsanitize=fuzzer-no-link']):
     Path('/scratch/corpus').mkdir()
@@ -182,19 +184,30 @@ if 'mutation' in checks and build('build-mull', [
     run('mutation', ['mull-runner', '--workers', '1', '--timeout', '1000',
                      '--no-cache', '--reporters', 'IDE', '--ide-reporter-show-killed',
                      '--allow-surviving', '/scratch/build-mull/unishop_tests'])
+
+# Export bounded fuzz inputs before the private tmpfs disappears. The host
+# independently validates every payload; its report directory is never mounted.
+artifacts, rejected = collect_inputs('/scratch')
+print(json.dumps({'kind': 'artifacts', 'records': artifacts, 'rejected': rejected}), flush=True)
 '''
 
 
 def parse_options(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--revision', default=BASELINE_REVISION,
+    source_options = parser.add_mutually_exclusive_group()
+    source_options.add_argument('--revision', default=BASELINE_REVISION,
                         help='Git revision to measure (default: original coursework commit)')
+    source_options.add_argument('--worktree', type=Path,
+                               help='Snapshot current source files from this worktree, including uncommitted tests')
+    parser.add_argument('--output-root', type=Path, default=ROOT / 'docs/reports',
+                        help='Trusted parent directory for the new report (never mounted into sandbox)')
     parser.add_argument('--cgroup-memory', action='store_true',
                         help='Compatibility flag; cgroup memory limits are always required')
     parser.add_argument('checks', nargs='*', metavar='CHECK')
     options = parser.parse_args(argv)
     options.checks = options.checks or ['all']
-    allowed = {'all', 'coverage', 'ubsan', 'fuzz-ubsan', 'parser-repro', 'mutation'}
+    allowed = {'all', 'unit', 'sanitizers', 'static', 'coverage', 'ubsan', 'fuzz',
+               'fuzz-ubsan', 'parser-repro', 'mutation'}
     if not set(options.checks) <= allowed:
         parser.error('Checks: ' + ', '.join(sorted(allowed)))
     return options
@@ -222,19 +235,26 @@ def main():
     checks = options.checks
     # Reject an unbounded launch before creating reports or executing tools.
     cgroup_memory = read_cgroup_memory()
-    resolved = command(['git', 'rev-parse', '--verify', '--end-of-options',
-                        options.revision + '^{commit}'])
+    tasks_max = (Path(cgroup_memory['path']) / 'pids.max').read_text().strip()
+    if tasks_max == 'max' or not 0 < int(tasks_max) <= 256:
+        raise SystemExit('Require cgroup TasksMax <= 256')
+    cgroup_memory['tasks_max'] = int(tasks_max)
+    source_root = options.worktree.resolve() if options.worktree else ROOT
+    source_git = ['git', '-C', str(source_root)]
+    requested_revision = 'HEAD' if options.worktree else options.revision
+    resolved = command(source_git + ['rev-parse', '--verify', '--end-of-options',
+                                     requested_revision + '^{commit}'])
     if resolved.returncode:
-        raise SystemExit('Cannot resolve requested revision: ' + options.revision)
+        raise SystemExit('Cannot resolve requested revision: ' + requested_revision)
     revision = resolved.stdout.strip()
     stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H-%M-%SZ')
-    output = ROOT / 'docs' / 'reports' / ('baseline-' + stamp)
+    output = options.output_root.resolve() / ('baseline-' + stamp)
     output.mkdir(parents=True, exist_ok=False)
     (output / 'logs').mkdir()
     print('REPORT_DIRECTORY=' + str(output), flush=True)
 
-    status = command(['git', 'status', '--short']).stdout
-    (output / 'working-tree.patch').write_text(command(['git', 'diff', '--',
+    status = command(source_git + ['status', '--short']).stdout
+    (output / 'working-tree.patch').write_text(command(source_git + ['diff', '--',
                                                       'src', 'include', 'tests', 'fuzz',
                                                       'CMakeLists.txt']).stdout)
     (output / 'git-status-before.txt').write_text(status)
@@ -242,7 +262,8 @@ def main():
     if old_log.is_file():
         (output / 'previous-LastTest.log').write_text(old_log.read_text())
 
-    tracked = command(['git', 'ls-tree', '-r', '--name-only', revision]).stdout.splitlines()
+    tracked = command(source_git + (['ls-files', '--cached', '--others', '--exclude-standard']
+                      if options.worktree else ['ls-tree', '-r', '--name-only', revision])).stdout.splitlines()
     selected = [name for name in tracked if name.startswith(('src/', 'include/', 'tests/', 'fuzz/'))
                 or name in ['CMakeLists.txt', 'README.md']]
     manifest = []
@@ -273,19 +294,34 @@ def main():
         'debuginfod', 'glibc', 'mull22-bin']).stdout)
 
     records = []
+    artifacts, artifact_rejections = [], []
     with tempfile.TemporaryDirectory(prefix='unishop-baseline-') as temp:
         source = Path(temp) / 'scratch' / 'source'
         source.mkdir(parents=True)
         for name in selected:
-            data = subprocess.run(['git', 'show', f'{revision}:{name}'], cwd=ROOT,
-                                  env=SAFE_ENV, check=True, capture_output=True).stdout
+            current = source_root / name
+            if not current.resolve().is_relative_to(source_root) or current.is_symlink():
+                raise SystemExit('Refuse source outside selected worktree: ' + name)
+            if options.worktree and not current.exists():
+                continue  # A tracked deletion belongs to the selected snapshot.
+            reference = subprocess.run(source_git + ['show', f'{revision}:{name}'], cwd=ROOT,
+                                       env=SAFE_ENV, capture_output=True)
+            if reference.returncode and not options.worktree:
+                raise SystemExit('Cannot extract source: ' + name)
+            baseline_data = reference.stdout if not reference.returncode else None
+            working = current.read_bytes() if current.exists() else None
+            data = working if options.worktree else baseline_data
             target = source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-            working = (ROOT / name).read_bytes()
-            manifest.append({'path': name, 'revision_sha256': hashlib.sha256(data).hexdigest(),
-                             'working_sha256': hashlib.sha256(working).hexdigest(),
-                             'working_matches_revision': working == data})
+            if options.worktree:
+                saved_source = output / 'source' / name
+                saved_source.parent.mkdir(parents=True, exist_ok=True)
+                saved_source.write_bytes(data)
+            manifest.append({'path': name, 'executed_sha256': hashlib.sha256(data).hexdigest(),
+                             'revision_sha256': hashlib.sha256(baseline_data).hexdigest() if baseline_data is not None else None,
+                             'working_sha256': hashlib.sha256(working).hexdigest() if working is not None else None,
+                             'working_matches_revision': working == baseline_data})
         runner = Path(temp) / 'runner.py'
         runner.write_text(RUNNER)
         args = ['unshare', '--user', '--map-root-user', '--mount', '--net',
@@ -295,6 +331,7 @@ def main():
                 '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib', '/lib64',
                 '--proc', '/proc', '--dev', '/dev', '--dir', '/etc',
                 '--ro-bind', str(source), '/src', '--ro-bind', str(runner), '/runner.py',
+                '--ro-bind', str(ROOT / 'scripts/artifact_transfer.py'), '/artifact_transfer.py',
                 '--size', str(256 * 1024**2), '--tmpfs', '/scratch',
                 '--chdir', '/scratch', '--clearenv']
         if 'parser-repro' in checks:
@@ -320,6 +357,18 @@ def main():
             try:
                 for line in process.stdout:
                     record = json.loads(line)
+                    if record.get('kind') == 'artifacts':
+                        payloads = record['records']
+                        if (len(artifacts) + len(payloads) > MAX_FILES
+                                or sum(item['size'] for item in artifacts)
+                                + sum(item['size'] for item in payloads) > MAX_TOTAL_BYTES):
+                            raise ValueError('artifact bundle exceeds transfer limits')
+                        for payload in payloads:
+                            artifacts.append(save_input(output, payload))
+                        artifact_rejections.extend(record['rejected'])
+                        print(f'preserved fuzz inputs: {len(artifacts)}; '
+                              f'rejected: {len(artifact_rejections)}', flush=True)
+                        continue
                     text = record.pop('output')
                     log_name = ('coverage.html' if record['name'] == 'coverage-html'
                                 else 'logs/' + record['name'] + '.log')
@@ -332,11 +381,15 @@ def main():
             finally:
                 watchdog.cancel()
 
-    metadata = {'time_utc': stamp, 'revision': revision, 'requested_revision': options.revision,
+    metadata = {'time_utc': stamp, 'revision': revision, 'requested_revision': requested_revision,
                 'working_status': status, 'checks': checks,
-                'scope': 'AI-assisted initial baseline using existing tests; not a full audit',
-                'source_used_for_execution': 'isolated read-only copy of resolved revision; working tree untouched',
+                'scope': 'AI-operated isolated checks; completeness assessed in experiment journal',
+                'collector_command': [sys.executable, *sys.argv],
+                'source_used_for_execution': ('isolated read-only snapshot of selected worktree'
+                                             if options.worktree else 'isolated read-only copy of resolved revision'),
+                'source_worktree': str(source_root) if options.worktree else None,
                 'manifest': manifest, 'commands': records, 'sandbox_exit_code': sandbox_rc,
+                'artifacts': artifacts, 'artifact_rejections': artifact_rejections,
                 'sandbox': {'network': 'separate empty network namespace',
                             'source_and_toolchain': 'read-only',
                             'writable': 'ephemeral /scratch tmpfs; private /dev and /proc',

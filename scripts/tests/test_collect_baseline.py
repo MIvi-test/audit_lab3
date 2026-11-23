@@ -4,7 +4,9 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 SPEC = importlib.util.spec_from_file_location(
     'collect_baseline', Path(__file__).resolve().parents[1] / 'collect_baseline.py')
@@ -32,6 +34,19 @@ class BaselineConfigurationTests(unittest.TestCase):
     def test_existing_systemd_command_remains_valid(self):
         options = collector.parse_options(['--cgroup-memory', 'all', 'mutation'])
         self.assertEqual(options.checks, ['all', 'mutation'])
+
+    # Requirement: check pending regressions without measuring another revision.
+    # Category: normal. Input: explicit worktree; expected: snapshot mode selected.
+    def test_selects_explicit_worktree_snapshot(self):
+        options = collector.parse_options(['--worktree', '/tmp/fixture', 'ubsan'])
+        self.assertEqual(options.worktree, Path('/tmp/fixture'))
+        self.assertEqual(options.checks, ['ubsan'])
+
+    # Requirement: avoid ambiguous provenance. Category: malformed.
+    # Input: both snapshot and revision selectors. Expected: parser rejects.
+    def test_rejects_combined_revision_and_worktree(self):
+        with self.assertRaises(SystemExit):
+            collector.parse_options(['--worktree', '/tmp/fixture', '--revision', 'HEAD'])
 
     # Requirement: reject missing resource limits. Category: negative/boundary.
     # Inputs: unlimited memory, >1 GiB, or nonzero swap (each case below).

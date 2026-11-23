@@ -1,0 +1,51 @@
+{
+  "checked_utc": "2026-11-23T13:50:34.145101+00:00",
+  "worktrees": [
+    {
+      "approach": "classic",
+      "revision": "6158118b53b4d210e0544fcc78d76b4d22ac2aa3",
+      "source_matches_manifest": true,
+      "status": "?? docs/\n"
+    },
+    {
+      "approach": "ai-assisted",
+      "revision": "6158118b53b4d210e0544fcc78d76b4d22ac2aa3",
+      "source_matches_manifest": true,
+      "status": ""
+    },
+    {
+      "approach": "ai-auto",
+      "revision": "6158118b53b4d210e0544fcc78d76b4d22ac2aa3",
+      "source_matches_manifest": true,
+      "status": ""
+    }
+  ],
+  "existing_root_cart_preserved": true,
+  "infrastructure_tests": {
+    "unit": "run-p327658-i334630.service",
+    "tests": 10,
+    "exit_status": 0,
+    "runtime_seconds": 0.067,
+    "memory_peak": "11.8M",
+    "limits": {
+      "MemoryMax": "1G",
+      "MemorySwapMax": 0,
+      "TasksMax": 256,
+      "RuntimeMaxSec": 360
+    },
+    "command": "systemd-run --user --wait --pipe --collect --property=MemoryMax=1G --property=MemorySwapMax=0 --property=TasksMax=256 --property=RuntimeMaxSec=360 --working-directory=/home/mivi/Documents/Языки программирования/testing-c-coursework /usr/bin/python3 -m unittest discover -s scripts/tests -v"
+  },
+  "failed_attempts": [
+    {
+      "cause": "sandbox denies user bus",
+      "exit_status": 1
+    },
+    {
+      "unit": "run-p327585-i344931.service",
+      "cause": "missing WorkingDirectory; discovery did not run",
+      "exit_status": 1
+    }
+  ],
+  "snapshot_validation_report": "docs/reports/baseline-2026-11-23T13-49-54Z",
+  "artifact_validation_report": "docs/reports/baseline-2026-11-23T13-41-11Z"
+}
