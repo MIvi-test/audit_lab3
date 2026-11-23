@@ -1,0 +1,2 @@
+phase,started_utc,finished_utc,kind,limitations
+3.2.1,2026-11-23T13:45:27+00:00,2026-11-23T13:51:42.623272+00:00,wall interval,includes pause between sessions; not active model time

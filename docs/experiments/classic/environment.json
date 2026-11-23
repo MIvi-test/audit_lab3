@@ -1,0 +1,15 @@
+{
+  "started_utc": "2026-11-23T13:45:27.009921+00:00",
+  "mode": "fixed seven-stage classical-tool procedure operated by AI",
+  "source_revision": "6158118b53b4d210e0544fcc78d76b4d22ac2aa3",
+  "specification_source_path": "/home/mivi/Documents/\u042f\u0437\u044b\u043a\u0438 \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u044f/\u041a\u0443\u0440\u0441\u043e\u0432\u0430\u044f.docx",
+  "specification_sha256": "9bf422e195930d53e889687343d189d09713f7028293f075723694c5b81fe2d6",
+  "specification_excerpt": "specification.txt",
+  "author": "Codex AI agent",
+  "model_version": "not exposed in retained execution metadata",
+  "preknowledge": [
+    "Preparation disclosed a parser bounds defect; no blind-independence claim"
+  ],
+  "dynamic_checks_at_this_stage": false,
+  "validation": "source/header cross-check; condition schema and requirement traceability"
+}
