@@ -1,0 +1,41 @@
+diff --git a/src/product.c b/src/product.c
+index 521287f..114f334 100644
+--- a/src/product.c
++++ b/src/product.c
+@@ -26,7 +26,7 @@ int us_product_reserve(us_product_t *product, int quantity) {
+ }
+ 
+ int us_product_release(us_product_t *product, int quantity) {
+-    if (!product) {
++    if (!product || quantity < 0) {
+         return US_ERR_ARGUMENT;
+     }
+     product->stock += quantity;
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 068f6f9..10cc191 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -79,10 +79,23 @@ static void test_product_reserve_boundaries(void) {
+     }
+ }
+ 
++/* Requirement: STOCK-01, C-010; release must reject negative quantity.
++ * Category: malformed. Input: product with stock 5, quantity -1.
++ * Expected: US_ERR_ARGUMENT; product remains unchanged. */
++static void test_product_release_rejects_negative_quantity(void) {
++    us_product_t product = {0};
++    us_product_t before;
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 5));
++    before = product;
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_release(&product, -1));
++    MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
++}
++
+ int main(void) {
+     MT_RUN(test_product_regular_initialization);
+     MT_RUN(test_regular_cart_subtotal);
+     MT_RUN(test_regular_total);
+     MT_RUN(test_product_reserve_boundaries);
++    MT_RUN(test_product_release_rejects_negative_quantity);
+     return MT_RESULT();
+ }

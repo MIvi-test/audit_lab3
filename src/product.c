@@ -26,7 +26,7 @@ int us_product_reserve(us_product_t *product, int quantity) {
 }
 
 int us_product_release(us_product_t *product, int quantity) {
-    if (!product) {
+    if (!product || quantity < 0) {
         return US_ERR_ARGUMENT;
     }
     product->stock += quantity;
