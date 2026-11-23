@@ -326,6 +326,41 @@ static void test_shipping_threshold(void) {
     }
 }
 
+/* Requirement: ORDER-01, C-044/C-045; payment is allowed only from NEW.
+ * Category: state transition, table T06. Inputs: each of four order statuses.
+ * Expected: NEW becomes PAID with US_OK; all other statuses return
+ * US_ERR_STATE and preserve the entire order and stock. */
+static void test_order_pay_transitions(void) {
+    static const struct { us_order_status_t initial; int status; us_order_status_t final; } cases[] = {
+        /* NEW -> PAID is allowed. */
+        {US_ORDER_NEW, US_OK, US_ORDER_PAID},
+        /* PAID -> PAID is forbidden. */
+        {US_ORDER_PAID, US_ERR_STATE, US_ORDER_PAID},
+        /* SHIPPED -> PAID is forbidden. */
+        {US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED},
+        /* CANCELLED -> PAID is forbidden. */
+        {US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED}
+    };
+    size_t i;
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        us_product_t product = {0};
+        us_order_t order = {0};
+        us_order_t before;
+        MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 5));
+        order.cart.lines[0].product = &product;
+        order.cart.lines[0].quantity = 1;
+        order.cart.count = 1;
+        order.status = cases[i].initial;
+        before = order;
+        MT_ASSERT_INT_EQ(cases[i].status, us_order_pay(&order));
+        MT_ASSERT_INT_EQ(cases[i].final, order.status);
+        MT_ASSERT_INT_EQ(5, product.stock);
+        if (cases[i].status != US_OK) {
+            MT_ASSERT_TRUE(memcmp(&order, &before, sizeof(order)) == 0);
+        }
+    }
+}
+
 /* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
  * no greater than stock. Category: normal/boundary/malformed, table T02.
  * Inputs: independently initialized products and quantities below.
@@ -545,6 +580,7 @@ int main(void) {
     MT_RUN(test_tax_rounds_half_up);
     MT_RUN(test_total_rejects_addition_overflow);
     MT_RUN(test_shipping_threshold);
+    MT_RUN(test_order_pay_transitions);
     MT_RUN(test_product_reserve_boundaries);
     MT_RUN(test_product_release_rejects_negative_quantity);
     MT_RUN(test_product_release_rejects_stock_overflow);

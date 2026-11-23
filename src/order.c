@@ -31,6 +31,9 @@ int us_order_pay(us_order_t *order) {
     if (!order) {
         return US_ERR_ARGUMENT;
     }
+    if (order->status != US_ORDER_NEW) {
+        return US_ERR_STATE;
+    }
     order->status = US_ORDER_PAID;
     return US_OK;
 }
