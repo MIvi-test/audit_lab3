@@ -1,0 +1,8 @@
+/src/tests/test_main.c:104: assertion failed: (long long)(US_ERR_RANGE) == (long long)(us_product_release(&product, 1))
+[PASS] test_product_regular_initialization
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+[PASS] test_product_reserve_boundaries
+[PASS] test_product_release_rejects_negative_quantity
+[FAIL] test_product_release_rejects_stock_overflow
+6 tests, 1 failures

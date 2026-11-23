@@ -1,5 +1,7 @@
 #include "minitest.h"
 
+#include <limits.h>
+
 #include "unishop/order.h"
 #include "unishop/storage.h"
 
@@ -91,11 +93,24 @@ static void test_product_release_rejects_negative_quantity(void) {
     MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
 }
 
+/* Requirement: STOCK-01, C-011; released stock must remain representable.
+ * Category: boundary. Input: stock INT_MAX, release quantity 1.
+ * Expected: US_ERR_RANGE; product remains unchanged and no overflow occurs. */
+static void test_product_release_rejects_stock_overflow(void) {
+    us_product_t product = {0};
+    us_product_t before;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, INT_MAX));
+    before = product;
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_release(&product, 1));
+    MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
+}
+
 int main(void) {
     MT_RUN(test_product_regular_initialization);
     MT_RUN(test_regular_cart_subtotal);
     MT_RUN(test_regular_total);
     MT_RUN(test_product_reserve_boundaries);
     MT_RUN(test_product_release_rejects_negative_quantity);
+    MT_RUN(test_product_release_rejects_stock_overflow);
     return MT_RESULT();
 }

@@ -1,0 +1,58 @@
+diff --git a/src/product.c b/src/product.c
+index 114f334..5389a79 100644
+--- a/src/product.c
++++ b/src/product.c
+@@ -1,5 +1,6 @@
+ #include "unishop/product.h"
+ 
++#include <limits.h>
+ #include <string.h>
+ 
+ int us_product_init(us_product_t *product, const char *sku, const char *name,
+@@ -29,6 +30,9 @@ int us_product_release(us_product_t *product, int quantity) {
+     if (!product || quantity < 0) {
+         return US_ERR_ARGUMENT;
+     }
++    if (product->stock > INT_MAX - quantity) {
++        return US_ERR_RANGE;
++    }
+     product->stock += quantity;
+     return US_OK;
+ }
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 10cc191..8266ae0 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -1,5 +1,7 @@
+ #include "minitest.h"
+ 
++#include <limits.h>
++
+ #include "unishop/order.h"
+ #include "unishop/storage.h"
+ 
+@@ -91,11 +93,24 @@ static void test_product_release_rejects_negative_quantity(void) {
+     MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
+ }
+ 
++/* Requirement: STOCK-01, C-011; released stock must remain representable.
++ * Category: boundary. Input: stock INT_MAX, release quantity 1.
++ * Expected: US_ERR_RANGE; product remains unchanged and no overflow occurs. */
++static void test_product_release_rejects_stock_overflow(void) {
++    us_product_t product = {0};
++    us_product_t before;
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, INT_MAX));
++    before = product;
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_release(&product, 1));
++    MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
++}
++
+ int main(void) {
+     MT_RUN(test_product_regular_initialization);
+     MT_RUN(test_regular_cart_subtotal);
+     MT_RUN(test_regular_total);
+     MT_RUN(test_product_reserve_boundaries);
+     MT_RUN(test_product_release_rejects_negative_quantity);
++    MT_RUN(test_product_release_rejects_stock_overflow);
+     return MT_RESULT();
+ }
