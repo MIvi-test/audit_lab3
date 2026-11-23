@@ -6,6 +6,7 @@ int us_order_create(us_order_t *order, unsigned id, const char *username,
                     us_cart_t *cart, const char *coupon, int vip, int tax_basis_points) {
     size_t i;
     int rc;
+    us_price_t price;
     if (!order || !username || !cart) {
         return US_ERR_ARGUMENT;
     }
@@ -19,10 +20,15 @@ int us_order_create(us_order_t *order, unsigned id, const char *username,
             return rc;
         }
     }
-    rc = us_calculate_total(cart, coupon, vip, tax_basis_points, &order->price);
+    rc = us_calculate_total(cart, coupon, vip, tax_basis_points, &price);
     if (rc != US_OK) {
+        while (i > 0) {
+            --i;
+            (void)us_product_release(cart->lines[i].product, cart->lines[i].quantity);
+        }
         return rc;
     }
+    order->price = price;
     order->id = id;
     strcpy(order->username, username);
     order->cart = *cart;

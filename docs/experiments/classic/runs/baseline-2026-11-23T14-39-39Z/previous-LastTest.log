@@ -1,0 +1,22 @@
+Start testing: Nov 23 15:31 MSK
+----------------------------------------------------------
+1/1 Testing: unishop_tests
+1/1 Test: unishop_tests
+Command: "/home/mivi/Documents/Языки программирования/testing-c-coursework/build/unishop_tests"
+Directory: /home/mivi/Documents/Языки программирования/testing-c-coursework/build
+"unishop_tests" start time: Nov 23 15:31 MSK
+Output:
+----------------------------------------------------------
+[PASS] test_product_regular_initialization
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+3 tests, 0 failures
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"unishop_tests" end time: Nov 23 15:31 MSK
+"unishop_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Nov 23 15:31 MSK
