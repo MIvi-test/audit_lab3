@@ -1,0 +1,48 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index c94492b..ebb0be1 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -157,6 +157,35 @@ static void test_save10_threshold(void) {
+     }
+ }
+ 
++/* Requirement: PRICE-02, C-022; FIXED5 cannot reduce the base below zero.
++ * Category: boundary, table T04. Inputs: subtotals 0, 499, 500 and 501;
++ * FIXED5, zero tax, no VIP. Expected: US_OK; effective discount is capped at
++ * subtotal, with totals 499, 499, 499 and 500 respectively. */
++static void test_fixed5_clamps_discounted_base(void) {
++    static const struct { int64_t subtotal; int64_t discount; int64_t total; } cases[] = {
++        /* Empty-valued item: discount 0, total 499. */
++        {0, 0, 499},
++        /* Below coupon value: discount 499, total 499. */
++        {499, 499, 499},
++        /* Equal to coupon value: discount 500, total 499. */
++        {500, 500, 499},
++        /* Above coupon value: discount 500, total 500. */
++        {501, 500, 500}
++    };
++    size_t i;
++    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
++        us_product_t product = {0};
++        us_cart_t cart = {0};
++        us_price_t price = {0};
++        MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", cases[i].subtotal, 1));
++        MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
++        MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, "FIXED5", 0, 0, &price));
++        MT_ASSERT_TRUE(price.subtotal == cases[i].subtotal);
++        MT_ASSERT_TRUE(price.discount == cases[i].discount);
++        MT_ASSERT_TRUE(price.total == cases[i].total);
++    }
++}
++
+ /* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
+  * no greater than stock. Category: normal/boundary/malformed, table T02.
+  * Inputs: independently initialized products and quantities below.
+@@ -369,6 +398,7 @@ int main(void) {
+     MT_RUN(test_regular_cart_subtotal);
+     MT_RUN(test_regular_total);
+     MT_RUN(test_save10_threshold);
++    MT_RUN(test_fixed5_clamps_discounted_base);
+     MT_RUN(test_product_reserve_boundaries);
+     MT_RUN(test_product_release_rejects_negative_quantity);
+     MT_RUN(test_product_release_rejects_stock_overflow);
