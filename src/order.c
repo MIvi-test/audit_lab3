@@ -39,7 +39,7 @@ int us_order_pay(us_order_t *order) {
 }
 
 int us_order_ship(us_order_t *order) {
-    if (!order || order->status == US_ORDER_CANCELLED) {
+    if (!order || order->status != US_ORDER_PAID) {
         return US_ERR_STATE;
     }
     order->status = US_ORDER_SHIPPED;
