@@ -1,0 +1,32 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index c7605cc..39d168b 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -15,6 +15,19 @@ static void test_product_regular_initialization(void) {
+     MT_ASSERT_INT_EQ(2000, product.price_cents);
+ }
+ 
++/* Requirement: product price is nonnegative. Category: boundary/malformed.
++ * Input: prices 0 and -1, otherwise valid product fields.
++ * Expected: zero succeeds; -1 returns US_ERR_ARGUMENT and preserves the product. */
++static void test_product_init_price_boundary(void) {
++    us_product_t product = {0};
++    us_product_t before;
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 0, 5));
++    MT_ASSERT_INT_EQ(0, product.price_cents);
++    before = product;
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_init(&product, "B", "Other", -1, 1));
++    MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
++}
++
+ /* Requirement: subtotal sums product price times quantity. Category: normal.
+  * Input: 2*1000 + 1*500. Expected: subtotal=2500. */
+ static void test_regular_cart_subtotal(void) {
+@@ -247,6 +260,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ 
+ int main(void) {
+     MT_RUN(test_product_regular_initialization);
++    MT_RUN(test_product_init_price_boundary);
+     MT_RUN(test_regular_cart_subtotal);
+     MT_RUN(test_regular_total);
+     MT_RUN(test_product_reserve_boundaries);
