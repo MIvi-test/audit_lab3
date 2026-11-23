@@ -1,5 +1,6 @@
 #include "unishop/cart.h"
 
+#include <limits.h>
 #include <string.h>
 
 void us_cart_init(us_cart_t *cart) {
@@ -15,7 +16,10 @@ int us_cart_add(us_cart_t *cart, us_product_t *product, int quantity) {
     }
     for (i = 0; i < cart->count; ++i) {
         if (strcmp(cart->lines[i].product->sku, product->sku) == 0) {
-            cart->lines[i].quantity = quantity;
+            if (cart->lines[i].quantity > INT_MAX - quantity) {
+                return US_ERR_RANGE;
+            }
+            cart->lines[i].quantity += quantity;
             return US_OK;
         }
     }

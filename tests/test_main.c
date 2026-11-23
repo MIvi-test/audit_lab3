@@ -105,6 +105,39 @@ static void test_product_release_rejects_stock_overflow(void) {
     MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
 }
 
+/* Requirement: CART-01, C-013; repeated SKU increases its quantity.
+ * Category: normal. Input: product A added with quantities 2 and 3.
+ * Expected: both calls return US_OK; one line retains the product with quantity 5. */
+static void test_cart_accumulates_existing_sku(void) {
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 10));
+    us_cart_init(&cart);
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 2));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 3));
+    MT_ASSERT_INT_EQ(1, cart.count);
+    MT_ASSERT_TRUE(cart.lines[0].product == &product);
+    MT_ASSERT_INT_EQ(5, cart.lines[0].quantity);
+}
+
+/* Requirement: CART-01; accumulating quantities must remain representable.
+ * Category: boundary. Input: quantity INT_MAX followed by quantity 1.
+ * Expected: US_ERR_RANGE; cart and product remain unchanged. */
+static void test_cart_rejects_quantity_overflow(void) {
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    us_cart_t before;
+    us_product_t product_before;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 10));
+    us_cart_init(&cart);
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, INT_MAX));
+    before = cart;
+    product_before = product;
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_cart_add(&cart, &product, 1));
+    MT_ASSERT_TRUE(memcmp(&before, &cart, sizeof(cart)) == 0);
+    MT_ASSERT_TRUE(memcmp(&product_before, &product, sizeof(product)) == 0);
+}
+
 int main(void) {
     MT_RUN(test_product_regular_initialization);
     MT_RUN(test_regular_cart_subtotal);
@@ -112,5 +145,7 @@ int main(void) {
     MT_RUN(test_product_reserve_boundaries);
     MT_RUN(test_product_release_rejects_negative_quantity);
     MT_RUN(test_product_release_rejects_stock_overflow);
+    MT_RUN(test_cart_accumulates_existing_sku);
+    MT_RUN(test_cart_rejects_quantity_overflow);
     return MT_RESULT();
 }
