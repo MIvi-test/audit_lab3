@@ -33,6 +33,9 @@ int us_product_init(us_product_t *product, const char *sku, const char *name,
     while (end > start && sku[end - 1] == ' ') {
         --end;
     }
+    if (start == end) {
+        return US_ERR_ARGUMENT;
+    }
     for (i = 0; i < end - start; ++i) {
         char ch = sku[start + i];
         normalized[i] = (ch >= 'a' && ch <= 'z') ? (char)(ch - 'a' + 'A') : ch;

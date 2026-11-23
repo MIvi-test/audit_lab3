@@ -27,6 +27,28 @@ static void test_product_normalizes_sku(void) {
     MT_ASSERT_INT_EQ(2, product.stock);
 }
 
+/* Requirement: PROD-01, C-002; normalized SKU cannot be empty.
+ * Category: malformed, table T01. Inputs: empty and spaces-only SKU.
+ * Expected: US_ERR_ARGUMENT; existing product is unchanged for each case. */
+static void test_product_rejects_empty_sku(void) {
+    static const char *cases[] = {
+        /* Empty SKU: reject without changing product. */
+        "",
+        /* Spaces-only SKU: reject without changing product. */
+        "   "
+    };
+    us_product_t product = {0};
+    us_product_t before;
+    size_t i;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 2));
+    before = product;
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        MT_ASSERT_INT_EQ(US_ERR_ARGUMENT,
+                         us_product_init(&product, cases[i], "Other", 1, 1));
+        MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
+    }
+}
+
 /* Requirement: product price is nonnegative. Category: boundary/malformed.
  * Input: prices 0 and -1, otherwise valid product fields.
  * Expected: zero succeeds; -1 returns US_ERR_ARGUMENT and preserves the product. */
@@ -314,6 +336,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
 int main(void) {
     MT_RUN(test_product_regular_initialization);
     MT_RUN(test_product_normalizes_sku);
+    MT_RUN(test_product_rejects_empty_sku);
     MT_RUN(test_product_init_price_boundary);
     MT_RUN(test_product_init_string_boundaries);
     MT_RUN(test_product_init_rejects_long_name);
