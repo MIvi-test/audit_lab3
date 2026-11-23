@@ -1,0 +1,31 @@
+==111== Memcheck, a memory error detector
+==111== Copyright (C) 2002-2024, and GNU GPL'd, by Julian Seward et al.
+==111== Using Valgrind-3.25.1 and LibVEX; rerun with -h for copyright info
+==111== Command: /scratch/build/unishop_tests
+==111== 
+[PASS] test_product_regular_initialization
+[PASS] test_product_init_price_boundary
+[PASS] test_product_init_string_boundaries
+[PASS] test_product_init_rejects_long_name
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+[PASS] test_product_reserve_boundaries
+[PASS] test_product_release_rejects_negative_quantity
+[PASS] test_product_release_rejects_stock_overflow
+[PASS] test_cart_accumulates_existing_sku
+[PASS] test_cart_rejects_quantity_overflow
+[PASS] test_cart_capacity_and_existing_item
+[PASS] test_cart_remove_last_from_full_cart
+[PASS] test_cart_subtotal_above_int_max
+[PASS] test_cart_subtotal_rejects_multiplication_overflow
+[PASS] test_cart_subtotal_rejects_addition_overflow
+16 tests, 0 failures
+==111== 
+==111== HEAP SUMMARY:
+==111==     in use at exit: 0 bytes in 0 blocks
+==111==   total heap usage: 1 allocs, 1 frees, 4,096 bytes allocated
+==111== 
+==111== All heap blocks were freed -- no leaks are possible
+==111== 
+==111== For lists of detected and suppressed errors, rerun with: -s
+==111== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

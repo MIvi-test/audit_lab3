@@ -1,0 +1,91 @@
+diff --git a/src/product.c b/src/product.c
+index ab8ff44..c21c6d2 100644
+--- a/src/product.c
++++ b/src/product.c
+@@ -3,11 +3,25 @@
+ #include <limits.h>
+ #include <string.h>
+ 
++static int string_fits(const char *value, size_t capacity) {
++    size_t i;
++    for (i = 0; i < capacity; ++i) {
++        if (value[i] == '\0') {
++            return 1;
++        }
++    }
++    return 0;
++}
++
+ int us_product_init(us_product_t *product, const char *sku, const char *name,
+                     int64_t price_cents, int stock) {
+     if (!product || !sku || !name || price_cents < 0 || stock < 0) {
+         return US_ERR_ARGUMENT;
+     }
++    if (!string_fits(sku, sizeof(product->sku)) ||
++        !string_fits(name, sizeof(product->name))) {
++        return US_ERR_RANGE;
++    }
+     strcpy(product->sku, sku);
+     strcpy(product->name, name);
+     product->price_cents = price_cents;
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 39d168b..528b97e 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -28,6 +28,47 @@ static void test_product_init_price_boundary(void) {
+     MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
+ }
+ 
++/* Requirement: STR-01, C-003/C-004; reject strings that do not fit.
++ * Category: boundary. Inputs: SKU and name at capacity minus one and capacity.
++ * Expected: maximum fitting strings succeed; oversized strings return
++ * US_ERR_RANGE and leave the entire destination unchanged. */
++static void test_product_init_string_boundaries(void) {
++    char sku[US_SKU_MAX + 1];
++    char name[US_NAME_MAX + 1];
++    us_product_t product = {0};
++    us_product_t before;
++    memset(sku, 'A', sizeof(sku));
++    memset(name, 'N', sizeof(name));
++    sku[US_SKU_MAX - 1] = '\0';
++    name[US_NAME_MAX - 1] = '\0';
++    /* Both strings have the maximum accepted length. */
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, sku, name, 100, 1));
++    MT_ASSERT_STR_EQ(sku, product.sku);
++    MT_ASSERT_STR_EQ(name, product.name);
++    before = product;
++    /* SKU length equals its destination capacity. */
++    sku[US_SKU_MAX - 1] = 'A';
++    sku[US_SKU_MAX] = '\0';
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_init(&product, sku, "Item", 100, 1));
++    MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
++}
++
++/* Requirement: STR-01, C-004; reject an oversized name.
++ * Category: boundary. Input: name length equals US_NAME_MAX.
++ * Expected: US_ERR_RANGE; the destination remains unchanged. */
++static void test_product_init_rejects_long_name(void) {
++    char name[US_NAME_MAX + 1];
++    us_product_t product = {0};
++    us_product_t before;
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 1));
++    before = product;
++    memset(name, 'N', sizeof(name));
++    name[US_NAME_MAX - 1] = 'N';
++    name[US_NAME_MAX] = '\0';
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_init(&product, "A", name, 100, 1));
++    MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
++}
++
+ /* Requirement: subtotal sums product price times quantity. Category: normal.
+  * Input: 2*1000 + 1*500. Expected: subtotal=2500. */
+ static void test_regular_cart_subtotal(void) {
+@@ -261,6 +302,8 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ int main(void) {
+     MT_RUN(test_product_regular_initialization);
+     MT_RUN(test_product_init_price_boundary);
++    MT_RUN(test_product_init_string_boundaries);
++    MT_RUN(test_product_init_rejects_long_name);
+     MT_RUN(test_regular_cart_subtotal);
+     MT_RUN(test_regular_total);
+     MT_RUN(test_product_reserve_boundaries);

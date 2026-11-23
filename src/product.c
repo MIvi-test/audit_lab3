@@ -3,10 +3,24 @@
 #include <limits.h>
 #include <string.h>
 
+static int string_fits(const char *value, size_t capacity) {
+    size_t i;
+    for (i = 0; i < capacity; ++i) {
+        if (value[i] == '\0') {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int us_product_init(us_product_t *product, const char *sku, const char *name,
                     int64_t price_cents, int stock) {
     if (!product || !sku || !name || price_cents < 0 || stock < 0) {
         return US_ERR_ARGUMENT;
+    }
+    if (!string_fits(sku, sizeof(product->sku)) ||
+        !string_fits(name, sizeof(product->name))) {
+        return US_ERR_RANGE;
     }
     strcpy(product->sku, sku);
     strcpy(product->name, name);
