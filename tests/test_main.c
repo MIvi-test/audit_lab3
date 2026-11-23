@@ -484,6 +484,32 @@ static void test_order_rolls_back_pricing_failure(void) {
     MT_ASSERT_TRUE(memcmp(&order, &order_before, sizeof(order)) == 0);
 }
 
+/* Requirement: STR-01; order username must fit its destination including NUL.
+ * Category: boundary/failure. Input: username length US_USER_MAX, valid cart.
+ * Expected: US_ERR_RANGE; product, cart and existing order unchanged. */
+static void test_order_rejects_long_username(void) {
+    char username[US_USER_MAX + 1];
+    us_product_t product = {0};
+    us_product_t product_before;
+    us_cart_t cart = {0};
+    us_cart_t cart_before;
+    us_order_t order = {0};
+    us_order_t order_before;
+    memset(username, 'U', US_USER_MAX);
+    username[US_USER_MAX] = '\0';
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 5));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 2));
+    order.id = 42;
+    order.status = US_ORDER_SHIPPED;
+    product_before = product;
+    cart_before = cart;
+    order_before = order;
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_order_create(&order, 1, username, &cart, NULL, 0, 0));
+    MT_ASSERT_TRUE(memcmp(&product, &product_before, sizeof(product)) == 0);
+    MT_ASSERT_TRUE(memcmp(&cart, &cart_before, sizeof(cart)) == 0);
+    MT_ASSERT_TRUE(memcmp(&order, &order_before, sizeof(order)) == 0);
+}
+
 /* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
  * no greater than stock. Category: normal/boundary/malformed, table T02.
  * Inputs: independently initialized products and quantities below.
@@ -708,6 +734,7 @@ int main(void) {
     MT_RUN(test_order_cancel_transitions);
     MT_RUN(test_order_rolls_back_partial_reservation);
     MT_RUN(test_order_rolls_back_pricing_failure);
+    MT_RUN(test_order_rejects_long_username);
     MT_RUN(test_product_reserve_boundaries);
     MT_RUN(test_product_release_rejects_negative_quantity);
     MT_RUN(test_product_release_rejects_stock_overflow);

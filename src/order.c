@@ -10,6 +10,11 @@ int us_order_create(us_order_t *order, unsigned id, const char *username,
     if (!order || !username || !cart) {
         return US_ERR_ARGUMENT;
     }
+    for (i = 0; i < sizeof(order->username) && username[i] != '\0'; ++i) {
+    }
+    if (i == sizeof(order->username)) {
+        return US_ERR_RANGE;
+    }
     for (i = 0; i < cart->count; ++i) {
         rc = us_product_reserve(cart->lines[i].product, cart->lines[i].quantity);
         if (rc != US_OK) {
