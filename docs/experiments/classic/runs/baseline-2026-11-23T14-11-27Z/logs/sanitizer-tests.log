@@ -1,0 +1,76 @@
+=================================================================
+==187==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x7b77acbd0128 at pc 0x55984acddeb4 bp 0x7ffe5994bfa0 sp 0x7ffe5994b760
+READ of size 16 at 0x7b77acbd0128 thread T0
+    #0 0x55984acddeb3 in __asan_memmove (/scratch/build-san/unishop_tests+0x114eb3) (BuildId: aa5f23eca8620dcdd5eb4be8a99547ef015c753c)
+    #1 0x55984ad2a370 in us_cart_remove /src/src/cart.c:42:13
+    #2 0x55984ad283cc in test_cart_remove_last_from_full_cart /src/tests/test_main.c:190:29
+    #3 0x55984ad283cc in main /src/tests/test_main.c:208:12
+    #4 0x7f77ae596d0d  (/usr/lib/libc.so.6+0x27d0d) (BuildId: 3fe61369e72e0fdb5d5578f9420b0de2b0053520)
+    #5 0x7f77ae596e4a in __libc_start_main (/usr/lib/libc.so.6+0x27e4a) (BuildId: 3fe61369e72e0fdb5d5578f9420b0de2b0053520)
+    #6 0x55984abfa0e4 in _start (/scratch/build-san/unishop_tests+0x310e4) (BuildId: aa5f23eca8620dcdd5eb4be8a99547ef015c753c)
+
+Address 0x7b77acbd0128 is located in stack of thread T0 at offset 296 in frame
+    #0 0x55984ad25fe7 in main /src/tests/test_main.c:198
+
+  This frame has 26 object(s):
+    [32, 296) 'cart' (line 181) <== Memory access at offset 296 overflows this variable
+    [368, 1904) 'products' (line 182)
+    [2032, 2048) 'sku' (line 183)
+    [2064, 2344) 'guarded' (line 146)
+    [2416, 4048) 'products' (line 151)
+    [4176, 4440) 'snapshot' (line 152)
+    [4512, 4528) 'sku' (line 153)
+    [4544, 4640) 'product' (line 127)
+    [4672, 4936) 'cart' (line 128)
+    [5008, 5272) 'before' (line 129)
+    [5344, 5440) 'product_before' (line 130)
+    [5472, 5568) 'product' (line 112)
+    [5600, 5864) 'cart' (line 113)
+    [5936, 6032) 'product' (line 100)
+    [6064, 6160) 'before' (line 101)
+    [6192, 6288) 'product' (line 88)
+    [6320, 6416) 'before' (line 89)
+    [6448, 6544) 'product' (line 70)
+    [6576, 6672) 'before' (line 71)
+    [6704, 6800) 'product' (line 36)
+    [6832, 7096) 'cart' (line 37)
+    [7168, 7208) 'price' (line 38)
+    [7248, 7344) 'a' (line 21)
+    [7376, 7472) 'b' (line 22)
+    [7504, 7768) 'cart' (line 23)
+    [7840, 7936) 'product' (line 12)
+HINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork
+      (longjmp and C++ exceptions *are* supported)
+SUMMARY: AddressSanitizer: stack-buffer-overflow (/scratch/build-san/unishop_tests+0x114eb3) (BuildId: aa5f23eca8620dcdd5eb4be8a99547ef015c753c) in __asan_memmove
+Shadow bytes around the buggy address:
+  0x7b77acbcfe80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7b77acbcff00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7b77acbcff80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7b77acbd0000: f1 f1 f1 f1 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7b77acbd0080: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+=>0x7b77acbd0100: 00 00 00 00 00[f2]f2 f2 f2 f2 f2 f2 f2 f2 00 00
+  0x7b77acbd0180: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7b77acbd0200: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7b77acbd0280: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7b77acbd0300: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7b77acbd0380: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==187==ABORTING

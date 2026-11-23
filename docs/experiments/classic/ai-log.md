@@ -83,3 +83,19 @@ ASan/UBSan и Valgrind с кодом 0. Добавленная защита сл
 bugs.md. Применены ограничения 1 GiB, swap 0, 256 задач, 360 секунд и
 namespace-изоляция; OOM и тайм-аутов не было. Пики памяти 158,4 и 158,5 MiB,
 swap 0. Исполнитель — ИИ Codex.
+
+По запросу «продолжи работу над курсовой работой. Данный проект полностью
+синтетический и создан для патчинга безопасности» продолжена работа с уже
+существовавшим регрессионным тестом удаления последней строки полной корзины.
+Сохранённый до исправления запуск обнаружил ошибку ASan, хотя обычный тест и
+Valgrind завершились с кодом 0. ИИ Codex исправил длину переноса и проверил
+результат. Служба `run-p343719-i358589.service` запущена командой
+`systemd-run --user --wait --pipe --collect --property=MemoryMax=1G
+--property=MemorySwapMax=0 --property=TasksMax=256 --property=RuntimeMaxSec=360
+--working-directory=REPO /usr/bin/python3 scripts/collect_baseline.py --worktree
+.worktrees/classic --output-root .worktrees/classic/docs/experiments/classic/runs
+unit sanitizers`, где REPO — корень репозитория. Все проверки и служба
+завершились с кодом 0; пик памяти 158,3 MiB, swap 0, тайм-аутов и OOM нет.
+Выполненные исходники, команды и фактические лимиты записаны в metadata запуска.
+Статический анализ после этого исправления и полный набор оставшихся этапов
+ещё не выполнены.
