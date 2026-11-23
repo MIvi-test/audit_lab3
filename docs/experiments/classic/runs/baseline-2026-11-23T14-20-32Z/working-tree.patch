@@ -1,0 +1,31 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 528b97e..0293e69 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -15,6 +15,18 @@ static void test_product_regular_initialization(void) {
+     MT_ASSERT_INT_EQ(2000, product.price_cents);
+ }
+ 
++/* Requirement: PROD-01, C-001; trim SKU spaces and uppercase letters.
++ * Category: normal. Input: SKU " a-1 ", valid product fields.
++ * Expected: US_OK; stored SKU is "A-1" and other fields retain their values. */
++static void test_product_normalizes_sku(void) {
++    us_product_t product = {0};
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, " a-1 ", "Item", 100, 2));
++    MT_ASSERT_STR_EQ("A-1", product.sku);
++    MT_ASSERT_STR_EQ("Item", product.name);
++    MT_ASSERT_INT_EQ(100, product.price_cents);
++    MT_ASSERT_INT_EQ(2, product.stock);
++}
++
+ /* Requirement: product price is nonnegative. Category: boundary/malformed.
+  * Input: prices 0 and -1, otherwise valid product fields.
+  * Expected: zero succeeds; -1 returns US_ERR_ARGUMENT and preserves the product. */
+@@ -301,6 +313,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ 
+ int main(void) {
+     MT_RUN(test_product_regular_initialization);
++    MT_RUN(test_product_normalizes_sku);
+     MT_RUN(test_product_init_price_boundary);
+     MT_RUN(test_product_init_string_boundaries);
+     MT_RUN(test_product_init_rejects_long_name);
