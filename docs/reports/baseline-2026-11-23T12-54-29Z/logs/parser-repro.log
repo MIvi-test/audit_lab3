@@ -1,0 +1,9 @@
+/src/src/files.c:48:5: runtime error: index 96 out of bounds for type 'char[96]'
+    #0 0x56495b490f8d in us_parse_product_line /src/src/files.c:48:18
+    #1 0x56495b492682 in test_parser_rejects_full_buffer_input /repro.c:13:20
+    #2 0x56495b492682 in main /repro.c:17:12
+    #3 0x7faa1753bd0d  (/usr/lib/libc.so.6+0x27d0d) (BuildId: 3fe61369e72e0fdb5d5578f9420b0de2b0053520)
+    #4 0x7faa1753be4a in __libc_start_main (/usr/lib/libc.so.6+0x27e4a) (BuildId: 3fe61369e72e0fdb5d5578f9420b0de2b0053520)
+    #5 0x56495b460214 in _start (/scratch/parser-repro+0x8214) (BuildId: c2f9a68e4aeb72e91272baf01bb3ea30b0d390c7)
+
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior /src/src/files.c:48:5 

@@ -1,0 +1,6 @@
+The bundle contains these 2 refs:
+6158118b53b4d210e0544fcc78d76b4d22ac2aa3 HEAD
+6158118b53b4d210e0544fcc78d76b4d22ac2aa3 refs/heads/main
+The bundle records a complete history.
+The bundle uses this hash algorithm: sha1
+docs/reports/baseline-2026-11-23T12-51-24Z/source.bundle is okay

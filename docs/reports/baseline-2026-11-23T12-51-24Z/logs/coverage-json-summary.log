@@ -1,0 +1,15 @@
+(ERROR) Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/gcovr/formats/gcov/workers.py", line 92, in worker
+    work(*args, **kwargs)
+    ~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/site-packages/gcovr/formats/gcov/read.py", line 586, in process_datafile
+    done = run_gcov_and_process_files(
+        abs_filename,
+    ...<3 lines>...
+        chdir=wd,
+    )
+  File "/usr/lib/python3.14/site-packages/gcovr/formats/gcov/read.py", line 1015, in run_gcov_and_process_files
+    raise SanityCheckError(msg)
+gcovr.exceptions.SanityCheckError: Output file /src/auth.c##b275d16215fae1172c3007bf131a0811.gcov.json.gz doesn't exist but no error from GCOV detected.
+
+(ERROR) Error occurred while reading reports: Worker thread raised exception, workers canceled.

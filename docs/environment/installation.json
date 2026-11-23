@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-23",
+  "mull_version": "0.39.1",
+  "local_package": "mull22-bin 0.39.1-1",
+  "upstream_release": "https://github.com/mull-project/mull/releases/tag/0.39.1",
+  "packaging_recipe": "mull22/PKGBUILD",
+  "clang_for_mull": "/usr/lib/llvm22/bin/clang",
+  "plugin": "/usr/lib/mull-ir-frontend-22",
+  "loader_symbols": {
+    "build_id": "f7936121edeb1acdfe86d8cb9f6823c0372170c4",
+    "server": "https://debuginfod.cachyos.org",
+    "installed_path": "/usr/lib/debug/.build-id/f7/936121edeb1acdfe86d8cb9f6823c0372170c4.debug",
+    "sha256": "94461116b9fa2de2c07c2069466ea1110b08905413a568ffba42b02313e0baf9"
+  },
+  "fuzz_fixture": {
+    "path": "../repro/fixtures/parser-size-99.bin",
+    "size_bytes": 99,
+    "sha256": "ce0587d5bb150d60355864f940215be587f55285828f60826ed5b426a49d476f",
+    "origin": "../reports/baseline-2026-11-23T13-11-28Z/logs/fuzz-smoke.log",
+    "minimized": false
+  }
+}

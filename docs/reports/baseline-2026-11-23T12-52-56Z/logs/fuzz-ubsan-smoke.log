@@ -1,0 +1,38 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1
+INFO: Loaded 1 modules   (633 inline 8-bit counters): 633 [0x56252b114930, 0x56252b114ba9), 
+INFO: Loaded 1 PC tables (633 PCs): 633 [0x56252b114bb0,0x56252b117340), 
+INFO:        2 files found in /scratch/corpus
+INFO: seed corpus: files: 2 min: 14b max: 18b total: 32b rss: 29Mb
+#3	INITED cov: 12 ft: 14 corp: 2/32b exec/s: 0 rss: 29Mb
+#20	REDUCE cov: 12 ft: 14 corp: 2/31b lim: 18 exec/s: 0 rss: 29Mb L: 13/18 MS: 2 InsertByte-EraseBytes-
+#22	REDUCE cov: 12 ft: 14 corp: 2/25b lim: 18 exec/s: 0 rss: 29Mb L: 7/18 MS: 2 ChangeBinInt-EraseBytes-
+#38	REDUCE cov: 12 ft: 14 corp: 2/24b lim: 18 exec/s: 0 rss: 29Mb L: 6/18 MS: 1 EraseBytes-
+#41	REDUCE cov: 12 ft: 14 corp: 2/22b lim: 18 exec/s: 0 rss: 29Mb L: 4/18 MS: 3 InsertRepeatedBytes-EraseBytes-CrossOver-
+#67	REDUCE cov: 12 ft: 14 corp: 2/21b lim: 18 exec/s: 0 rss: 29Mb L: 3/18 MS: 1 EraseBytes-
+#100	REDUCE cov: 12 ft: 14 corp: 2/20b lim: 18 exec/s: 0 rss: 29Mb L: 2/18 MS: 3 ShuffleBytes-ChangeBinInt-EraseBytes-
+#132	REDUCE cov: 12 ft: 14 corp: 2/18b lim: 18 exec/s: 0 rss: 29Mb L: 16/16 MS: 2 EraseBytes-CrossOver-
+#169	REDUCE cov: 12 ft: 14 corp: 2/17b lim: 18 exec/s: 0 rss: 29Mb L: 1/16 MS: 2 CopyPart-EraseBytes-
+#175	REDUCE cov: 12 ft: 14 corp: 2/13b lim: 18 exec/s: 0 rss: 29Mb L: 12/12 MS: 1 EraseBytes-
+#331	REDUCE cov: 12 ft: 14 corp: 2/10b lim: 18 exec/s: 0 rss: 29Mb L: 9/9 MS: 1 EraseBytes-
+#800	REDUCE cov: 12 ft: 14 corp: 2/9b lim: 22 exec/s: 0 rss: 29Mb L: 8/8 MS: 4 CrossOver-ChangeBinInt-ChangeASCIIInt-EraseBytes-
+#3876	REDUCE cov: 12 ft: 14 corp: 2/8b lim: 49 exec/s: 0 rss: 29Mb L: 7/7 MS: 1 EraseBytes-
+/src/src/files.c:48:5: runtime error: index 99 out of bounds for type 'char[96]'
+    #0 0x56252b0cfab6 in us_parse_product_line /src/src/files.c:48:18
+    #1 0x56252b0d1e38 in LLVMFuzzerTestOneInput /src/fuzz/fuzz_import.c:8:5
+    #2 0x56252b015d45 in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long) fuzzer.o
+    #3 0x56252b015249 in fuzzer::Fuzzer::RunOne(unsigned char const*, unsigned long, bool, fuzzer::InputInfo*, bool, bool*) fuzzer.o
+    #4 0x56252b017375 in fuzzer::Fuzzer::MutateAndTestOne() fuzzer.o
+    #5 0x56252b018785 in fuzzer::Fuzzer::Loop(std::__Fuzzer::vector<fuzzer::SizedFile, std::__Fuzzer::allocator<fuzzer::SizedFile>>&) fuzzer.o
+    #6 0x56252b003cfb in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long)) fuzzer.o
+    #7 0x56252b0359e7 in main (/scratch/fuzz-ubsan+0x5c9e7) (BuildId: 709c1147858b4903410e9c83c8035cebd84dafe9)
+    #8 0x7f5dd6d29d0d  (/usr/lib/libc.so.6+0x27d0d) (BuildId: 3fe61369e72e0fdb5d5578f9420b0de2b0053520)
+    #9 0x7f5dd6d29e4a in __libc_start_main (/usr/lib/libc.so.6+0x27e4a) (BuildId: 3fe61369e72e0fdb5d5578f9420b0de2b0053520)
+    #10 0x56252aff5584 in _start (/scratch/fuzz-ubsan+0x1c584) (BuildId: 709c1147858b4903410e9c83c8035cebd84dafe9)
+
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior /src/src/files.c:48:5 
+MS: 2 CrossOver-InsertRepeatedBytes-; base unit: 5ed781d4a0a6ef4e4e19523f19c905406b1e258b
+0x62,0x2c,0x30,0x31,0x2c,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0x2c,0x31,0x2c,0x35,
+b,01,\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377,1,5
+artifact_prefix='/scratch/artifacts/'; Test unit written to /scratch/artifacts/crash-54fc00b27da02ff9f28c41b916c96463f03db0b3
+Base64: YiwwMSz///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8sMSw1
