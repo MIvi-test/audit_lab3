@@ -1,0 +1,49 @@
+diff --git a/src/pricing.c b/src/pricing.c
+index cccbed2..2bfccb5 100644
+--- a/src/pricing.c
++++ b/src/pricing.c
+@@ -24,7 +24,7 @@ int us_calculate_total(const us_cart_t *cart, const char *coupon, int vip,
+         out->discount += (out->subtotal - out->discount) / 20;
+     }
+     discounted = out->subtotal - out->discount;
+-    out->tax = out->subtotal * tax_basis_points / 10000;
++    out->tax = discounted * tax_basis_points / 10000;
+     out->shipping = discounted > 5000 ? 0 : 499;
+     out->total = discounted + out->tax + out->shipping;
+     return US_OK;
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 80ab801..7c5e637 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -203,6 +203,23 @@ static void test_vip_applies_after_coupon(void) {
+     MT_ASSERT_INT_EQ(17100, price.total);
+ }
+ 
++/* Requirement: PRICE-04, C-024; tax applies after discounts.
++ * Category: normal/integration. Input: subtotal 20000, SAVE10, tax 2000 bps.
++ * Expected: US_OK; discount 2000, tax 3600, shipping 0, total 21600 cents. */
++static void test_tax_applies_after_discounts(void) {
++    us_product_t product = {0};
++    us_cart_t cart = {0};
++    us_price_t price = {0};
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 20000, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, "SAVE10", 0, 2000, &price));
++    MT_ASSERT_INT_EQ(20000, price.subtotal);
++    MT_ASSERT_INT_EQ(2000, price.discount);
++    MT_ASSERT_INT_EQ(3600, price.tax);
++    MT_ASSERT_INT_EQ(0, price.shipping);
++    MT_ASSERT_INT_EQ(21600, price.total);
++}
++
+ /* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
+  * no greater than stock. Category: normal/boundary/malformed, table T02.
+  * Inputs: independently initialized products and quantities below.
+@@ -417,6 +434,7 @@ int main(void) {
+     MT_RUN(test_save10_threshold);
+     MT_RUN(test_fixed5_clamps_discounted_base);
+     MT_RUN(test_vip_applies_after_coupon);
++    MT_RUN(test_tax_applies_after_discounts);
+     MT_RUN(test_product_reserve_boundaries);
+     MT_RUN(test_product_release_rejects_negative_quantity);
+     MT_RUN(test_product_release_rejects_stock_overflow);

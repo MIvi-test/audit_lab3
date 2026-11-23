@@ -1,0 +1,36 @@
+Test project /scratch/build
+    Start 1: unishop_tests
+1/1 Test #1: unishop_tests ....................***Failed    0.00 sec
+/src/tests/test_main.c:218: assertion failed: (long long)(3600) == (long long)(price.tax)
+[PASS] test_product_regular_initialization
+[PASS] test_product_normalizes_sku
+[PASS] test_product_rejects_empty_sku
+[PASS] test_product_init_price_boundary
+[PASS] test_product_init_string_boundaries
+[PASS] test_product_init_rejects_long_name
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+[PASS] test_save10_threshold
+[PASS] test_fixed5_clamps_discounted_base
+[PASS] test_vip_applies_after_coupon
+[FAIL] test_tax_applies_after_discounts
+[PASS] test_product_reserve_boundaries
+[PASS] test_product_release_rejects_negative_quantity
+[PASS] test_product_release_rejects_stock_overflow
+[PASS] test_cart_accumulates_existing_sku
+[PASS] test_cart_rejects_quantity_overflow
+[PASS] test_cart_capacity_and_existing_item
+[PASS] test_cart_remove_last_from_full_cart
+[PASS] test_cart_subtotal_above_int_max
+[PASS] test_cart_subtotal_rejects_multiplication_overflow
+[PASS] test_cart_subtotal_rejects_addition_overflow
+22 tests, 1 failures
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.00 sec
+
+The following tests FAILED:
+	  1 - unishop_tests (Failed)
+Errors while running CTest
