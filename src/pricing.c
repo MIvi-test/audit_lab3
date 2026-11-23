@@ -27,7 +27,7 @@ int us_calculate_total(const us_cart_t *cart, const char *coupon, int vip,
     discounted = result.subtotal - result.discount;
     result.tax = (discounted / 10000) * tax_basis_points +
                ((discounted % 10000) * tax_basis_points + 5000) / 10000;
-    result.shipping = discounted > 5000 ? 0 : 499;
+    result.shipping = discounted >= 5000 ? 0 : 499;
     if (discounted > INT64_MAX - result.tax ||
         discounted + result.tax > INT64_MAX - result.shipping) {
         return US_ERR_RANGE;

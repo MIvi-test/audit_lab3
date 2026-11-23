@@ -1,0 +1,58 @@
+diff --git a/src/pricing.c b/src/pricing.c
+index e036d5d..ea39202 100644
+--- a/src/pricing.c
++++ b/src/pricing.c
+@@ -27,7 +27,7 @@ int us_calculate_total(const us_cart_t *cart, const char *coupon, int vip,
+     discounted = result.subtotal - result.discount;
+     result.tax = (discounted / 10000) * tax_basis_points +
+                ((discounted % 10000) * tax_basis_points + 5000) / 10000;
+-    result.shipping = discounted > 5000 ? 0 : 499;
++    result.shipping = discounted >= 5000 ? 0 : 499;
+     if (discounted > INT64_MAX - result.tax ||
+         discounted + result.tax > INT64_MAX - result.shipping) {
+         return US_ERR_RANGE;
+diff --git a/tests/test_main.c b/tests/test_main.c
+index fb81f60..6597012 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -300,6 +300,32 @@ static void test_total_rejects_addition_overflow(void) {
+     MT_ASSERT_TRUE(memcmp(&cart, &cart_before, sizeof(cart)) == 0);
+ }
+ 
++/* Requirement: PRICE-05, C-027; free shipping begins at 5000 cents after discounts.
++ * Category: boundary, table T04. Inputs: subtotals 5499, 5500, 5501 with FIXED5,
++ * no VIP or tax. Expected: US_OK; shipping 499, 0, 0 and totals 5498, 5000, 5001. */
++static void test_shipping_threshold(void) {
++    static const struct { int subtotal; int shipping; int total; } cases[] = {
++        /* Discounted base 4999: paid shipping. */
++        {5499, 499, 5498},
++        /* Discounted base 5000: free shipping. */
++        {5500, 0, 5000},
++        /* Discounted base 5001: free shipping. */
++        {5501, 0, 5001}
++    };
++    size_t i;
++    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
++        us_product_t product = {0};
++        us_cart_t cart = {0};
++        us_price_t price = {0};
++        MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", cases[i].subtotal, 1));
++        MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
++        MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, "FIXED5", 0, 0, &price));
++        MT_ASSERT_INT_EQ(500, price.discount);
++        MT_ASSERT_INT_EQ(cases[i].shipping, price.shipping);
++        MT_ASSERT_INT_EQ(cases[i].total, price.total);
++    }
++}
++
+ /* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
+  * no greater than stock. Category: normal/boundary/malformed, table T02.
+  * Inputs: independently initialized products and quantities below.
+@@ -518,6 +544,7 @@ int main(void) {
+     MT_RUN(test_tax_basis_points_boundaries);
+     MT_RUN(test_tax_rounds_half_up);
+     MT_RUN(test_total_rejects_addition_overflow);
++    MT_RUN(test_shipping_threshold);
+     MT_RUN(test_product_reserve_boundaries);
+     MT_RUN(test_product_release_rejects_negative_quantity);
+     MT_RUN(test_product_release_rejects_stock_overflow);
