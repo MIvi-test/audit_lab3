@@ -220,6 +220,40 @@ static void test_tax_applies_after_discounts(void) {
     MT_ASSERT_INT_EQ(21600, price.total);
 }
 
+/* Requirement: PRICE-04, C-025/C-026; tax rate is 0..10000 bps.
+ * Category: boundary/malformed, table T04. Input: subtotal 1000, no discount;
+ * rates -1, 0, 10000, 10001. Expected: invalid rates return US_ERR_ARGUMENT
+ * without changing output; endpoints return US_OK with exact tax and total. */
+static void test_tax_basis_points_boundaries(void) {
+    static const struct { int rate; int status; int tax; int total; } cases[] = {
+        /* Below range: reject without changing output. */
+        {-1, US_ERR_ARGUMENT, 0, 0},
+        /* Lower endpoint: no tax, total includes shipping. */
+        {0, US_OK, 0, 1499},
+        /* Upper endpoint: 100% tax, total includes shipping. */
+        {10000, US_OK, 1000, 2499},
+        /* Above range: reject without changing output. */
+        {10001, US_ERR_ARGUMENT, 0, 0}
+    };
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    size_t i;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 1000, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        us_price_t price = {1, 2, 3, 4, 5};
+        us_price_t before = price;
+        MT_ASSERT_INT_EQ(cases[i].status,
+                         us_calculate_total(&cart, NULL, 0, cases[i].rate, &price));
+        if (cases[i].status != US_OK) {
+            MT_ASSERT_TRUE(memcmp(&price, &before, sizeof(price)) == 0);
+        } else {
+            MT_ASSERT_INT_EQ(cases[i].tax, price.tax);
+            MT_ASSERT_INT_EQ(cases[i].total, price.total);
+        }
+    }
+}
+
 /* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
  * no greater than stock. Category: normal/boundary/malformed, table T02.
  * Inputs: independently initialized products and quantities below.
@@ -435,6 +469,7 @@ int main(void) {
     MT_RUN(test_fixed5_clamps_discounted_base);
     MT_RUN(test_vip_applies_after_coupon);
     MT_RUN(test_tax_applies_after_discounts);
+    MT_RUN(test_tax_basis_points_boundaries);
     MT_RUN(test_product_reserve_boundaries);
     MT_RUN(test_product_release_rejects_negative_quantity);
     MT_RUN(test_product_release_rejects_stock_overflow);

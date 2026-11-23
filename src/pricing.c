@@ -6,7 +6,7 @@ int us_calculate_total(const us_cart_t *cart, const char *coupon, int vip,
                        int tax_basis_points, us_price_t *out) {
     int64_t discounted;
     int64_t subtotal;
-    if (!cart || !out || tax_basis_points > 10000) {
+    if (!cart || !out || tax_basis_points < 0 || tax_basis_points > 10000) {
         return US_ERR_ARGUMENT;
     }
     subtotal = us_cart_subtotal(cart);
