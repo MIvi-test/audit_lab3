@@ -1,0 +1,12 @@
+Test project /scratch/build
+    Start 1: unishop_tests
+1/1 Test #1: unishop_tests ....................***Exception: SegFault  0.32 sec
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.32 sec
+
+The following tests FAILED:
+	  1 - unishop_tests (SEGFAULT)
+Errors while running CTest

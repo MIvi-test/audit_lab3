@@ -23,6 +23,9 @@ int us_cart_add(us_cart_t *cart, us_product_t *product, int quantity) {
             return US_OK;
         }
     }
+    if (cart->count >= US_CART_MAX) {
+        return US_ERR_RANGE;
+    }
     cart->lines[cart->count].product = product;
     cart->lines[cart->count].quantity = quantity;
     cart->count++;

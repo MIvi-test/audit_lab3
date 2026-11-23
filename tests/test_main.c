@@ -138,6 +138,41 @@ static void test_cart_rejects_quantity_overflow(void) {
     MT_ASSERT_TRUE(memcmp(&product_before, &product, sizeof(product)) == 0);
 }
 
+/* Requirement: CART-01, C-014/C-015/C-016; respect cart capacity.
+ * Category: boundary. Input: 16 distinct products, then existing and new SKU.
+ * Expected: last slot and existing SKU succeed; new SKU returns US_ERR_RANGE
+ * with cart and adjacent canaries unchanged. */
+static void test_cart_capacity_and_existing_item(void) {
+    struct guarded_cart {
+        unsigned long before;
+        us_cart_t cart;
+        unsigned long after;
+    } guarded = {0};
+    us_product_t products[US_CART_MAX + 1] = {0};
+    us_cart_t snapshot;
+    char sku[US_SKU_MAX];
+    size_t i;
+    guarded.before = 123456UL;
+    guarded.after = 654321UL;
+    us_cart_init(&guarded.cart);
+    for (i = 0; i < US_CART_MAX + 1; ++i) {
+        (void)snprintf(sku, sizeof(sku), "P%zu", i);
+        MT_ASSERT_INT_EQ(US_OK, us_product_init(&products[i], sku, "Item", 100, 5));
+    }
+    for (i = 0; i < US_CART_MAX; ++i) {
+        MT_ASSERT_INT_EQ(US_OK, us_cart_add(&guarded.cart, &products[i], 1));
+    }
+    MT_ASSERT_INT_EQ(US_CART_MAX, guarded.cart.count);
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&guarded.cart, &products[0], 1));
+    MT_ASSERT_INT_EQ(2, guarded.cart.lines[0].quantity);
+    MT_ASSERT_INT_EQ(US_CART_MAX, guarded.cart.count);
+    snapshot = guarded.cart;
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_cart_add(&guarded.cart, &products[US_CART_MAX], 1));
+    MT_ASSERT_TRUE(memcmp(&snapshot, &guarded.cart, sizeof(snapshot)) == 0);
+    MT_ASSERT_INT_EQ(123456UL, guarded.before);
+    MT_ASSERT_INT_EQ(654321UL, guarded.after);
+}
+
 int main(void) {
     MT_RUN(test_product_regular_initialization);
     MT_RUN(test_regular_cart_subtotal);
@@ -147,5 +182,6 @@ int main(void) {
     MT_RUN(test_product_release_rejects_stock_overflow);
     MT_RUN(test_cart_accumulates_existing_sku);
     MT_RUN(test_cart_rejects_quantity_overflow);
+    MT_RUN(test_cart_capacity_and_existing_item);
     return MT_RESULT();
 }
