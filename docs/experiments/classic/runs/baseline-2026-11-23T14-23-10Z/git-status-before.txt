@@ -1,0 +1,4 @@
+ M src/pricing.c
+ M tests/test_main.c
+?? docs/experiments/classic/runs/baseline-2026-11-23T14-17-08Z/
+?? docs/experiments/classic/runs/baseline-2026-11-23T14-23-04Z/

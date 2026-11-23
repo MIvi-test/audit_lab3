@@ -1,0 +1,36 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index ebb0be1..80ab801 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -186,6 +186,23 @@ static void test_fixed5_clamps_discounted_base(void) {
+     }
+ }
+ 
++/* Requirement: PRICE-03, C-023; VIP applies after the coupon.
++ * Category: normal/integration. Input: subtotal 20000, SAVE10, VIP, tax 0.
++ * Expected: US_OK; discount 2900, shipping 0, total 17100 cents. */
++static void test_vip_applies_after_coupon(void) {
++    us_product_t product = {0};
++    us_cart_t cart = {0};
++    us_price_t price = {0};
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 20000, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, "SAVE10", 1, 0, &price));
++    MT_ASSERT_INT_EQ(20000, price.subtotal);
++    MT_ASSERT_INT_EQ(2900, price.discount);
++    MT_ASSERT_INT_EQ(0, price.tax);
++    MT_ASSERT_INT_EQ(0, price.shipping);
++    MT_ASSERT_INT_EQ(17100, price.total);
++}
++
+ /* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
+  * no greater than stock. Category: normal/boundary/malformed, table T02.
+  * Inputs: independently initialized products and quantities below.
+@@ -399,6 +416,7 @@ int main(void) {
+     MT_RUN(test_regular_total);
+     MT_RUN(test_save10_threshold);
+     MT_RUN(test_fixed5_clamps_discounted_base);
++    MT_RUN(test_vip_applies_after_coupon);
+     MT_RUN(test_product_reserve_boundaries);
+     MT_RUN(test_product_release_rejects_negative_quantity);
+     MT_RUN(test_product_release_rejects_stock_overflow);

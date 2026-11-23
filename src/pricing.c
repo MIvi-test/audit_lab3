@@ -21,7 +21,7 @@ int us_calculate_total(const us_cart_t *cart, const char *coupon, int vip,
         out->discount += out->subtotal < 500 ? out->subtotal : 500;
     }
     if (vip) {
-        out->discount += out->subtotal / 20;
+        out->discount += (out->subtotal - out->discount) / 20;
     }
     discounted = out->subtotal - out->discount;
     out->tax = out->subtotal * tax_basis_points / 10000;
