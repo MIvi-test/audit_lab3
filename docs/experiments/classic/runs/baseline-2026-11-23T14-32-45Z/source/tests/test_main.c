@@ -1,0 +1,532 @@
+#include "minitest.h"
+
+#include <limits.h>
+
+#include "unishop/order.h"
+#include "unishop/storage.h"
+
+/* Requirement: initialize valid product. Category: normal.
+ * Input: A-1, Keyboard, price=2000, stock=5.
+ * Expected: US_OK; SKU and price match the input. */
+static void test_product_regular_initialization(void) {
+    us_product_t product;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A-1", "Keyboard", 2000, 5));
+    MT_ASSERT_STR_EQ("A-1", product.sku);
+    MT_ASSERT_INT_EQ(2000, product.price_cents);
+}
+
+/* Requirement: PROD-01, C-001; trim SKU spaces and uppercase letters.
+ * Category: normal. Input: SKU " a-1 ", valid product fields.
+ * Expected: US_OK; stored SKU is "A-1" and other fields retain their values. */
+static void test_product_normalizes_sku(void) {
+    us_product_t product = {0};
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, " a-1 ", "Item", 100, 2));
+    MT_ASSERT_STR_EQ("A-1", product.sku);
+    MT_ASSERT_STR_EQ("Item", product.name);
+    MT_ASSERT_INT_EQ(100, product.price_cents);
+    MT_ASSERT_INT_EQ(2, product.stock);
+}
+
+/* Requirement: PROD-01, C-002; normalized SKU cannot be empty.
+ * Category: malformed, table T01. Inputs: empty and spaces-only SKU.
+ * Expected: US_ERR_ARGUMENT; existing product is unchanged for each case. */
+static void test_product_rejects_empty_sku(void) {
+    static const char *cases[] = {
+        /* Empty SKU: reject without changing product. */
+        "",
+        /* Spaces-only SKU: reject without changing product. */
+        "   "
+    };
+    us_product_t product = {0};
+    us_product_t before;
+    size_t i;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 2));
+    before = product;
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        MT_ASSERT_INT_EQ(US_ERR_ARGUMENT,
+                         us_product_init(&product, cases[i], "Other", 1, 1));
+        MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
+    }
+}
+
+/* Requirement: product price is nonnegative. Category: boundary/malformed.
+ * Input: prices 0 and -1, otherwise valid product fields.
+ * Expected: zero succeeds; -1 returns US_ERR_ARGUMENT and preserves the product. */
+static void test_product_init_price_boundary(void) {
+    us_product_t product = {0};
+    us_product_t before;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 0, 5));
+    MT_ASSERT_INT_EQ(0, product.price_cents);
+    before = product;
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_init(&product, "B", "Other", -1, 1));
+    MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
+}
+
+/* Requirement: STR-01, C-003/C-004; reject strings that do not fit.
+ * Category: boundary. Inputs: SKU and name at capacity minus one and capacity.
+ * Expected: maximum fitting strings succeed; oversized strings return
+ * US_ERR_RANGE and leave the entire destination unchanged. */
+static void test_product_init_string_boundaries(void) {
+    char sku[US_SKU_MAX + 1];
+    char name[US_NAME_MAX + 1];
+    us_product_t product = {0};
+    us_product_t before;
+    memset(sku, 'A', sizeof(sku));
+    memset(name, 'N', sizeof(name));
+    sku[US_SKU_MAX - 1] = '\0';
+    name[US_NAME_MAX - 1] = '\0';
+    /* Both strings have the maximum accepted length. */
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, sku, name, 100, 1));
+    MT_ASSERT_STR_EQ(sku, product.sku);
+    MT_ASSERT_STR_EQ(name, product.name);
+    before = product;
+    /* SKU length equals its destination capacity. */
+    sku[US_SKU_MAX - 1] = 'A';
+    sku[US_SKU_MAX] = '\0';
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_init(&product, sku, "Item", 100, 1));
+    MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
+}
+
+/* Requirement: STR-01, C-004; reject an oversized name.
+ * Category: boundary. Input: name length equals US_NAME_MAX.
+ * Expected: US_ERR_RANGE; the destination remains unchanged. */
+static void test_product_init_rejects_long_name(void) {
+    char name[US_NAME_MAX + 1];
+    us_product_t product = {0};
+    us_product_t before;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 1));
+    before = product;
+    memset(name, 'N', sizeof(name));
+    name[US_NAME_MAX - 1] = 'N';
+    name[US_NAME_MAX] = '\0';
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_init(&product, "A", name, 100, 1));
+    MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
+}
+
+/* Requirement: subtotal sums product price times quantity. Category: normal.
+ * Input: 2*1000 + 1*500. Expected: subtotal=2500. */
+static void test_regular_cart_subtotal(void) {
+    us_product_t a;
+    us_product_t b;
+    us_cart_t cart;
+    us_product_init(&a, "A", "A", 1000, 5);
+    us_product_init(&b, "B", "B", 500, 5);
+    us_cart_init(&cart);
+    us_cart_add(&cart, &a, 2);
+    us_cart_add(&cart, &b, 1);
+    MT_ASSERT_INT_EQ(2500, us_cart_subtotal(&cart));
+}
+
+/* Requirement: tax and shipping for a regular cart. Category: normal.
+ * Input: subtotal=1000, tax=2000 bps, no discounts.
+ * Expected: US_OK; total=1699. */
+static void test_regular_total(void) {
+    us_product_t product;
+    us_cart_t cart;
+    us_price_t price;
+    us_product_init(&product, "A", "A", 1000, 5);
+    us_cart_init(&cart);
+    us_cart_add(&cart, &product, 1);
+    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, NULL, 0, 2000, &price));
+    MT_ASSERT_INT_EQ(1699, price.total);
+}
+
+/* Requirement: PRICE-01, C-021; SAVE10 applies at and above 10000 cents.
+ * Category: boundary, table T04. Inputs: subtotals immediately below, at and
+ * above threshold, with zero tax and no VIP. Expected: US_OK and discounts
+ * 0, 1000 and 1000 cents respectively. */
+static void test_save10_threshold(void) {
+    static const struct { int64_t subtotal; int64_t discount; } cases[] = {
+        /* Below threshold: no discount. */
+        {9999, 0},
+        /* At threshold: discount 1000. */
+        {10000, 1000},
+        /* Above threshold: discount 1000. */
+        {10001, 1000}
+    };
+    size_t i;
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        us_product_t product = {0};
+        us_cart_t cart = {0};
+        us_price_t price = {0};
+        MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", cases[i].subtotal, 1));
+        MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
+        MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, "SAVE10", 0, 0, &price));
+        MT_ASSERT_TRUE(price.subtotal == cases[i].subtotal);
+        MT_ASSERT_TRUE(price.discount == cases[i].discount);
+    }
+}
+
+/* Requirement: PRICE-02, C-022; FIXED5 cannot reduce the base below zero.
+ * Category: boundary, table T04. Inputs: subtotals 0, 499, 500 and 501;
+ * FIXED5, zero tax, no VIP. Expected: US_OK; effective discount is capped at
+ * subtotal, with totals 499, 499, 499 and 500 respectively. */
+static void test_fixed5_clamps_discounted_base(void) {
+    static const struct { int64_t subtotal; int64_t discount; int64_t total; } cases[] = {
+        /* Empty-valued item: discount 0, total 499. */
+        {0, 0, 499},
+        /* Below coupon value: discount 499, total 499. */
+        {499, 499, 499},
+        /* Equal to coupon value: discount 500, total 499. */
+        {500, 500, 499},
+        /* Above coupon value: discount 500, total 500. */
+        {501, 500, 500}
+    };
+    size_t i;
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        us_product_t product = {0};
+        us_cart_t cart = {0};
+        us_price_t price = {0};
+        MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", cases[i].subtotal, 1));
+        MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
+        MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, "FIXED5", 0, 0, &price));
+        MT_ASSERT_TRUE(price.subtotal == cases[i].subtotal);
+        MT_ASSERT_TRUE(price.discount == cases[i].discount);
+        MT_ASSERT_TRUE(price.total == cases[i].total);
+    }
+}
+
+/* Requirement: PRICE-03, C-023; VIP applies after the coupon.
+ * Category: normal/integration. Input: subtotal 20000, SAVE10, VIP, tax 0.
+ * Expected: US_OK; discount 2900, shipping 0, total 17100 cents. */
+static void test_vip_applies_after_coupon(void) {
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    us_price_t price = {0};
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 20000, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, "SAVE10", 1, 0, &price));
+    MT_ASSERT_INT_EQ(20000, price.subtotal);
+    MT_ASSERT_INT_EQ(2900, price.discount);
+    MT_ASSERT_INT_EQ(0, price.tax);
+    MT_ASSERT_INT_EQ(0, price.shipping);
+    MT_ASSERT_INT_EQ(17100, price.total);
+}
+
+/* Requirement: PRICE-04, C-024; tax applies after discounts.
+ * Category: normal/integration. Input: subtotal 20000, SAVE10, tax 2000 bps.
+ * Expected: US_OK; discount 2000, tax 3600, shipping 0, total 21600 cents. */
+static void test_tax_applies_after_discounts(void) {
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    us_price_t price = {0};
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 20000, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, "SAVE10", 0, 2000, &price));
+    MT_ASSERT_INT_EQ(20000, price.subtotal);
+    MT_ASSERT_INT_EQ(2000, price.discount);
+    MT_ASSERT_INT_EQ(3600, price.tax);
+    MT_ASSERT_INT_EQ(0, price.shipping);
+    MT_ASSERT_INT_EQ(21600, price.total);
+}
+
+/* Requirement: PRICE-04, C-025/C-026; tax rate is 0..10000 bps.
+ * Category: boundary/malformed, table T04. Input: subtotal 1000, no discount;
+ * rates -1, 0, 10000, 10001. Expected: invalid rates return US_ERR_ARGUMENT
+ * without changing output; endpoints return US_OK with exact tax and total. */
+static void test_tax_basis_points_boundaries(void) {
+    static const struct { int rate; int status; int tax; int total; } cases[] = {
+        /* Below range: reject without changing output. */
+        {-1, US_ERR_ARGUMENT, 0, 0},
+        /* Lower endpoint: no tax, total includes shipping. */
+        {0, US_OK, 0, 1499},
+        /* Upper endpoint: 100% tax, total includes shipping. */
+        {10000, US_OK, 1000, 2499},
+        /* Above range: reject without changing output. */
+        {10001, US_ERR_ARGUMENT, 0, 0}
+    };
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    size_t i;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 1000, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        us_price_t price = {1, 2, 3, 4, 5};
+        us_price_t before = price;
+        MT_ASSERT_INT_EQ(cases[i].status,
+                         us_calculate_total(&cart, NULL, 0, cases[i].rate, &price));
+        if (cases[i].status != US_OK) {
+            MT_ASSERT_TRUE(memcmp(&price, &before, sizeof(price)) == 0);
+        } else {
+            MT_ASSERT_INT_EQ(cases[i].tax, price.tax);
+            MT_ASSERT_INT_EQ(cases[i].total, price.total);
+        }
+    }
+}
+
+/* Requirement: PRICE-06, C-028; tax rounds half up to cents.
+ * Category: boundary, table T04. Input: subtotals 4, 5, 6 cents, tax 1000 bps,
+ * no discounts. Expected: US_OK; tax 0, 1, 1 and totals 503, 505, 506. */
+static void test_tax_rounds_half_up(void) {
+    static const struct { int subtotal; int tax; int total; } cases[] = {
+        /* 0.4 cents rounds down. */
+        {4, 0, 503},
+        /* 0.5 cents rounds up. */
+        {5, 1, 505},
+        /* 0.6 cents rounds up. */
+        {6, 1, 506}
+    };
+    size_t i;
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        us_product_t product = {0};
+        us_cart_t cart = {0};
+        us_price_t price = {0};
+        MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", cases[i].subtotal, 1));
+        MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
+        MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, NULL, 0, 1000, &price));
+        MT_ASSERT_INT_EQ(cases[i].tax, price.tax);
+        MT_ASSERT_INT_EQ(cases[i].total, price.total);
+    }
+}
+
+/* Requirement: NUM-01; total must remain representable in int64_t.
+ * Category: boundary. Input: subtotal INT64_MAX, no coupon, tax 0 then 10000 bps.
+ * Expected: zero tax succeeds with total INT64_MAX; 100% tax returns
+ * US_ERR_RANGE without modifying output or the cart. */
+static void test_total_rejects_addition_overflow(void) {
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    us_cart_t cart_before;
+    us_price_t price = {0};
+    us_price_t before;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "MAX", "Item", INT64_MAX, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
+    cart_before = cart;
+    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, NULL, 0, 0, &price));
+    MT_ASSERT_TRUE(price.total == INT64_MAX);
+    before = price;
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_calculate_total(&cart, NULL, 0, 10000, &price));
+    MT_ASSERT_TRUE(memcmp(&price, &before, sizeof(price)) == 0);
+    MT_ASSERT_TRUE(memcmp(&cart, &cart_before, sizeof(cart)) == 0);
+}
+
+/* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
+ * no greater than stock. Category: normal/boundary/malformed, table T02.
+ * Inputs: independently initialized products and quantities below.
+ * Expected: exact status and remaining stock; rejection preserves product. */
+static void test_product_reserve_boundaries(void) {
+    static const struct {
+        int stock;
+        int quantity;
+        int expected_status;
+        int expected_stock;
+    } cases[] = {
+        /* Normal: stock=5, quantity=2; US_OK, stock=3. */
+        {5, 2, US_OK, 3},
+        /* Boundary: stock=5, quantity=5; US_OK, stock=0. */
+        {5, 5, US_OK, 0},
+        /* Boundary: stock=0, quantity=0; US_OK, stock=0. */
+        {0, 0, US_OK, 0},
+        /* Boundary: stock=5, quantity=6; US_ERR_STOCK, unchanged. */
+        {5, 6, US_ERR_STOCK, 5},
+        /* Malformed: stock=5, quantity=-1; US_ERR_ARGUMENT, unchanged. */
+        {5, -1, US_ERR_ARGUMENT, 5}
+    };
+    size_t i;
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        us_product_t product = {0};
+        us_product_t before;
+        MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100,
+                                               cases[i].stock));
+        before = product;
+        MT_ASSERT_INT_EQ(cases[i].expected_status,
+                         us_product_reserve(&product, cases[i].quantity));
+        MT_ASSERT_INT_EQ(cases[i].expected_stock, product.stock);
+        if (cases[i].expected_status != US_OK) {
+            MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
+        }
+    }
+}
+
+/* Requirement: STOCK-01, C-010; release must reject negative quantity.
+ * Category: malformed. Input: product with stock 5, quantity -1.
+ * Expected: US_ERR_ARGUMENT; product remains unchanged. */
+static void test_product_release_rejects_negative_quantity(void) {
+    us_product_t product = {0};
+    us_product_t before;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 5));
+    before = product;
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_release(&product, -1));
+    MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
+}
+
+/* Requirement: STOCK-01, C-011; released stock must remain representable.
+ * Category: boundary. Input: stock INT_MAX, release quantity 1.
+ * Expected: US_ERR_RANGE; product remains unchanged and no overflow occurs. */
+static void test_product_release_rejects_stock_overflow(void) {
+    us_product_t product = {0};
+    us_product_t before;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, INT_MAX));
+    before = product;
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_release(&product, 1));
+    MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
+}
+
+/* Requirement: CART-01, C-013; repeated SKU increases its quantity.
+ * Category: normal. Input: product A added with quantities 2 and 3.
+ * Expected: both calls return US_OK; one line retains the product with quantity 5. */
+static void test_cart_accumulates_existing_sku(void) {
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 10));
+    us_cart_init(&cart);
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 2));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 3));
+    MT_ASSERT_INT_EQ(1, cart.count);
+    MT_ASSERT_TRUE(cart.lines[0].product == &product);
+    MT_ASSERT_INT_EQ(5, cart.lines[0].quantity);
+}
+
+/* Requirement: CART-01; accumulating quantities must remain representable.
+ * Category: boundary. Input: quantity INT_MAX followed by quantity 1.
+ * Expected: US_ERR_RANGE; cart and product remain unchanged. */
+static void test_cart_rejects_quantity_overflow(void) {
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    us_cart_t before;
+    us_product_t product_before;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 10));
+    us_cart_init(&cart);
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, INT_MAX));
+    before = cart;
+    product_before = product;
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_cart_add(&cart, &product, 1));
+    MT_ASSERT_TRUE(memcmp(&before, &cart, sizeof(cart)) == 0);
+    MT_ASSERT_TRUE(memcmp(&product_before, &product, sizeof(product)) == 0);
+}
+
+/* Requirement: CART-01, C-014/C-015/C-016; respect cart capacity.
+ * Category: boundary. Input: 16 distinct products, then existing and new SKU.
+ * Expected: last slot and existing SKU succeed; new SKU returns US_ERR_RANGE
+ * with cart and adjacent canaries unchanged. */
+static void test_cart_capacity_and_existing_item(void) {
+    struct guarded_cart {
+        unsigned long before;
+        us_cart_t cart;
+        unsigned long after;
+    } guarded = {0};
+    us_product_t products[US_CART_MAX + 1] = {0};
+    us_cart_t snapshot;
+    char sku[US_SKU_MAX];
+    size_t i;
+    guarded.before = 123456UL;
+    guarded.after = 654321UL;
+    us_cart_init(&guarded.cart);
+    for (i = 0; i < US_CART_MAX + 1; ++i) {
+        (void)snprintf(sku, sizeof(sku), "P%zu", i);
+        MT_ASSERT_INT_EQ(US_OK, us_product_init(&products[i], sku, "Item", 100, 5));
+    }
+    for (i = 0; i < US_CART_MAX; ++i) {
+        MT_ASSERT_INT_EQ(US_OK, us_cart_add(&guarded.cart, &products[i], 1));
+    }
+    MT_ASSERT_INT_EQ(US_CART_MAX, guarded.cart.count);
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&guarded.cart, &products[0], 1));
+    MT_ASSERT_INT_EQ(2, guarded.cart.lines[0].quantity);
+    MT_ASSERT_INT_EQ(US_CART_MAX, guarded.cart.count);
+    snapshot = guarded.cart;
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_cart_add(&guarded.cart, &products[US_CART_MAX], 1));
+    MT_ASSERT_TRUE(memcmp(&snapshot, &guarded.cart, sizeof(snapshot)) == 0);
+    MT_ASSERT_INT_EQ(123456UL, guarded.before);
+    MT_ASSERT_INT_EQ(654321UL, guarded.after);
+}
+
+/* Requirement: removing a cart item must stay within the cart array.
+ * Category: boundary. Input: a full cart, remove its last SKU.
+ * Expected: US_OK, count decreases by one, preceding lines stay intact,
+ * and no out-of-bounds read occurs. */
+static void test_cart_remove_last_from_full_cart(void) {
+    us_cart_t cart = {0};
+    us_product_t products[US_CART_MAX] = {0};
+    char sku[US_SKU_MAX];
+    size_t i;
+    for (i = 0; i < US_CART_MAX; ++i) {
+        (void)snprintf(sku, sizeof(sku), "P%zu", i);
+        MT_ASSERT_INT_EQ(US_OK, us_product_init(&products[i], sku, "Item", 100, 5));
+        MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &products[i], 1));
+    }
+    MT_ASSERT_INT_EQ(US_OK, us_cart_remove(&cart, products[US_CART_MAX - 1].sku));
+    MT_ASSERT_INT_EQ(US_CART_MAX - 1, cart.count);
+    for (i = 0; i < cart.count; ++i) {
+        MT_ASSERT_TRUE(cart.lines[i].product == &products[i]);
+        MT_ASSERT_INT_EQ(1, cart.lines[i].quantity);
+    }
+}
+
+/* Requirement: cart prices and representable subtotals use int64_t.
+ * Category: boundary. Input: two units at 1500000000 cents each.
+ * Expected: subtotal 3000000000 cents; the cart and product remain unchanged. */
+static void test_cart_subtotal_above_int_max(void) {
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    us_cart_t before;
+    us_product_t product_before;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "LARGE", "Item", INT64_C(1500000000), 2));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 2));
+    before = cart;
+    product_before = product;
+    MT_ASSERT_TRUE(us_cart_subtotal(&cart) == INT64_C(3000000000));
+    MT_ASSERT_TRUE(memcmp(&cart, &before, sizeof(cart)) == 0);
+    MT_ASSERT_TRUE(memcmp(&product, &product_before, sizeof(product)) == 0);
+}
+
+/* Requirement: subtotal arithmetic must not overflow int64_t.
+ * Category: boundary. Input: INT64_MAX cents with quantity two.
+ * Expected: US_ERR_RANGE; cart and output price remain unchanged. */
+static void test_cart_subtotal_rejects_multiplication_overflow(void) {
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    us_price_t price = {1, 2, 3, 4, 5};
+    us_price_t before = price;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "MAX", "Item", INT64_MAX, 2));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 2));
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_cart_subtotal(&cart));
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_calculate_total(&cart, NULL, 0, 0, &price));
+    MT_ASSERT_TRUE(memcmp(&price, &before, sizeof(price)) == 0);
+    MT_ASSERT_INT_EQ(1, cart.count);
+    MT_ASSERT_INT_EQ(2, cart.lines[0].quantity);
+}
+
+/* Requirement: subtotal arithmetic must not overflow int64_t.
+ * Category: boundary. Input: INT64_MAX cents plus one cent.
+ * Expected: US_ERR_RANGE; both cart lines remain unchanged. */
+static void test_cart_subtotal_rejects_addition_overflow(void) {
+    us_product_t a = {0};
+    us_product_t b = {0};
+    us_cart_t cart = {0};
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&a, "MAX", "Item", INT64_MAX, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&b, "ONE", "Item", 1, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &a, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &b, 1));
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_cart_subtotal(&cart));
+    MT_ASSERT_INT_EQ(2, cart.count);
+    MT_ASSERT_TRUE(cart.lines[0].product == &a && cart.lines[1].product == &b);
+}
+
+int main(void) {
+    MT_RUN(test_product_regular_initialization);
+    MT_RUN(test_product_normalizes_sku);
+    MT_RUN(test_product_rejects_empty_sku);
+    MT_RUN(test_product_init_price_boundary);
+    MT_RUN(test_product_init_string_boundaries);
+    MT_RUN(test_product_init_rejects_long_name);
+    MT_RUN(test_regular_cart_subtotal);
+    MT_RUN(test_regular_total);
+    MT_RUN(test_save10_threshold);
+    MT_RUN(test_fixed5_clamps_discounted_base);
+    MT_RUN(test_vip_applies_after_coupon);
+    MT_RUN(test_tax_applies_after_discounts);
+    MT_RUN(test_tax_basis_points_boundaries);
+    MT_RUN(test_tax_rounds_half_up);
+    MT_RUN(test_total_rejects_addition_overflow);
+    MT_RUN(test_product_reserve_boundaries);
+    MT_RUN(test_product_release_rejects_negative_quantity);
+    MT_RUN(test_product_release_rejects_stock_overflow);
+    MT_RUN(test_cart_accumulates_existing_sku);
+    MT_RUN(test_cart_rejects_quantity_overflow);
+    MT_RUN(test_cart_capacity_and_existing_item);
+    MT_RUN(test_cart_remove_last_from_full_cart);
+    MT_RUN(test_cart_subtotal_above_int_max);
+    MT_RUN(test_cart_subtotal_rejects_multiplication_overflow);
+    MT_RUN(test_cart_subtotal_rejects_addition_overflow);
+    return MT_RESULT();
+}

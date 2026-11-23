@@ -1,0 +1,88 @@
+diff --git a/src/pricing.c b/src/pricing.c
+index 2661205..e036d5d 100644
+--- a/src/pricing.c
++++ b/src/pricing.c
+@@ -6,6 +6,7 @@ int us_calculate_total(const us_cart_t *cart, const char *coupon, int vip,
+                        int tax_basis_points, us_price_t *out) {
+     int64_t discounted;
+     int64_t subtotal;
++    us_price_t result;
+     if (!cart || !out || tax_basis_points < 0 || tax_basis_points > 10000) {
+         return US_ERR_ARGUMENT;
+     }
+@@ -13,20 +14,25 @@ int us_calculate_total(const us_cart_t *cart, const char *coupon, int vip,
+     if (subtotal == US_ERR_RANGE) {
+         return US_ERR_RANGE;
+     }
+-    out->subtotal = subtotal;
+-    out->discount = 0;
+-    if (coupon && strcmp(coupon, "SAVE10") == 0 && out->subtotal >= 10000) {
+-        out->discount += out->subtotal / 10;
++    result.subtotal = subtotal;
++    result.discount = 0;
++    if (coupon && strcmp(coupon, "SAVE10") == 0 && result.subtotal >= 10000) {
++        result.discount += result.subtotal / 10;
+     } else if (coupon && strcmp(coupon, "FIXED5") == 0) {
+-        out->discount += out->subtotal < 500 ? out->subtotal : 500;
++        result.discount += result.subtotal < 500 ? result.subtotal : 500;
+     }
+     if (vip) {
+-        out->discount += (out->subtotal - out->discount) / 20;
++        result.discount += (result.subtotal - result.discount) / 20;
+     }
+-    discounted = out->subtotal - out->discount;
+-    out->tax = (discounted / 10000) * tax_basis_points +
++    discounted = result.subtotal - result.discount;
++    result.tax = (discounted / 10000) * tax_basis_points +
+                ((discounted % 10000) * tax_basis_points + 5000) / 10000;
+-    out->shipping = discounted > 5000 ? 0 : 499;
+-    out->total = discounted + out->tax + out->shipping;
++    result.shipping = discounted > 5000 ? 0 : 499;
++    if (discounted > INT64_MAX - result.tax ||
++        discounted + result.tax > INT64_MAX - result.shipping) {
++        return US_ERR_RANGE;
++    }
++    result.total = discounted + result.tax + result.shipping;
++    *out = result;
+     return US_OK;
+ }
+diff --git a/tests/test_main.c b/tests/test_main.c
+index adec309..fb81f60 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -279,6 +279,27 @@ static void test_tax_rounds_half_up(void) {
+     }
+ }
+ 
++/* Requirement: NUM-01; total must remain representable in int64_t.
++ * Category: boundary. Input: subtotal INT64_MAX, no coupon, tax 0 then 10000 bps.
++ * Expected: zero tax succeeds with total INT64_MAX; 100% tax returns
++ * US_ERR_RANGE without modifying output or the cart. */
++static void test_total_rejects_addition_overflow(void) {
++    us_product_t product = {0};
++    us_cart_t cart = {0};
++    us_cart_t cart_before;
++    us_price_t price = {0};
++    us_price_t before;
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "MAX", "Item", INT64_MAX, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
++    cart_before = cart;
++    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, NULL, 0, 0, &price));
++    MT_ASSERT_TRUE(price.total == INT64_MAX);
++    before = price;
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_calculate_total(&cart, NULL, 0, 10000, &price));
++    MT_ASSERT_TRUE(memcmp(&price, &before, sizeof(price)) == 0);
++    MT_ASSERT_TRUE(memcmp(&cart, &cart_before, sizeof(cart)) == 0);
++}
++
+ /* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
+  * no greater than stock. Category: normal/boundary/malformed, table T02.
+  * Inputs: independently initialized products and quantities below.
+@@ -496,6 +517,7 @@ int main(void) {
+     MT_RUN(test_tax_applies_after_discounts);
+     MT_RUN(test_tax_basis_points_boundaries);
+     MT_RUN(test_tax_rounds_half_up);
++    MT_RUN(test_total_rejects_addition_overflow);
+     MT_RUN(test_product_reserve_boundaries);
+     MT_RUN(test_product_release_rejects_negative_quantity);
+     MT_RUN(test_product_release_rejects_stock_overflow);

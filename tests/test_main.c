@@ -279,6 +279,27 @@ static void test_tax_rounds_half_up(void) {
     }
 }
 
+/* Requirement: NUM-01; total must remain representable in int64_t.
+ * Category: boundary. Input: subtotal INT64_MAX, no coupon, tax 0 then 10000 bps.
+ * Expected: zero tax succeeds with total INT64_MAX; 100% tax returns
+ * US_ERR_RANGE without modifying output or the cart. */
+static void test_total_rejects_addition_overflow(void) {
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    us_cart_t cart_before;
+    us_price_t price = {0};
+    us_price_t before;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "MAX", "Item", INT64_MAX, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
+    cart_before = cart;
+    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, NULL, 0, 0, &price));
+    MT_ASSERT_TRUE(price.total == INT64_MAX);
+    before = price;
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_calculate_total(&cart, NULL, 0, 10000, &price));
+    MT_ASSERT_TRUE(memcmp(&price, &before, sizeof(price)) == 0);
+    MT_ASSERT_TRUE(memcmp(&cart, &cart_before, sizeof(cart)) == 0);
+}
+
 /* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
  * no greater than stock. Category: normal/boundary/malformed, table T02.
  * Inputs: independently initialized products and quantities below.
@@ -496,6 +517,7 @@ int main(void) {
     MT_RUN(test_tax_applies_after_discounts);
     MT_RUN(test_tax_basis_points_boundaries);
     MT_RUN(test_tax_rounds_half_up);
+    MT_RUN(test_total_rejects_addition_overflow);
     MT_RUN(test_product_reserve_boundaries);
     MT_RUN(test_product_release_rejects_negative_quantity);
     MT_RUN(test_product_release_rejects_stock_overflow);
