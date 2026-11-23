@@ -1,0 +1,6 @@
+/src/tests/test_main.c:73: assertion failed: (long long)(cases[i].expected_status) == (long long)(us_product_reserve(&product, cases[i].quantity))
+[PASS] test_product_regular_initialization
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+[FAIL] test_product_reserve_boundaries
+4 tests, 1 failures

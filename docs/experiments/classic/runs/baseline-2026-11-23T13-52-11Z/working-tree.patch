@@ -1,0 +1,82 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 9f1395c..068f6f9 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -3,6 +3,9 @@
+ #include "unishop/order.h"
+ #include "unishop/storage.h"
+ 
++/* Requirement: initialize valid product. Category: normal.
++ * Input: A-1, Keyboard, price=2000, stock=5.
++ * Expected: US_OK; SKU and price match the input. */
+ static void test_product_regular_initialization(void) {
+     us_product_t product;
+     MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A-1", "Keyboard", 2000, 5));
+@@ -10,6 +13,8 @@ static void test_product_regular_initialization(void) {
+     MT_ASSERT_INT_EQ(2000, product.price_cents);
+ }
+ 
++/* Requirement: subtotal sums product price times quantity. Category: normal.
++ * Input: 2*1000 + 1*500. Expected: subtotal=2500. */
+ static void test_regular_cart_subtotal(void) {
+     us_product_t a;
+     us_product_t b;
+@@ -22,6 +27,9 @@ static void test_regular_cart_subtotal(void) {
+     MT_ASSERT_INT_EQ(2500, us_cart_subtotal(&cart));
+ }
+ 
++/* Requirement: tax and shipping for a regular cart. Category: normal.
++ * Input: subtotal=1000, tax=2000 bps, no discounts.
++ * Expected: US_OK; total=1699. */
+ static void test_regular_total(void) {
+     us_product_t product;
+     us_cart_t cart;
+@@ -33,9 +41,48 @@ static void test_regular_total(void) {
+     MT_ASSERT_INT_EQ(1699, price.total);
+ }
+ 
++/* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
++ * no greater than stock. Category: normal/boundary/malformed, table T02.
++ * Inputs: independently initialized products and quantities below.
++ * Expected: exact status and remaining stock; rejection preserves product. */
++static void test_product_reserve_boundaries(void) {
++    static const struct {
++        int stock;
++        int quantity;
++        int expected_status;
++        int expected_stock;
++    } cases[] = {
++        /* Normal: stock=5, quantity=2; US_OK, stock=3. */
++        {5, 2, US_OK, 3},
++        /* Boundary: stock=5, quantity=5; US_OK, stock=0. */
++        {5, 5, US_OK, 0},
++        /* Boundary: stock=0, quantity=0; US_OK, stock=0. */
++        {0, 0, US_OK, 0},
++        /* Boundary: stock=5, quantity=6; US_ERR_STOCK, unchanged. */
++        {5, 6, US_ERR_STOCK, 5},
++        /* Malformed: stock=5, quantity=-1; US_ERR_ARGUMENT, unchanged. */
++        {5, -1, US_ERR_ARGUMENT, 5}
++    };
++    size_t i;
++    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
++        us_product_t product = {0};
++        us_product_t before;
++        MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100,
++                                               cases[i].stock));
++        before = product;
++        MT_ASSERT_INT_EQ(cases[i].expected_status,
++                         us_product_reserve(&product, cases[i].quantity));
++        MT_ASSERT_INT_EQ(cases[i].expected_stock, product.stock);
++        if (cases[i].expected_status != US_OK) {
++            MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
++        }
++    }
++}
++
+ int main(void) {
+     MT_RUN(test_product_regular_initialization);
+     MT_RUN(test_regular_cart_subtotal);
+     MT_RUN(test_regular_total);
++    MT_RUN(test_product_reserve_boundaries);
+     return MT_RESULT();
+ }

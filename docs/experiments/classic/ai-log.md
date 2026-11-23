@@ -20,3 +20,35 @@
 Следующее решение: начать с C-007/C-008, где oracle задан неотрицательностью
 stock и разрешением количества не выше остатка; при равенстве ожидаются
 US_OK и stock=0. Сначала сохранить падающую регрессию, затем минимальный патч.
+
+Продолжение 23 ноября 2026: добавлен аннотированный табличный тест
+`test_product_reserve_boundaries` для C-007—C-010. Snapshot исходной версии
+`9614a683215e2bfc6138d3a060cefcf8f4f75666` в
+`runs/baseline-2026-11-23T13-52-11Z` собран bubblewrap-сборщиком; unit- и
+ASan+UBSan тесты завершились одним ожидаемым падением равенства quantity и
+stock (exit 1), остальные три теста прошли. Затем в `src/product.c` условие
+изменено с `quantity >= stock` на `quantity > stock`, минимальный патч для
+разрешения списать весь остаток. Повторить проверку после исправления пока
+нельзя: `systemd-run --user` завершился до запуска с `Failed to connect to
+user scope bus ... Operation not permitted`; прямой запуск сборщика также
+отказан его проверкой cgroup. В доступной родительской cgroup лимиты равны
+`memory.max=max`, `memory.swap.max=max`, `pids.max=max`. Поэтому исправление
+ещё не подтверждено динамически, коммит не создавался, следующий шаг — повтор
+тестов в корректно ограниченной службе после восстановления user systemd.
+Проект синтетический; проверки используют только локальные фиктивные данные.
+
+Продолжение по запросу «продолжай работу»: повторная проверка выполнена
+в службе `run-p331766-i337556.service` с MemoryMax=1G, MemorySwapMax=0,
+TasksMax=256 и RuntimeMaxSec=360. Команда: `systemd-run --user --wait --pipe
+--collect --property=MemoryMax=1G --property=MemorySwapMax=0
+--property=TasksMax=256 --property=RuntimeMaxSec=360 --working-directory="$REPO"
+/usr/bin/python3 "$REPO/scripts/collect_baseline.py" --worktree
+"$REPO/.worktrees/classic" --output-root
+"$REPO/.worktrees/classic/docs/experiments/classic/runs" unit sanitizers`,
+где REPO — корень репозитория. Для доступа к пользовательской шине потребовался
+запуск вне песочницы агента; сам сборщик сохранил namespace-изоляцию и проверил
+cgroup. Служба и все проверки завершились с кодом 0, OOM и тайм-аутов нет.
+Четыре теста прошли; Valgrind сообщил 0 ошибок и утечек; ASan/UBSan ошибок не
+сообщили. Пик памяти службы 159,3 MiB, swap 0. Исходники, хеши, точные команды
+и выводы сохранены в `runs/baseline-2026-11-23T13-55-41Z`. Проверки относятся
+только к текущему небольшому набору тестов, а не ко всей программе.
