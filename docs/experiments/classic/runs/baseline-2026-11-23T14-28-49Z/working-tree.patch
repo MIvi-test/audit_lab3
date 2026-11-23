@@ -1,0 +1,44 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 56978cf..adec309 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -254,6 +254,31 @@ static void test_tax_basis_points_boundaries(void) {
+     }
+ }
+ 
++/* Requirement: PRICE-06, C-028; tax rounds half up to cents.
++ * Category: boundary, table T04. Input: subtotals 4, 5, 6 cents, tax 1000 bps,
++ * no discounts. Expected: US_OK; tax 0, 1, 1 and totals 503, 505, 506. */
++static void test_tax_rounds_half_up(void) {
++    static const struct { int subtotal; int tax; int total; } cases[] = {
++        /* 0.4 cents rounds down. */
++        {4, 0, 503},
++        /* 0.5 cents rounds up. */
++        {5, 1, 505},
++        /* 0.6 cents rounds up. */
++        {6, 1, 506}
++    };
++    size_t i;
++    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
++        us_product_t product = {0};
++        us_cart_t cart = {0};
++        us_price_t price = {0};
++        MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", cases[i].subtotal, 1));
++        MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
++        MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, NULL, 0, 1000, &price));
++        MT_ASSERT_INT_EQ(cases[i].tax, price.tax);
++        MT_ASSERT_INT_EQ(cases[i].total, price.total);
++    }
++}
++
+ /* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
+  * no greater than stock. Category: normal/boundary/malformed, table T02.
+  * Inputs: independently initialized products and quantities below.
+@@ -470,6 +495,7 @@ int main(void) {
+     MT_RUN(test_vip_applies_after_coupon);
+     MT_RUN(test_tax_applies_after_discounts);
+     MT_RUN(test_tax_basis_points_boundaries);
++    MT_RUN(test_tax_rounds_half_up);
+     MT_RUN(test_product_reserve_boundaries);
+     MT_RUN(test_product_release_rejects_negative_quantity);
+     MT_RUN(test_product_release_rejects_stock_overflow);
