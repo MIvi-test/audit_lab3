@@ -1,0 +1,54 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 0de3a76..67bab1b 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -396,6 +396,41 @@ static void test_order_ship_transitions(void) {
+     }
+ }
+ 
++/* Requirement: ORDER-01, C-044/C-045; cancellation is allowed only from NEW.
++ * Category: state transition, table T06. Inputs: all four order statuses with
++ * one reserved item. Expected: NEW returns US_OK, becomes CANCELLED and restores
++ * one item; other statuses return US_ERR_STATE and preserve order and stock. */
++static void test_order_cancel_transitions(void) {
++    static const struct { us_order_status_t initial; int status; us_order_status_t final; int stock; } cases[] = {
++        /* NEW -> CANCELLED restores stock. */
++        {US_ORDER_NEW, US_OK, US_ORDER_CANCELLED, 6},
++        /* PAID -> CANCELLED is forbidden. */
++        {US_ORDER_PAID, US_ERR_STATE, US_ORDER_PAID, 5},
++        /* SHIPPED -> CANCELLED is forbidden. */
++        {US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED, 5},
++        /* CANCELLED -> CANCELLED is forbidden. */
++        {US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED, 5}
++    };
++    size_t i;
++    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
++        us_product_t product = {0};
++        us_order_t order = {0};
++        us_order_t before;
++        MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 5));
++        order.cart.lines[0].product = &product;
++        order.cart.lines[0].quantity = 1;
++        order.cart.count = 1;
++        order.status = cases[i].initial;
++        before = order;
++        MT_ASSERT_INT_EQ(cases[i].status, us_order_cancel(&order));
++        MT_ASSERT_INT_EQ(cases[i].final, order.status);
++        MT_ASSERT_INT_EQ(cases[i].stock, product.stock);
++        if (cases[i].status != US_OK) {
++            MT_ASSERT_TRUE(memcmp(&order, &before, sizeof(order)) == 0);
++        }
++    }
++}
++
+ /* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
+  * no greater than stock. Category: normal/boundary/malformed, table T02.
+  * Inputs: independently initialized products and quantities below.
+@@ -617,6 +652,7 @@ int main(void) {
+     MT_RUN(test_shipping_threshold);
+     MT_RUN(test_order_pay_transitions);
+     MT_RUN(test_order_ship_transitions);
++    MT_RUN(test_order_cancel_transitions);
+     MT_RUN(test_product_reserve_boundaries);
+     MT_RUN(test_product_release_rejects_negative_quantity);
+     MT_RUN(test_product_release_rejects_stock_overflow);
