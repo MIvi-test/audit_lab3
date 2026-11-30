@@ -5,6 +5,8 @@ from pathlib import Path
 import tempfile
 import unittest
 import sys
+from unittest import mock
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -15,6 +17,23 @@ SPEC.loader.exec_module(collector)
 
 
 class BaselineConfigurationTests(unittest.TestCase):
+    # Requirement: collect package information on Fedora. Category: compatibility.
+    # Input: rpm available, pacman absent. Expected: rpm output and status recorded.
+    def test_package_inventory_uses_rpm_when_pacman_absent(self):
+        with mock.patch.object(collector.shutil, 'which', side_effect=[None, '/usr/bin/rpm']):
+            with mock.patch.object(collector, 'command', return_value=SimpleNamespace(
+                    returncode=0, stdout='example-package\n', stderr='')) as run:
+                result = collector.package_inventory()
+        run.assert_called_once_with(['rpm', '-qa'])
+        self.assertIn('exit_code: 0', result)
+        self.assertIn('example-package', result)
+
+    # Requirement: absent package managers must not abort collection.
+    # Category: failure injection. Input: neither manager exists. Expected: explanation.
+    def test_package_inventory_handles_absent_managers(self):
+        with mock.patch.object(collector.shutil, 'which', return_value=None):
+            self.assertIn('unavailable', collector.package_inventory())
+
     # Requirement: repeat from the original program. Category: normal.
     # Input: no revision option. Expected: original commit, never moving HEAD.
     def test_default_revision_is_original_commit(self):

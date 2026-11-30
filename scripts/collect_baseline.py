@@ -26,6 +26,17 @@ def command(args, timeout=30):
                           text=True, timeout=timeout)
 
 
+def package_inventory():
+    """Record installed packages without assuming a particular distribution."""
+    for executable, args in [('pacman', ['-Q']), ('rpm', ['-qa'])]:
+        if shutil.which(executable, path=SAFE_ENV['PATH']):
+            result = command([executable, *args])
+            return (f'command: {executable} {" ".join(args)}\n'
+                    f'exit_code: {result.returncode}\n'
+                    f'{result.stdout}{result.stderr}')
+    return 'Package inventory unavailable: neither pacman nor rpm is installed.\n'
+
+
 RUNNER = r'''
 import json
 import os
@@ -288,10 +299,7 @@ def main():
         'os_release': Path('/etc/os-release').read_text(),
         'kernel': command(['uname', '-srmo']).stdout.strip(), 'tools': versions,
         'environment_allowlist': SAFE_ENV}, indent=2) + '\n')
-    (output / 'packages.txt').write_text(command(['pacman', '-Q', 'base-devel', 'gcc',
-        'clang', 'llvm', 'compiler-rt', 'clang22', 'llvm22', 'compiler-rt22', 'cmake',
-        'make', 'git', 'python', 'gcovr', 'cppcheck', 'valgrind', 'bubblewrap',
-        'debuginfod', 'glibc', 'mull22-bin']).stdout)
+    (output / 'packages.txt').write_text(package_inventory())
 
     records = []
     artifacts, artifact_rejections = [], []
@@ -328,7 +336,8 @@ def main():
                 'bwrap', '--unshare-pid', '--unshare-ipc', '--unshare-uts',
                 '--die-with-parent', '--new-session', '--cap-drop', 'ALL',
                 '--ro-bind', '/usr', '/usr', '--symlink', 'usr/bin', '/bin',
-                '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib', '/lib64',
+                '--symlink', 'usr/lib', '/lib', '--symlink',
+                'usr/lib64' if Path('/usr/lib64').is_dir() else 'usr/lib', '/lib64',
                 '--proc', '/proc', '--dev', '/dev', '--dir', '/etc',
                 '--ro-bind', str(source), '/src', '--ro-bind', str(runner), '/runner.py',
                 '--ro-bind', str(ROOT / 'scripts/artifact_transfer.py'), '/artifact_transfer.py',
@@ -402,6 +411,9 @@ def main():
                             'environment_allowlist': sandbox_env}}
     (output / 'metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
     print('DONE=' + str(output), flush=True)
+    # A successful sandbox process is not evidence that its tools existed.
+    if not sandbox_rc and any(record['exit_code'] == 127 for record in records):
+        return 1
     return sandbox_rc
 
 
