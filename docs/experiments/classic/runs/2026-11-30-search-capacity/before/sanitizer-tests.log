@@ -1,0 +1,163 @@
+=================================================================
+==170==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x7bbcfeaf3008 at pc 0x0000004a4422 bp 0x7ffe725dd7b0 sp 0x7ffe725dcf70
+WRITE of size 96 at 0x7bbcfeaf3008 thread T0
+    #0 0x0000004a4421 in __asan_memcpy (/scratch/build-san/unishop_tests+0x4a4421) (BuildId: d3b7d839f8aa00f0df4088c31bb2fda0bd572234)
+    #1 0x0000004faad3 in us_repository_search /src/src/storage.c:54:32
+    #2 0x0000004f253b in test_repository_search_respects_capacity /src/tests/test_main.c:558:25
+    #3 0x0000004f253b in main /src/tests/test_main.c:789:12
+    #4 0x7fbd003ba680 in __libc_start_call_main (/lib64/libc.so.6+0x3680) (BuildId: 85075e2ae2e13352a1413d41c327dacf6461526c)
+    #5 0x7fbd003ba797 in __libc_start_main@GLIBC_2.2.5 (/lib64/libc.so.6+0x3797) (BuildId: 85075e2ae2e13352a1413d41c327dacf6461526c)
+    #6 0x0000004006e4 in _start (/scratch/build-san/unishop_tests+0x4006e4) (BuildId: d3b7d839f8aa00f0df4088c31bb2fda0bd572234)
+
+Address 0x7bbcfeaf3008 is located in stack of thread T0 at offset 12296 in frame
+    #0 0x0000004eaba7 in main /src/tests/test_main.c:765
+
+  This frame has 113 object(s):
+    [32, 128) 'a' (line 753)
+    [160, 256) 'b' (line 754)
+    [288, 552) 'cart' (line 755)
+    [624, 720) 'product' (line 736)
+    [752, 1016) 'cart' (line 737)
+    [1088, 1128) 'price' (line 738)
+    [1168, 1208) 'before' (line 739)
+    [1248, 1344) 'product' (line 719)
+    [1376, 1640) 'cart' (line 720)
+    [1712, 1976) 'before' (line 721)
+    [2048, 2144) 'product_before' (line 722)
+    [2176, 2440) 'cart' (line 698)
+    [2512, 4048) 'products' (line 699)
+    [4176, 4192) 'sku' (line 700)
+    [4208, 4488) 'guarded' (line 663)
+    [4560, 6192) 'products' (line 668)
+    [6320, 6584) 'snapshot' (line 669)
+    [6656, 6672) 'sku' (line 670)
+    [6688, 6784) 'product' (line 644)
+    [6816, 7080) 'cart' (line 645)
+    [7152, 7416) 'before' (line 646)
+    [7488, 7584) 'product_before' (line 647)
+    [7616, 7712) 'product' (line 629)
+    [7744, 8008) 'cart' (line 630)
+    [8080, 8176) 'product' (line 617)
+    [8208, 8304) 'before' (line 618)
+    [8336, 8432) 'product' (line 605)
+    [8464, 8560) 'before' (line 606)
+    [8592, 8688) 'product' (line 587)
+    [8720, 8816) 'before' (line 588)
+    [8848, 11928) 'repo' (line 550)
+    [12064, 12160) 'product' (line 551)
+    [12192, 12296) 'output' (line 552)
+    [12336, 15432) 'guarded' (line 518) <== Memory access at offset 12296 partially underflows this variable
+    [15568, 15664) 'product' (line 523)
+    [15696, 18776) 'snapshot' (line 524)
+    [18912, 18928) 'sku' (line 525)
+    [18944, 18977) 'username' (line 491)
+    [19024, 19120) 'product' (line 492)
+    [19152, 19248) 'product_before' (line 493)
+    [19280, 19544) 'cart' (line 494)
+    [19616, 19880) 'cart_before' (line 495)
+    [19952, 20304) 'order' (line 496)
+    [20368, 20720) 'order_before' (line 497)
+    [20784, 20880) 'product' (line 468)
+    [20912, 21008) 'product_before' (line 469)
+    [21040, 21304) 'cart' (line 470)
+    [21376, 21640) 'cart_before' (line 471)
+    [21712, 22064) 'order' (line 472)
+    [22128, 22480) 'order_before' (line 473)
+    [22544, 22640) 'first' (line 439)
+    [22672, 22768) 'second' (line 440)
+    [22800, 22896) 'first_before' (line 441)
+    [22928, 23024) 'second_before' (line 442)
+    [23056, 23320) 'cart' (line 443)
+    [23392, 23656) 'cart_before' (line 444)
+    [23728, 24080) 'order' (line 445)
+    [24144, 24496) 'order_before' (line 446)
+    [24560, 24656) 'product' (line 416)
+    [24688, 25040) 'order' (line 417)
+    [25104, 25456) 'before' (line 418)
+    [25520, 25616) 'product' (line 381)
+    [25648, 26000) 'order' (line 382)
+    [26064, 26416) 'before' (line 383)
+    [26480, 26576) 'product' (line 346)
+    [26608, 26960) 'order' (line 347)
+    [27024, 27376) 'before' (line 348)
+    [27440, 27536) 'product' (line 317)
+    [27568, 27832) 'cart' (line 318)
+    [27904, 27944) 'price' (line 319)
+    [27984, 28080) 'product' (line 287)
+    [28112, 28376) 'cart' (line 288)
+    [28448, 28712) 'cart_before' (line 289)
+    [28784, 28824) 'price' (line 290)
+    [28864, 28904) 'before' (line 291)
+    [28944, 29040) 'product' (line 271)
+    [29072, 29336) 'cart' (line 272)
+    [29408, 29448) 'price' (line 273)
+    [29488, 29584) 'product' (line 238)
+    [29616, 29880) 'cart' (line 239)
+    [29952, 29992) 'price' (line 244)
+    [30032, 30072) 'before' (line 245)
+    [30112, 30208) 'product' (line 210)
+    [30240, 30504) 'cart' (line 211)
+    [30576, 30616) 'price' (line 212)
+    [30656, 30752) 'product' (line 193)
+    [30784, 31048) 'cart' (line 194)
+    [31120, 31160) 'price' (line 195)
+    [31200, 31296) 'product' (line 177)
+    [31328, 31592) 'cart' (line 178)
+    [31664, 31704) 'price' (line 179)
+    [31744, 31840) 'product' (line 149)
+    [31872, 32136) 'cart' (line 150)
+    [32208, 32248) 'price' (line 151)
+    [32288, 32384) 'product' (line 124)
+    [32416, 32680) 'cart' (line 125)
+    [32752, 32792) 'price' (line 126)
+    [32832, 32928) 'a' (line 109)
+    [32960, 33056) 'b' (line 110)
+    [33088, 33352) 'cart' (line 111)
+    [33424, 33489) 'name' (line 94)
+    [33536, 33632) 'product' (line 95)
+    [33664, 33760) 'before' (line 96)
+    [33792, 33809) 'sku' (line 70)
+    [33856, 33921) 'name' (line 71)
+    [33968, 34064) 'product' (line 72)
+    [34096, 34192) 'before' (line 73)
+    [34224, 34320) 'product' (line 56)
+    [34352, 34448) 'before' (line 57)
+    [34480, 34576) 'product' (line 40)
+    [34608, 34704) 'before' (line 41)
+    [34736, 34832) 'product' (line 22)
+    [34864, 34960) 'product' (line 12)
+HINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork
+      (longjmp and C++ exceptions *are* supported)
+SUMMARY: AddressSanitizer: stack-buffer-overflow (/scratch/build-san/unishop_tests+0x4a4421) (BuildId: d3b7d839f8aa00f0df4088c31bb2fda0bd572234) in __asan_memcpy
+Shadow bytes around the buggy address:
+  0x7bbcfeaf2d80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7bbcfeaf2e00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7bbcfeaf2e80: 00 00 00 f2 f2 f2 f2 f2 f2 f2 f2 f2 f2 f2 f2 f2
+  0x7bbcfeaf2f00: f2 f2 f2 f2 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7bbcfeaf2f80: f2 f2 f2 f2 00 00 00 00 00 00 00 00 00 00 00 00
+=>0x7bbcfeaf3000: 00[f2]f2 f2 f2 f2 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8
+  0x7bbcfeaf3080: f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8
+  0x7bbcfeaf3100: f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8
+  0x7bbcfeaf3180: f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8
+  0x7bbcfeaf3200: f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8
+  0x7bbcfeaf3280: f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==170==ABORTING

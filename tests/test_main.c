@@ -543,6 +543,23 @@ static void test_repository_enforces_capacity(void) {
     MT_ASSERT_INT_EQ(654321UL, guarded.after);
 }
 
+/* Requirement: public API must not write beyond output capacity.
+ * Category: boundary. Input: two matching products, one output slot.
+ * Expected: one result written and returned; adjacent canary unchanged. */
+static void test_repository_search_respects_capacity(void) {
+    us_repository_t repo = {0};
+    us_product_t product = {0};
+    struct { us_product_t result; unsigned long canary; } output = {0};
+    output.canary = 123456UL;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_repository_put(&repo, &product));
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "B", "Item", 200, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_repository_put(&repo, &product));
+    MT_ASSERT_INT_EQ(1, us_repository_search(&repo, "Item", &output.result, 1));
+    MT_ASSERT_STR_EQ("A", output.result.sku);
+    MT_ASSERT_INT_EQ(123456UL, output.canary);
+}
+
 /* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
  * no greater than stock. Category: normal/boundary/malformed, table T02.
  * Inputs: independently initialized products and quantities below.
@@ -769,6 +786,7 @@ int main(void) {
     MT_RUN(test_order_rolls_back_pricing_failure);
     MT_RUN(test_order_rejects_long_username);
     MT_RUN(test_repository_enforces_capacity);
+    MT_RUN(test_repository_search_respects_capacity);
     MT_RUN(test_product_reserve_boundaries);
     MT_RUN(test_product_release_rejects_negative_quantity);
     MT_RUN(test_product_release_rejects_stock_overflow);
