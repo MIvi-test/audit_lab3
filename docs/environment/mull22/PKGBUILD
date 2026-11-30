@@ -1,0 +1,21 @@
+pkgname=mull22-bin
+pkgver=0.39.1
+pkgrel=1
+pkgdesc='Mull mutation testing tools and LLVM 22 plugin (official upstream binaries)'
+arch=('x86_64')
+url='https://github.com/mull-project/mull'
+license=('Apache-2.0')
+depends=('clang22' 'llvm22-libs' 'glibc' 'libgcc')
+provides=('mull=0.39.1' 'mull-22=0.39.1')
+conflicts=('mull' 'mull-22')
+options=('!strip' '!debug')
+source=('Mull-core.deb::https://github.com/mull-project/mull/releases/download/0.39.1/Mull-0.39.1-debian-amd64-13.deb'
+        'Mull-plugin.deb::https://github.com/mull-project/mull/releases/download/0.39.1/Mull-22-0.39.1-LLVM-22.1.8-debian-amd64-13.deb')
+sha256sums=('154b16f59a28abfcb7e4b8b8854fb935939b9a35a41672a5258528a96a6e6b03'
+            '4a6d012146d7a0b30860749a4c8dabd5aa2b98b05ff5ddec6f1c492f8a3e8c5c')
+noextract=('Mull-core.deb' 'Mull-plugin.deb')
+
+package() {
+    bsdtar -xOf "$srcdir/Mull-core.deb" data.tar | bsdtar -xf - -C "$pkgdir"
+    bsdtar -xOf "$srcdir/Mull-plugin.deb" data.tar | bsdtar -xf - -C "$pkgdir"
+}

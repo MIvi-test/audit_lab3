@@ -1,0 +1,84 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1
+INFO: Loaded 1 modules   (97 inline 8-bit counters): 97 [0x562cd7978ff8, 0x562cd7979059), 
+INFO: Loaded 1 PC tables (97 PCs): 97 [0x562cd7979060,0x562cd7979670), 
+INFO:        2 files found in /scratch/corpus
+INFO: seed corpus: files: 2 min: 14b max: 18b total: 32b rss: 32Mb
+#3	INITED cov: 12 ft: 14 corp: 2/32b exec/s: 0 rss: 32Mb
+#20	REDUCE cov: 12 ft: 14 corp: 2/31b lim: 18 exec/s: 0 rss: 33Mb L: 13/18 MS: 2 InsertByte-EraseBytes-
+#22	REDUCE cov: 12 ft: 14 corp: 2/25b lim: 18 exec/s: 0 rss: 33Mb L: 7/18 MS: 2 ChangeBinInt-EraseBytes-
+#38	REDUCE cov: 12 ft: 14 corp: 2/24b lim: 18 exec/s: 0 rss: 33Mb L: 6/18 MS: 1 EraseBytes-
+#41	REDUCE cov: 12 ft: 14 corp: 2/22b lim: 18 exec/s: 0 rss: 33Mb L: 4/18 MS: 3 InsertRepeatedBytes-EraseBytes-CrossOver-
+#67	REDUCE cov: 12 ft: 14 corp: 2/21b lim: 18 exec/s: 0 rss: 33Mb L: 3/18 MS: 1 EraseBytes-
+#100	REDUCE cov: 12 ft: 14 corp: 2/20b lim: 18 exec/s: 0 rss: 33Mb L: 2/18 MS: 3 ShuffleBytes-ChangeBinInt-EraseBytes-
+#132	REDUCE cov: 12 ft: 14 corp: 2/18b lim: 18 exec/s: 0 rss: 33Mb L: 16/16 MS: 2 EraseBytes-CrossOver-
+#169	REDUCE cov: 12 ft: 14 corp: 2/17b lim: 18 exec/s: 0 rss: 33Mb L: 1/16 MS: 2 CopyPart-EraseBytes-
+#175	REDUCE cov: 12 ft: 14 corp: 2/13b lim: 18 exec/s: 0 rss: 33Mb L: 12/12 MS: 1 EraseBytes-
+#331	REDUCE cov: 12 ft: 14 corp: 2/10b lim: 18 exec/s: 0 rss: 33Mb L: 9/9 MS: 1 EraseBytes-
+#800	REDUCE cov: 12 ft: 14 corp: 2/9b lim: 22 exec/s: 0 rss: 34Mb L: 8/8 MS: 4 CrossOver-ChangeBinInt-ChangeASCIIInt-EraseBytes-
+#3876	REDUCE cov: 12 ft: 14 corp: 2/8b lim: 49 exec/s: 0 rss: 35Mb L: 7/7 MS: 1 EraseBytes-
+=================================================================
+==697==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x7b6f36f3f480 at pc 0x562cd78c8fd8 bp 0x7ffc8dc0f8d0 sp 0x7ffc8dc0f090
+WRITE of size 99 at 0x7b6f36f3f480 thread T0
+    #0 0x562cd78c8fd7 in __asan_memcpy (/scratch/build-fuzz/fuzz_import+0x1c9fd7) (BuildId: 3c0f201b046e29f94f587e642f6dea6d04344f34)
+    #1 0x562cd7912587 in us_parse_product_line /src/src/files.c:47:5
+    #2 0x562cd791199c in LLVMFuzzerTestOneInput /src/fuzz/fuzz_import.c:8:5
+    #3 0x562cd775dc95 in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long) fuzzer.o
+    #4 0x562cd775d199 in fuzzer::Fuzzer::RunOne(unsigned char const*, unsigned long, bool, fuzzer::InputInfo*, bool, bool*) fuzzer.o
+    #5 0x562cd775f2c5 in fuzzer::Fuzzer::MutateAndTestOne() fuzzer.o
+    #6 0x562cd77606d5 in fuzzer::Fuzzer::Loop(std::__Fuzzer::vector<fuzzer::SizedFile, std::__Fuzzer::allocator<fuzzer::SizedFile>>&) fuzzer.o
+    #7 0x562cd774bc4b in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long)) fuzzer.o
+    #8 0x562cd777d937 in main (/scratch/build-fuzz/fuzz_import+0x7e937) (BuildId: 3c0f201b046e29f94f587e642f6dea6d04344f34)
+    #9 0x7f6f38c8fd0d  (/usr/lib/libc.so.6+0x27d0d) (BuildId: 3fe61369e72e0fdb5d5578f9420b0de2b0053520)
+    #10 0x7f6f38c8fe4a in __libc_start_main (/usr/lib/libc.so.6+0x27e4a) (BuildId: 3fe61369e72e0fdb5d5578f9420b0de2b0053520)
+    #11 0x562cd773d4d4 in _start (/scratch/build-fuzz/fuzz_import+0x3e4d4) (BuildId: 3c0f201b046e29f94f587e642f6dea6d04344f34)
+
+Address 0x7b6f36f3f480 is located in stack of thread T0 at offset 128 in frame
+    #0 0x562cd7912447 in us_parse_product_line /src/src/files.c:38
+
+  This frame has 5 object(s):
+    [32, 128) 'buffer' (line 39)
+    [160, 176) 'sku' (line 40) <== Memory access at offset 128 partially underflows this variable
+    [192, 256) 'name' (line 41) <== Memory access at offset 128 partially underflows this variable
+    [288, 296) 'price' (line 42)
+    [320, 324) 'stock' (line 43)
+HINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork
+      (longjmp and C++ exceptions *are* supported)
+SUMMARY: AddressSanitizer: stack-buffer-overflow (/scratch/build-fuzz/fuzz_import+0x1c9fd7) (BuildId: 3c0f201b046e29f94f587e642f6dea6d04344f34) in __asan_memcpy
+Shadow bytes around the buggy address:
+  0x7b6f36f3f200: f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5
+  0x7b6f36f3f280: f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5
+  0x7b6f36f3f300: f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5
+  0x7b6f36f3f380: f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5
+  0x7b6f36f3f400: f1 f1 f1 f1 00 00 00 00 00 00 00 00 00 00 00 00
+=>0x7b6f36f3f480:[f2]f2 f2 f2 00 00 f2 f2 00 00 00 00 00 00 00 00
+  0x7b6f36f3f500: f2 f2 f2 f2 00 f2 f2 f2 04 f3 f3 f3 f3 f3 f3 f3
+  0x7b6f36f3f580: f3 f3 f3 f3 f3 f3 f3 f3 f3 f3 f3 f3 f3 f3 f3 f3
+  0x7b6f36f3f600: f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5
+  0x7b6f36f3f680: f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5
+  0x7b6f36f3f700: f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5 f5
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==697==ABORTING
+MS: 2 CrossOver-InsertRepeatedBytes-; base unit: 5ed781d4a0a6ef4e4e19523f19c905406b1e258b
+0x62,0x2c,0x30,0x31,0x2c,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0x2c,0x31,0x2c,0x35,
+b,01,\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377,1,5
+artifact_prefix='/scratch/artifacts/'; Test unit written to /scratch/artifacts/crash-54fc00b27da02ff9f28c41b916c96463f03db0b3
+Base64: YiwwMSz///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8sMSw1

@@ -1,0 +1,171 @@
+[warning] Mull cannot find config (mull.yml). Using some defaults.
+[info] Warm up run (threads: 1)
+
+       [################################] 1/1. Finished in 0ms
+[info] Baseline run (threads: 1)
+
+       [################################] 1/1. Finished in 0ms
+[info] Running mutants (threads: 1)
+
+       [--------------------------------] 1/39. 0ms
+       [#-------------------------------] 2/39. 1ms
+       [##------------------------------] 3/39. 30ms
+       [###-----------------------------] 4/39. 61ms
+       [####----------------------------] 5/39. 62ms
+       [####----------------------------] 6/39. 63ms
+       [#####---------------------------] 7/39. 94ms
+       [######--------------------------] 8/39. 96ms
+       [#######-------------------------] 9/39. 98ms
+       [########------------------------] 10/39. 100ms
+       [#########-----------------------] 11/39. 101ms
+       [#########-----------------------] 12/39. 102ms
+       [##########----------------------] 13/39. 103ms
+       [###########---------------------] 14/39. 104ms
+       [############--------------------] 15/39. 105ms
+       [#############-------------------] 16/39. 135ms
+       [#############-------------------] 17/39. 137ms
+       [##############------------------] 18/39. 139ms
+       [###############-----------------] 19/39. 140ms
+       [################----------------] 20/39. 141ms
+       [#################---------------] 21/39. 142ms
+       [##################--------------] 22/39. 143ms
+       [##################--------------] 23/39. 144ms
+       [###################-------------] 24/39. 145ms
+       [####################------------] 25/39. 146ms
+       [#####################-----------] 26/39. 147ms
+       [######################----------] 27/39. 148ms
+       [######################----------] 28/39. 149ms
+       [#######################---------] 29/39. 150ms
+       [########################--------] 30/39. 151ms
+       [#########################-------] 31/39. 152ms
+       [##########################------] 32/39. 153ms
+       [###########################-----] 33/39. 154ms
+       [###########################-----] 34/39. 155ms
+       [############################----] 35/39. 156ms
+       [#############################---] 36/39. 158ms
+       [##############################--] 37/39. 159ms
+       [###############################-] 38/39. 160ms
+       [################################] 39/39. 161ms
+       [################################] 39/39. Finished in 161ms
+[info] Killed mutants (16/39):
+/src/src/cart.c:13:39: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    if (!cart || !product || quantity < 0) {
+                                      ^
+/src/src/cart.c:16:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < cart->count; ++i) {
+                  ^
+/src/src/cart.c:16:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < cart->count; ++i) {
+                  ^
+/src/src/cart.c:17:63: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        if (strcmp(cart->lines[i].product->sku, product->sku) == 0) {
+                                                              ^
+/src/src/cart.c:24:16: warning: Killed: Replaced ++ with -- [cxx_post_inc_to_post_dec]
+    cart->count++;
+               ^
+/src/src/cart.c:50:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < cart->count; ++i) {
+                  ^
+/src/src/cart.c:50:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < cart->count; ++i) {
+                  ^
+/src/src/cart.c:50:34: warning: Killed: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < cart->count; ++i) {
+                                 ^
+/src/src/cart.c:51:60: warning: Killed: Replaced * with / [cxx_mul_to_div]
+        total += (int)(cart->lines[i].product->price_cents * cart->lines[i].quantity);
+                                                           ^
+/src/src/pricing.c:8:43: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+    if (!cart || !out || tax_basis_points > 10000) {
+                                          ^
+/src/src/pricing.c:22:30: warning: Killed: Replaced * with / [cxx_mul_to_div]
+    out->tax = out->subtotal * tax_basis_points / 10000;
+                             ^
+/src/src/pricing.c:22:49: warning: Killed: Replaced / with * [cxx_div_to_mul]
+    out->tax = out->subtotal * tax_basis_points / 10000;
+                                                ^
+/src/src/pricing.c:23:32: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+    out->shipping = discounted > 5000 ? 0 : 499;
+                               ^
+/src/src/pricing.c:24:29: warning: Killed: Replaced + with - [cxx_add_to_sub]
+    out->total = discounted + out->tax + out->shipping;
+                            ^
+/src/src/pricing.c:24:40: warning: Killed: Replaced + with - [cxx_add_to_sub]
+    out->total = discounted + out->tax + out->shipping;
+                                       ^
+/src/src/product.c:7:44: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    if (!product || !sku || !name || stock < 0) {
+                                           ^
+[info] Survived mutants (23/39):
+/src/src/cart.c:13:39: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    if (!cart || !product || quantity < 0) {
+                                      ^
+/src/src/cart.c:16:34: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < cart->count; ++i) {
+                                 ^
+/src/src/cart.c:33:19: warning: Survived: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < cart->count; ++i) {
+                  ^
+/src/src/cart.c:33:19: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < cart->count; ++i) {
+                  ^
+/src/src/cart.c:33:34: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < cart->count; ++i) {
+                                 ^
+/src/src/cart.c:34:54: warning: Survived: Replaced == with != [cxx_eq_to_ne]
+        if (strcmp(cart->lines[i].product->sku, sku) == 0) {
+                                                     ^
+/src/src/cart.c:35:53: warning: Survived: Replaced + with - [cxx_add_to_sub]
+            memmove(&cart->lines[i], &cart->lines[i + 1],
+                                                    ^
+/src/src/cart.c:36:34: warning: Survived: Replaced - with + [cxx_sub_to_add]
+                    (cart->count - i) * sizeof(cart->lines[0]));
+                                 ^
+/src/src/cart.c:36:39: warning: Survived: Replaced * with / [cxx_mul_to_div]
+                    (cart->count - i) * sizeof(cart->lines[0]));
+                                      ^
+/src/src/pricing.c:8:43: warning: Survived: Replaced > with >= [cxx_gt_to_ge]
+    if (!cart || !out || tax_basis_points > 10000) {
+                                          ^
+/src/src/pricing.c:13:44: warning: Survived: Replaced == with != [cxx_eq_to_ne]
+    if (coupon && strcmp(coupon, "SAVE10") == 0 && out->subtotal > 10000) {
+                                           ^
+/src/src/pricing.c:13:66: warning: Survived: Replaced > with >= [cxx_gt_to_ge]
+    if (coupon && strcmp(coupon, "SAVE10") == 0 && out->subtotal > 10000) {
+                                                                 ^
+/src/src/pricing.c:13:66: warning: Survived: Replaced > with <= [cxx_gt_to_le]
+    if (coupon && strcmp(coupon, "SAVE10") == 0 && out->subtotal > 10000) {
+                                                                 ^
+/src/src/pricing.c:14:40: warning: Survived: Replaced / with * [cxx_div_to_mul]
+        out->discount += out->subtotal / 10;
+                                       ^
+/src/src/pricing.c:15:51: warning: Survived: Replaced == with != [cxx_eq_to_ne]
+    } else if (coupon && strcmp(coupon, "FIXED5") == 0) {
+                                                  ^
+/src/src/pricing.c:19:40: warning: Survived: Replaced / with * [cxx_div_to_mul]
+        out->discount += out->subtotal / 20;
+                                       ^
+/src/src/pricing.c:21:32: warning: Survived: Replaced - with + [cxx_sub_to_add]
+    discounted = out->subtotal - out->discount;
+                               ^
+/src/src/pricing.c:23:32: warning: Survived: Replaced > with >= [cxx_gt_to_ge]
+    out->shipping = discounted > 5000 ? 0 : 499;
+                               ^
+/src/src/product.c:7:44: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    if (!product || !sku || !name || stock < 0) {
+                                           ^
+/src/src/product.c:18:30: warning: Survived: Replaced < with >= [cxx_lt_to_ge]
+    if (!product || quantity < 0) {
+                             ^
+/src/src/product.c:18:30: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    if (!product || quantity < 0) {
+                             ^
+/src/src/product.c:21:18: warning: Survived: Replaced >= with > [cxx_ge_to_gt]
+    if (quantity >= product->stock) {
+                 ^
+/src/src/product.c:21:18: warning: Survived: Replaced >= with < [cxx_ge_to_lt]
+    if (quantity >= product->stock) {
+                 ^
+[info] Mutation score: 41%
+[info] Surviving mutants: 23
+[info] Total execution time: 176ms

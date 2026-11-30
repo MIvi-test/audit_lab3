@@ -1,0 +1,10 @@
+/build/
+/build-*/
+/coverage/
+/corpus/
+/crash-*
+/leak-*
+/oom-*
+/timeout-*
+__pycache__/
+/.worktrees/
