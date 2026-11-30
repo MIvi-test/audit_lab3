@@ -14,10 +14,16 @@ int us_repository_put(us_repository_t *repo, const us_product_t *product) {
     if (!repo || !product) {
         return US_ERR_ARGUMENT;
     }
+    if (repo->count > US_PRODUCTS_MAX) {
+        return US_ERR_RANGE;
+    }
     existing = us_repository_find(repo, product->sku);
     if (existing) {
         *existing = *product;
         return US_OK;
+    }
+    if (repo->count == US_PRODUCTS_MAX) {
+        return US_ERR_RANGE;
     }
     repo->products[repo->count++] = *product;
     return US_OK;
