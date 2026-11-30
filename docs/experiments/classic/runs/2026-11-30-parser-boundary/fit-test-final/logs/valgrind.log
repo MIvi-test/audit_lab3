@@ -1,0 +1,51 @@
+==101== Memcheck, a memory error detector
+==101== Copyright (C) 2002-2026, and GNU GPL'd, by Julian Seward et al.
+==101== Using Valgrind-3.27.1 and LibVEX; rerun with -h for copyright info
+==101== Command: /scratch/build/unishop_tests
+==101== 
+[PASS] test_parser_rejects_oversized_input
+[PASS] test_parser_accepts_largest_fitting_record
+[PASS] test_product_regular_initialization
+[PASS] test_product_normalizes_sku
+[PASS] test_product_rejects_empty_sku
+[PASS] test_product_init_price_boundary
+[PASS] test_product_init_string_boundaries
+[PASS] test_product_init_rejects_long_name
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+[PASS] test_save10_threshold
+[PASS] test_fixed5_clamps_discounted_base
+[PASS] test_vip_applies_after_coupon
+[PASS] test_tax_applies_after_discounts
+[PASS] test_tax_basis_points_boundaries
+[PASS] test_tax_rounds_half_up
+[PASS] test_total_rejects_addition_overflow
+[PASS] test_shipping_threshold
+[PASS] test_order_pay_transitions
+[PASS] test_order_ship_transitions
+[PASS] test_order_cancel_transitions
+[PASS] test_order_rolls_back_partial_reservation
+[PASS] test_order_rolls_back_pricing_failure
+[PASS] test_order_rejects_long_username
+[PASS] test_repository_enforces_capacity
+[PASS] test_repository_search_respects_capacity
+[PASS] test_product_reserve_boundaries
+[PASS] test_product_release_rejects_negative_quantity
+[PASS] test_product_release_rejects_stock_overflow
+[PASS] test_cart_accumulates_existing_sku
+[PASS] test_cart_rejects_quantity_overflow
+[PASS] test_cart_capacity_and_existing_item
+[PASS] test_cart_remove_last_from_full_cart
+[PASS] test_cart_subtotal_above_int_max
+[PASS] test_cart_subtotal_rejects_multiplication_overflow
+[PASS] test_cart_subtotal_rejects_addition_overflow
+36 tests, 0 failures
+==101== 
+==101== HEAP SUMMARY:
+==101==     in use at exit: 0 bytes in 0 blocks
+==101==   total heap usage: 1 allocs, 1 frees, 4,096 bytes allocated
+==101== 
+==101== All heap blocks were freed -- no leaks are possible
+==101== 
+==101== For lists of detected and suppressed errors, rerun with: -s
+==101== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

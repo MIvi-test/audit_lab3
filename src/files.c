@@ -1,8 +1,13 @@
+#define _POSIX_C_SOURCE 200809L
+
 #include "unishop/files.h"
 
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 int us_export_csv(const us_repository_t *repo, const char *directory, const char *filename) {
     char path[128];
@@ -27,12 +32,68 @@ int us_export_csv(const us_repository_t *repo, const char *directory, const char
 }
 
 int us_backup_file(const char *source, const char *destination) {
-    char command[256];
+    unsigned char buffer[4096];
+    size_t count;
+    int status = US_OK;
+    int output_fd;
+    struct stat input_stat;
+    struct stat output_stat;
+    FILE *input;
+    FILE *output;
     if (!source || !destination) {
         return US_ERR_ARGUMENT;
     }
-    sprintf(command, "cp %s %s", source, destination);
-    return system(command);
+    if (strcmp(source, destination) == 0) {
+        return US_ERR_ARGUMENT;
+    }
+    input = fopen(source, "rb");
+    if (!input) {
+        return US_ERR_IO;
+    }
+    output_fd = open(destination, O_WRONLY | O_CREAT, 0666);
+    if (output_fd < 0) {
+        fclose(input);
+        return US_ERR_IO;
+    }
+    if (fstat(fileno(input), &input_stat) != 0 ||
+        fstat(output_fd, &output_stat) != 0) {
+        close(output_fd);
+        fclose(input);
+        return US_ERR_IO;
+    }
+    if (input_stat.st_dev == output_stat.st_dev &&
+        input_stat.st_ino == output_stat.st_ino) {
+        close(output_fd);
+        fclose(input);
+        return US_ERR_ARGUMENT;
+    }
+    if (ftruncate(output_fd, 0) != 0) {
+        close(output_fd);
+        fclose(input);
+        return US_ERR_IO;
+    }
+    output = fdopen(output_fd, "wb");
+    if (!output) {
+        close(output_fd);
+        fclose(input);
+        return US_ERR_IO;
+    }
+    while ((count = fread(buffer, 1, sizeof(buffer), input)) > 0) {
+        if (fwrite(buffer, 1, count, output) != count) {
+            status = US_ERR_IO;
+            break;
+        }
+    }
+    if (ferror(input)) {
+        status = US_ERR_IO;
+    }
+    if (fclose(output) != 0) {
+        status = US_ERR_IO;
+    }
+    if (fclose(input) != 0) {
+        status = US_ERR_IO;
+    }
+    return status;
 }
 
 int us_parse_product_line(const uint8_t *data, size_t size, us_product_t *product) {
@@ -43,6 +104,9 @@ int us_parse_product_line(const uint8_t *data, size_t size, us_product_t *produc
     int stock;
     if (!data || !product) {
         return US_ERR_ARGUMENT;
+    }
+    if (size >= sizeof(buffer)) {
+        return US_ERR_RANGE;
     }
     memcpy(buffer, data, size);
     buffer[size] = '\0';

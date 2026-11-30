@@ -347,3 +347,101 @@
   прошли на данном наборе. Scan-build отсутствует; проверка не полная.
   Данные в `runs/2026-11-30-search-capacity/after/`; обе службы ограничены
   1 GiB памяти, swap 0, 256 задач и 360 секундами. ИИ Codex выполнил работу.
+
+## FILES: выход за границу буфера при разборе строки
+
+- Вход длиной 96 байт не помещается в массив из 96 байт вместе с завершающим
+  нулём. `test_parser_rejects_oversized_input` ожидает `US_ERR_RANGE` и
+  неизменённый результат.
+- До исправления UBSan сообщил индекс 96 за границей `char[96]`; обычный тест
+  завершился сигналом 11. Служба `run-p161559-i180897.service`, данные в
+  `runs/2026-11-30-parser-boundary/before/`. Нулевой код сборщика не означает
+  успех отдельных проверок.
+- Проверка размера добавлена до копирования. После неё служба
+  `run-p162186-i178899.service`: 35 тестов прошли, ASan/UBSan и Valgrind не
+  сообщили ошибок на этом наборе. Данные — в `runs/2026-11-30-parser-boundary/after/`.
+  Обе службы: память 1 GiB, swap 0, 256 задач, 360 секунд; пиковая память
+  соответственно 205,1 и 159,5 MiB, swap 0. Анализ и исправление — ИИ Codex.
+- Повторная проверка текущего рабочего дерева: служба
+  `run-p165826-i162140.service`, выход 0, пик 159,4 MiB, swap 0; все команды
+  сборки, тестов, CLI, Valgrind и ASan/UBSan завершились с кодом 0. Лимиты:
+  память 1 GiB, swap 0, 256 задач, 360 секунд. Снимок изменений, метаданные и
+  журналы сохранены в `runs/2026-11-30-parser-boundary/recheck/`. Команда:
+
+  ```sh
+  systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=RuntimeMaxSec=360 \
+    --working-directory="$PWD" \
+    /usr/bin/python3 "$PWD/scripts/collect_baseline.py" \
+    --worktree "$PWD" --output-root /tmp/unishop-continuation unit sanitizers
+  ```
+- Дополнительно Codex проверил допустимую запись длиной 95 байт с SKU из
+  15 символов и именем из 63 символов. Первый запуск
+  (`run-p167723-i179818.service`) обнаружил ошибку самого теста: длина входа
+  была 94 байта. После исправления входа служба `run-p168303-i188638.service`
+  выполнила 36 тестов успешно; Valgrind и ASan/UBSan завершились с кодом 0.
+  Пик памяти 159,2 MiB, swap 0. Оба запуска использовали те же лимиты и
+  команду выше с `--output-root /tmp/unishop-parser-fit` и
+  `--output-root /tmp/unishop-parser-fit-final` соответственно. Снимки и
+  журналы находятся в `fit-test-first/` и `fit-test-final/` внутри каталога
+  `runs/2026-11-30-parser-boundary/`; сбой теста не является дефектом программы.
+
+## FILES: копирование через командную оболочку
+
+- Спецификация требует копирования файловым API без shell. Регрессия
+  `test_backup_copies_binary_file_with_spaces` создаёт двоичный файл с пробелами
+  в имени и проверяет статус и байты копии.
+- До исправления служба `run-p170277-i150613.service` показала ошибку `cp` и
+  провал теста: оболочка разбила имена на аргументы. Первоначальная попытка
+  `run-p169593-i180116.service` не воспроизвела дефект: тест ошибочно обращался
+  к отсутствующему в песочнице `/tmp`; затем он изменён на `TMPDIR`.
+- Вызов shell заменён чтением и записью двоичных данных; ошибки ввода-вывода
+  преобразуются в `US_ERR_IO`, одинаковые строки путей отклоняются. После
+  исправления служба `run-p171021-i162519.service`: 37 тестов прошли, Valgrind
+  и ASan/UBSan завершились с кодом 0; пик памяти 158,8 MiB, swap 0. Снимки и
+  журналы всех трёх запусков — в `runs/2026-11-30-backup/`. Анализ и исправление
+  выполнил ИИ Codex. Следующая карточка описывает исправление совпадения путей.
+- Все запуски использовали память 1 GiB, swap 0, 256 задач, 360 секунд:
+
+  ```sh
+  systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=RuntimeMaxSec=360 \
+    --working-directory="$PWD" \
+    /usr/bin/python3 "$PWD/scripts/collect_baseline.py" --worktree "$PWD" \
+    --output-root /tmp/unishop-backup-after unit sanitizers
+  ```
+
+  Для запусков до исправления `--output-root` имел значения
+  `/tmp/unishop-backup-before` и `/tmp/unishop-backup-before2` соответственно.
+  Нулевой код сборщика сам по себе не означает успешного выполнения всех его
+  команд; результаты отдельных команд приведены в метаданных.
+
+## FILES: источник резервной копии совпадает с назначением
+
+- `test_backup_rejects_source_path_alias` проверяет два пути к одному файлу,
+  различающиеся компонентом `./`: ожидается `US_ERR_ARGUMENT` и неизменное
+  содержимое. Служба `run-p172334-i205151.service` зафиксировала ошибочный
+  статус, а `run-p172887-i150795.service` — потерю содержимого.
+- Назначение открывается без усечения, идентичность открытых файлов проверяется
+  по устройству и inode; усечение выполняется только после проверки. Это
+  использует POSIX API и требует POSIX-совместимой платформы. Проверка иных
+  типов ссылок отдельными тестами пока не выполнена.
+- После изменения служба `run-p173554-i205314.service`: 38 тестов прошли,
+  ASan/UBSan и Valgrind завершились с кодом 0; пик 159,2 MiB, swap 0.
+  Все три запуска выполнены с лимитами 1 GiB, swap 0, 256 задач и 360 секунд.
+  Метаданные, патчи и журналы — в `runs/2026-11-30-backup-alias/`. Код сборщика
+  сам по себе не отражает провалы отдельных проверок. Автор — ИИ Codex.
+
+  ```sh
+  systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=RuntimeMaxSec=360 \
+    --working-directory="$PWD" \
+    /usr/bin/python3 "$PWD/scripts/collect_baseline.py" --worktree "$PWD" \
+    --output-root /tmp/unishop-alias-after unit sanitizers
+  ```
+
+  В запусках до исправления использовались каталоги `/tmp/unishop-alias-before`
+  и `/tmp/unishop-alias-before2`.

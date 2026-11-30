@@ -1,0 +1,1 @@
+/src/tests/test_main.c:19: assertion failed: (long long)(US_ERR_RANGE) == (long long)(us_parse_product_line(input, sizeof(input), &product))

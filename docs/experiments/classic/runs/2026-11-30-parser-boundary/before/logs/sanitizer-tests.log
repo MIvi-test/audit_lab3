@@ -1,0 +1,2 @@
+/src/src/files.c:48:5: runtime error: index 96 out of bounds for type 'char[96]'
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior /src/src/files.c:48:5 

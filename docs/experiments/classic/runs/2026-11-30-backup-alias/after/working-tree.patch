@@ -1,0 +1,233 @@
+diff --git a/src/files.c b/src/files.c
+index 93622ea..9b44e6f 100644
+--- a/src/files.c
++++ b/src/files.c
+@@ -1,8 +1,13 @@
++#define _POSIX_C_SOURCE 200809L
++
+ #include "unishop/files.h"
+ 
++#include <fcntl.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
++#include <sys/stat.h>
++#include <unistd.h>
+ 
+ int us_export_csv(const us_repository_t *repo, const char *directory, const char *filename) {
+     char path[128];
+@@ -27,12 +32,68 @@ int us_export_csv(const us_repository_t *repo, const char *directory, const char
+ }
+ 
+ int us_backup_file(const char *source, const char *destination) {
+-    char command[256];
++    unsigned char buffer[4096];
++    size_t count;
++    int status = US_OK;
++    int output_fd;
++    struct stat input_stat;
++    struct stat output_stat;
++    FILE *input;
++    FILE *output;
+     if (!source || !destination) {
+         return US_ERR_ARGUMENT;
+     }
+-    sprintf(command, "cp %s %s", source, destination);
+-    return system(command);
++    if (strcmp(source, destination) == 0) {
++        return US_ERR_ARGUMENT;
++    }
++    input = fopen(source, "rb");
++    if (!input) {
++        return US_ERR_IO;
++    }
++    output_fd = open(destination, O_WRONLY | O_CREAT, 0666);
++    if (output_fd < 0) {
++        fclose(input);
++        return US_ERR_IO;
++    }
++    if (fstat(fileno(input), &input_stat) != 0 ||
++        fstat(output_fd, &output_stat) != 0) {
++        close(output_fd);
++        fclose(input);
++        return US_ERR_IO;
++    }
++    if (input_stat.st_dev == output_stat.st_dev &&
++        input_stat.st_ino == output_stat.st_ino) {
++        close(output_fd);
++        fclose(input);
++        return US_ERR_ARGUMENT;
++    }
++    if (ftruncate(output_fd, 0) != 0) {
++        close(output_fd);
++        fclose(input);
++        return US_ERR_IO;
++    }
++    output = fdopen(output_fd, "wb");
++    if (!output) {
++        close(output_fd);
++        fclose(input);
++        return US_ERR_IO;
++    }
++    while ((count = fread(buffer, 1, sizeof(buffer), input)) > 0) {
++        if (fwrite(buffer, 1, count, output) != count) {
++            status = US_ERR_IO;
++            break;
++        }
++    }
++    if (ferror(input)) {
++        status = US_ERR_IO;
++    }
++    if (fclose(output) != 0) {
++        status = US_ERR_IO;
++    }
++    if (fclose(input) != 0) {
++        status = US_ERR_IO;
++    }
++    return status;
+ }
+ 
+ int us_parse_product_line(const uint8_t *data, size_t size, us_product_t *product) {
+@@ -44,6 +105,9 @@ int us_parse_product_line(const uint8_t *data, size_t size, us_product_t *produc
+     if (!data || !product) {
+         return US_ERR_ARGUMENT;
+     }
++    if (size >= sizeof(buffer)) {
++        return US_ERR_RANGE;
++    }
+     memcpy(buffer, data, size);
+     buffer[size] = '\0';
+     if (sscanf(buffer, "%15[^,],%63[^,],%lld,%d", sku, name, &price, &stock) != 4) {
+diff --git a/tests/test_main.c b/tests/test_main.c
+index f794e50..d057e85 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -1,9 +1,117 @@
+ #include "minitest.h"
+ 
+ #include <limits.h>
++#include <stdlib.h>
+ 
+ #include "unishop/order.h"
+ #include "unishop/storage.h"
++#include "unishop/files.h"
++
++/* Requirement: backup must not destroy its source. Category: alias path.
++ * Input: source and destination refer to the same file via different paths.
++ * Expected: US_ERR_ARGUMENT, and source contents remain unchanged. */
++static void test_backup_rejects_source_path_alias(void) {
++    const char *directory = getenv("TMPDIR");
++    char source[512];
++    char alias[512];
++    const char contents[] = "backup source";
++    char actual[sizeof(contents)] = {0};
++    FILE *file;
++    size_t count;
++    int result;
++    if (!directory) {
++        directory = ".";
++    }
++    MT_ASSERT_TRUE(snprintf(source, sizeof(source), "%s/unishop-alias.bin", directory) <
++                   (int)sizeof(source));
++    MT_ASSERT_TRUE(snprintf(alias, sizeof(alias), "%s/./unishop-alias.bin", directory) <
++                   (int)sizeof(alias));
++    file = fopen(source, "wb");
++    MT_ASSERT_TRUE(file != NULL);
++    count = fwrite(contents, 1, sizeof(contents), file);
++    MT_ASSERT_INT_EQ(0, fclose(file));
++    MT_ASSERT_INT_EQ(sizeof(contents), count);
++    result = us_backup_file(source, alias);
++    file = fopen(source, "rb");
++    count = file ? fread(actual, 1, sizeof(actual), file) : 0;
++    if (file) {
++        fclose(file);
++    }
++    remove(source);
++    MT_ASSERT_INT_EQ(sizeof(contents), count);
++    MT_ASSERT_TRUE(memcmp(contents, actual, sizeof(contents)) == 0);
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, result);
++}
++
++/* Requirement: copy files using the file API without shell interpretation.
++ * Category: normal, special characters. Input: a binary file whose path
++ * contains spaces. Expected: US_OK and an exact binary copy at the destination. */
++static void test_backup_copies_binary_file_with_spaces(void) {
++    const char *directory = getenv("TMPDIR");
++    char source[512];
++    char destination[512];
++    const unsigned char contents[] = {0x00, 0x41, 0xff, 0x0a};
++    unsigned char actual[sizeof(contents)] = {0};
++    FILE *file;
++    int result;
++    size_t count;
++    if (!directory) {
++        directory = ".";
++    }
++    MT_ASSERT_TRUE(snprintf(source, sizeof(source), "%s/unishop backup source.bin",
++                            directory) < (int)sizeof(source));
++    MT_ASSERT_TRUE(snprintf(destination, sizeof(destination),
++                            "%s/unishop backup destination.bin", directory) <
++                   (int)sizeof(destination));
++    file = fopen(source, "wb");
++    MT_ASSERT_TRUE(file != NULL);
++    count = fwrite(contents, 1, sizeof(contents), file);
++    MT_ASSERT_INT_EQ(0, fclose(file));
++    MT_ASSERT_INT_EQ(sizeof(contents), count);
++    result = us_backup_file(source, destination);
++    file = fopen(destination, "rb");
++    count = file ? fread(actual, 1, sizeof(actual), file) : 0;
++    if (file) {
++        fclose(file);
++    }
++    remove(source);
++    remove(destination);
++    MT_ASSERT_INT_EQ(US_OK, result);
++    MT_ASSERT_INT_EQ(sizeof(contents), count);
++    MT_ASSERT_TRUE(memcmp(contents, actual, sizeof(contents)) == 0);
++}
++
++/* Requirement: parser must reject input that cannot fit including NUL.
++ * Category: boundary. Input: 96 bytes, and an initialized output product.
++ * Expected: US_ERR_RANGE with the output unchanged and no memory error. */
++static void test_parser_rejects_oversized_input(void) {
++    uint8_t input[96];
++    us_product_t product = {0};
++    us_product_t before;
++    memset(input, 'A', sizeof(input));
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "SAFE", "Item", 10, 1));
++    before = product;
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_parse_product_line(input, sizeof(input), &product));
++    MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
++}
++
++/* Requirement: accept a valid record that fits in the parser buffer.
++ * Category: boundary. Input: a 95-byte record with maximum-length SKU and name.
++ * Expected: US_OK and all parsed fields retain their values. */
++static void test_parser_accepts_largest_fitting_record(void) {
++    const char input[] = "ABCDEFGHIJKLMNO,"
++        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789X,"
++        "1234567890,1234";
++    us_product_t product = {0};
++    MT_ASSERT_INT_EQ(95, sizeof(input) - 1);
++    MT_ASSERT_INT_EQ(US_OK, us_parse_product_line((const uint8_t *)input,
++                                                 sizeof(input) - 1, &product));
++    MT_ASSERT_STR_EQ("ABCDEFGHIJKLMNO", product.sku);
++    MT_ASSERT_STR_EQ("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789X",
++                     product.name);
++    MT_ASSERT_INT_EQ(1234567890LL, product.price_cents);
++    MT_ASSERT_INT_EQ(1234, product.stock);
++}
+ 
+ /* Requirement: initialize valid product. Category: normal.
+  * Input: A-1, Keyboard, price=2000, stock=5.
+@@ -763,6 +871,10 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_backup_rejects_source_path_alias);
++    MT_RUN(test_backup_copies_binary_file_with_spaces);
++    MT_RUN(test_parser_rejects_oversized_input);
++    MT_RUN(test_parser_accepts_largest_fitting_record);
+     MT_RUN(test_product_regular_initialization);
+     MT_RUN(test_product_normalizes_sku);
+     MT_RUN(test_product_rejects_empty_sku);
