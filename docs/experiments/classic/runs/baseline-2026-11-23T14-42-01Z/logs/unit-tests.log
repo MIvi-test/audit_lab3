@@ -1,0 +1,2 @@
+/src/tests/test_main.c:540: assertion failed: (long long)(US_ERR_RANGE) == (long long)(us_repository_put(&guarded.repo, &product))
+*** stack smashing detected ***: terminated

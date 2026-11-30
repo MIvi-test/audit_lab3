@@ -1,0 +1,5 @@
+ M include/unishop/cart.h
+ M src/cart.c
+ M src/pricing.c
+ M tests/test_main.c
+?? docs/experiments/classic/runs/baseline-2026-11-23T14-16-22Z/

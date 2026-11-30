@@ -1,0 +1,14 @@
+Test project /scratch/build
+    Start 1: unishop_tests
+1/1 Test #1: unishop_tests ....................Subprocess aborted***Exception:   0.30 sec
+/src/tests/test_main.c:540: assertion failed: (long long)(US_ERR_RANGE) == (long long)(us_repository_put(&guarded.repo, &product))
+*** stack smashing detected ***: terminated
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.30 sec
+
+The following tests FAILED:
+	  1 - unishop_tests (Subprocess aborted)
+Errors while running CTest
