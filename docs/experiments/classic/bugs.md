@@ -1,5 +1,30 @@
 # Подтверждённые дефекты
 
+## FILES: переполнение буфера пути при экспорте
+
+- Существующий тест `test_export_rejects_oversized_path` передаёт каталог длиной
+  127 символов и имя `x`; ожидается `US_ERR_RANGE` до открытия файла.
+- До исправления тест не прошёл, а ASan обнаружил запись 130 байт в буфер
+  размером 128 байт в `sprintf`. Служба `run-p194414-i189770.service`, пик
+  памяти 159,8 MiB, swap 0; журналы и снимок — `runs/2026-11-30-export-path/before/`.
+- `snprintf` ограничивает запись, а проверка возвращённой длины отклоняет
+  усечённый путь до открытия файла. После исправления 39 тестов прошли;
+  Valgrind и ASan/UBSan завершились без ошибок на этом наборе. Служба
+  `run-p195502-i195871.service`, пик 158,5 MiB, swap 0; данные — в `after/`.
+- Оба запуска использовали MemoryMax=1G, MemorySwapMax=0, TasksMax=256,
+  RuntimeMaxSec=360 и команду ниже (с `before` и `after` соответственно).
+  Нулевой код сборщика не заменяет проверку кодов отдельных команд. Анализ,
+  исправление и проверка выполнены ИИ Codex; тест существовал до этого шага.
+
+  ```sh
+  systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=RuntimeMaxSec=360 \
+    --working-directory="$PWD" \
+    /usr/bin/python3 "$PWD/scripts/collect_baseline.py" --worktree "$PWD" \
+    --output-root /tmp/unishop-export-after unit sanitizers
+  ```
+
 ## STOCK-01: нельзя зарезервировать весь остаток
 
 - Требование: неотрицательное количество, не превышающее остаток, допустимо.
