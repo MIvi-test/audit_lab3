@@ -343,6 +343,15 @@ def main():
                 '--ro-bind', str(ROOT / 'scripts/artifact_transfer.py'), '/artifact_transfer.py',
                 '--size', str(256 * 1024**2), '--tmpfs', '/scratch',
                 '--chdir', '/scratch', '--clearenv']
+        # Fedora's /usr/bin/ld points into /etc/alternatives, which is otherwise
+        # deliberately absent from the sandbox. Preserve the selected linker.
+        linker = Path('/usr/bin/ld')
+        if linker.is_symlink() and os.readlink(linker) == '/etc/alternatives/ld':
+            target = linker.resolve(strict=True)
+            if not target.is_relative_to('/usr'):
+                raise SystemExit('Refuse linker outside read-only /usr: ' + str(target))
+            args.extend(['--dir', '/etc/alternatives', '--symlink',
+                         str(target), '/etc/alternatives/ld'])
         if 'parser-repro' in checks:
             args.extend(['--ro-bind', str(ROOT / 'docs/repro/parser_bounds.c'), '/repro.c'])
         sandbox_env = dict(SAFE_ENV, HOME='/scratch/home', TMPDIR='/scratch/tmp')
