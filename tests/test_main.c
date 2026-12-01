@@ -8,6 +8,17 @@
 #include "unishop/storage.h"
 #include "unishop/files.h"
 
+/* Requirement: paths that do not fit with a terminating NUL are rejected.
+ * Category: boundary. Input: directory length 125 and filename length 2,
+ * making the formatted path exactly 128 characters. Expected: US_ERR_RANGE. */
+static void test_export_rejects_path_exactly_buffer_size(void) {
+    us_repository_t repo = {0};
+    char directory[126];
+    memset(directory, 'x', sizeof(directory) - 1);
+    directory[sizeof(directory) - 1] = '\0';
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_export_csv(&repo, directory, "ab"));
+}
+
 /* Requirement: quantity is nonnegative. Category: boundary.
  * Input: empty cart and quantity zero. Expected: US_OK and one line with
  * the requested product and quantity zero. */
@@ -1062,6 +1073,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
 }
 
 int main(void) {
+    MT_RUN(test_export_rejects_path_exactly_buffer_size);
     MT_RUN(test_cart_accepts_zero_quantity);
     MT_RUN(test_cart_accumulation_allows_exact_int_max);
     MT_RUN(test_cart_remove_missing_is_idempotent);
