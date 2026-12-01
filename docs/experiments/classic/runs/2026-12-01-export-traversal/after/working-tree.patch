@@ -1,0 +1,72 @@
+diff --git a/src/files.c b/src/files.c
+index d9c6ea5..b545e92 100644
+--- a/src/files.c
++++ b/src/files.c
+@@ -17,6 +17,10 @@ int us_export_csv(const us_repository_t *repo, const char *directory, const char
+     if (!repo || !directory || !filename) {
+         return US_ERR_ARGUMENT;
+     }
++    if (filename[0] == '\0' || strcmp(filename, ".") == 0 ||
++        strcmp(filename, "..") == 0 || strchr(filename, '/') != NULL) {
++        return US_ERR_ARGUMENT;
++    }
+     path_length = snprintf(path, sizeof(path), "%s/%s", directory, filename);
+     if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
+         return US_ERR_RANGE;
+diff --git a/tests/test_main.c b/tests/test_main.c
+index b0d335e..d204b9b 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -2,11 +2,44 @@
+ 
+ #include <limits.h>
+ #include <stdlib.h>
++#include <unistd.h>
+ 
+ #include "unishop/order.h"
+ #include "unishop/storage.h"
+ #include "unishop/files.h"
+ 
++/* Requirement: export filenames cannot escape the selected directory.
++ * Category: security. Input: parent-relative filename and valid repository.
++ * Expected: US_ERR_ARGUMENT; no file is created outside the directory. */
++static void test_export_rejects_parent_directory_filename(void) {
++    us_repository_t repo = {0};
++    const char *directory = getenv("TMPDIR");
++    char outside[512];
++    char filename[128];
++    FILE *file;
++    int result;
++    if (!directory) {
++        directory = ".";
++    }
++    MT_ASSERT_TRUE(snprintf(filename, sizeof(filename), "../unishop-traversal-%ld.csv",
++                            (long)getpid()) < (int)sizeof(filename));
++    MT_ASSERT_TRUE(snprintf(outside, sizeof(outside), "%s/%s", directory,
++                            filename) < (int)sizeof(outside));
++    file = fopen(outside, "rb");
++    if (file) {
++        fclose(file);
++    }
++    MT_ASSERT_TRUE(file == NULL);
++    result = us_export_csv(&repo, directory, filename);
++    file = fopen(outside, "rb");
++    if (file) {
++        fclose(file);
++        remove(outside);
++    }
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, result);
++    MT_ASSERT_TRUE(file == NULL);
++}
++
+ /* Requirement: overly long paths must be rejected without buffer overflow.
+  * Category: boundary. Input: 127-character directory and a one-byte filename.
+  * Expected: US_ERR_RANGE, with no attempt to write beyond the path buffer. */
+@@ -882,6 +915,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_export_rejects_parent_directory_filename);
+     MT_RUN(test_export_rejects_oversized_path);
+     MT_RUN(test_backup_rejects_source_path_alias);
+     MT_RUN(test_backup_copies_binary_file_with_spaces);

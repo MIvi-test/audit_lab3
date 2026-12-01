@@ -1,0 +1,6 @@
+ M docs/experiments/classic/bugs.md
+ M src/files.c
+ M tests/test_main.c
+?? docs/experiments/classic/runs/2026-11-30-current-check/
+?? docs/experiments/classic/runs/2026-12-01-csv-quoting/
+?? docs/experiments/classic/runs/2026-12-01-export-traversal/

@@ -1,0 +1,3 @@
+ M src/files.c
+ M tests/test_main.c
+?? docs/experiments/classic/runs/2026-11-30-current-check/

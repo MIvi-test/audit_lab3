@@ -470,3 +470,99 @@
 
   В запусках до исправления использовались каталоги `/tmp/unishop-alias-before`
   и `/tmp/unishop-alias-before2`.
+
+## FILES: выход из каталога через имя CSV
+
+- Спецификация запрещает примитивы выхода из каталога в имени файла. Ранее
+  добавленный тест `test_export_rejects_parent_directory_filename` передаёт
+  `../unishop-traversal-<pid>.csv` и ожидает `US_ERR_ARGUMENT` без создания файла.
+  До исправления тест не прошёл из-за неверного статуса; возвращённый сборщиком
+  нулевой код не означает успех отдельных проверок. См. `runs/2026-12-01-export-traversal/before/`.
+- Причина: имя без проверки добавлялось к каталогу и передавалось в `fopen`.
+  Исправление отклоняет пустое имя, `.` и `..`, а также любой символ `/` в имени.
+  Это не проверка защиты от заранее существующей символической ссылки внутри
+  каталога; такой сценарий требует отдельного исследования.
+- После исправления 40 тестов прошли; Valgrind и ASan/UBSan завершились с кодом 0.
+  Cppcheck завершился с кодом 0. Clang Static Analyzer не запущен: `scan-build`
+  отсутствует (код 127), поэтому полный запуск завершился с кодом 1. Покрытие
+  смешанного набора — 205/352 строк и 175/318 ветвей; это не отдельное
+  измерение unit-покрытия. Данные — в `runs/2026-12-01-export-traversal/after/`.
+- Службы `run-p29214-i50440.service` и `run-p30036-i42942.service` работали
+  с `MemoryMax=1G`, `MemorySwapMax=0`, `TasksMax=256`, `RuntimeMaxSec=360`;
+  пики памяти 409,1 и 163,8 MiB, swap 0. Команда для каждого запуска:
+
+  ```sh
+  systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=RuntimeMaxSec=360 \
+    --working-directory="$PWD" /usr/bin/python3 "$PWD/scripts/collect_baseline.py" \
+    --worktree "$PWD" --output-root /tmp/unishop-dec1-before unit sanitizers
+  ```
+
+  После исправления использованы `--output-root /tmp/unishop-dec1-after` и
+  проверки `unit sanitizers static coverage`. Анализ и исправление — ИИ Codex.
+
+## FILES: некорректное экранирование полей CSV
+
+- Спецификация требует корректной обработки разделителей и кавычек. Тест
+  `test_export_quotes_special_csv_fields` экспортирует название с запятой,
+  кавычками и переводом строки и сравнивает файл с корректной CSV-записью.
+  До исправления сравнение не прошло: значения записывались напрямую через `%s`.
+- Поля с запятой, кавычкой или переводом строки заключаются в кавычки,
+  внутренние кавычки удваиваются. Ошибки записи и закрытия возвращают `US_ERR_IO`.
+  Формульные префиксы этим изменением не исправлены и требуют отдельного теста.
+- До исправления служба `run-p71626-i79425.service`, пик 214,6 MiB, swap 0;
+  тесты завершились с ошибкой. После исправления служба
+  `run-p73266-i18770.service`, пик 249,3 MiB, swap 0: 41 тест прошёл,
+  Valgrind и ASan/UBSan без ошибок на этих входах, cppcheck вернул 0.
+  Полная команда вернула 1: отсутствует `scan-build` (127). Покрытие смешанного
+  набора: 223/363 строк, 197/346 ветвей; отдельно unit-покрытие не измерено.
+- Обе службы имели ограничения 1 GiB, swap 0, 256 задач, 360 секунд. Снимки,
+  метаданные и журналы в `runs/2026-12-01-csv-quoting/`. Команда:
+
+  ```sh
+  systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=RuntimeMaxSec=360 \
+    --working-directory="$PWD" /usr/bin/python3 "$PWD/scripts/collect_baseline.py" \
+    --worktree "$PWD" --output-root /tmp/unishop-csv-dec1-after \
+    unit sanitizers static coverage
+  ```
+
+  До исправления использовались `--output-root /tmp/unishop-csv-dec1-before`
+  и проверки `unit sanitizers`. Работа выполнена ИИ Codex.
+
+## FILES: формульные префиксы в CSV
+
+- Спецификация требует удалять или экранировать начальные `=`, `+`, `-`, `@`.
+  `test_export_escapes_formula_prefixes` проверяет все четыре префикса в именах
+  товаров. До исправления сравнение с ожидаемым файлом не прошло: текстовые поля
+  записывались с исходными префиксами.
+- В начале текстового поля с таким префиксом добавляется апостроф; это влияет
+  как на имя, так и на SKU. Апостроф помещается внутри CSV-кавычек, если поле
+  необходимо заключить в кавычки. Поведение конкретных программ для работы с
+  таблицами и префиксы после пробельных символов отдельно не проверялись.
+- До исправления служба `run-p78064-i95315.service`, пик 171,2 MiB, swap 0,
+  зафиксировала провал теста. После исправления служба
+  `run-p78670-i106696.service`, пик 159,2 MiB, swap 0: 42 теста прошли,
+  ASan/UBSan, Valgrind и cppcheck вернули 0. Полный запуск вернул 1 из-за
+  отсутствующего `scan-build` (127). Покрытие смешанного набора — 224/364 строк
+  и 201/352 ветвей; это не отдельное измерение unit-покрытия.
+- Обе службы: 1 GiB, swap 0, 256 задач, 360 секунд. Журналы, метаданные и
+  снимки исходников — в `runs/2026-12-01-csv-formula/`. Команды:
+
+  ```sh
+  systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=RuntimeMaxSec=360 \
+    --working-directory="$PWD" /usr/bin/python3 "$PWD/scripts/collect_baseline.py" \
+    --worktree "$PWD" --output-root /tmp/unishop-formula-before unit sanitizers
+  systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=RuntimeMaxSec=360 \
+    --working-directory="$PWD" /usr/bin/python3 "$PWD/scripts/collect_baseline.py" \
+    --worktree "$PWD" --output-root /tmp/unishop-formula-after unit sanitizers static coverage
+  ```
+
+  Исполнитель — ИИ Codex. Комментарии к табличным случаям добавлены после
+  проверенного запуска; исполняемый код теста не менялся.
