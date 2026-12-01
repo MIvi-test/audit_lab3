@@ -1,0 +1,2 @@
+ M src/auth.c
+ M tests/test_main.c

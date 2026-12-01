@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static int valid_registration_password(const char *password) {
+static int valid_password(const char *password) {
     size_t length = 0;
     int has_letter = 0;
     int has_digit = 0;
@@ -44,7 +44,7 @@ void us_auth_init(us_auth_t *auth) {
 int us_auth_register(us_auth_t *auth, const char *username, const char *password,
                      const char *email) {
     us_user_t *user;
-    if (!auth || !username || !password || !email || !valid_registration_password(password)) {
+    if (!auth || !username || !password || !email || !valid_password(password)) {
         return US_ERR_ARGUMENT;
     }
     if (find_user(auth, username)) {
@@ -111,6 +111,9 @@ int us_auth_reset_password(us_auth_t *auth, const char *username, const char *to
     user = find_user(auth, username);
     if (!user || strcmp(user->reset_token, token) != 0 || now > user->reset_expires) {
         return US_ERR_AUTH;
+    }
+    if (!valid_password(new_password)) {
+        return US_ERR_ARGUMENT;
     }
     sprintf(user->password_hash, "%lx", weak_hash(new_password));
     return US_OK;
