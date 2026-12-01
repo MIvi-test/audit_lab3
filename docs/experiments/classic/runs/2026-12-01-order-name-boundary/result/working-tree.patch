@@ -1,0 +1,41 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 418e8ad..579b965 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -8,6 +8,28 @@
+ #include "unishop/storage.h"
+ #include "unishop/files.h"
+ 
++/* Requirement: oversized input is rejected without modifying state.
++ * Category: boundary. Input: username one character longer than the entire
++ * destination buffer and a one-line cart. Expected: US_ERR_RANGE; the order,
++ * cart, and product retain their previous states. */
++static void test_order_rejects_username_beyond_buffer(void) {
++    char username[US_USER_MAX + 2];
++    us_product_t product = {0}, product_before;
++    us_cart_t cart = {0}, cart_before;
++    us_order_t order = {0}, order_before;
++    memset(username, 'U', sizeof(username) - 1);
++    username[sizeof(username) - 1] = '\0';
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 5));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 2));
++    product_before = product;
++    cart_before = cart;
++    order_before = order;
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_order_create(&order, 1, username, &cart, NULL, 0, 0));
++    MT_ASSERT_TRUE(memcmp(&product, &product_before, sizeof(product)) == 0);
++    MT_ASSERT_TRUE(memcmp(&cart, &cart_before, sizeof(cart)) == 0);
++    MT_ASSERT_TRUE(memcmp(&order, &order_before, sizeof(order)) == 0);
++}
++
+ /* Requirement: paths that do not fit with a terminating NUL are rejected.
+  * Category: boundary. Input: directory length 125 and filename length 2,
+  * making the formatted path exactly 128 characters. Expected: US_ERR_RANGE. */
+@@ -1073,6 +1095,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_order_rejects_username_beyond_buffer);
+     MT_RUN(test_export_rejects_path_exactly_buffer_size);
+     MT_RUN(test_cart_accepts_zero_quantity);
+     MT_RUN(test_cart_accumulation_allows_exact_int_max);
