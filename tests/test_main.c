@@ -8,6 +8,43 @@
 #include "unishop/storage.h"
 #include "unishop/files.h"
 
+/* Requirement: removing a position preserves the order of other positions.
+ * Category: normal/boundary. Input: three distinct products, remove the first.
+ * Expected: US_OK and exactly the other two lines retain their quantities. */
+static void test_cart_remove_first_preserves_remaining_lines(void) {
+    us_cart_t cart = {0};
+    us_product_t products[3];
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&products[0], "A", "A", 1, 5));
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&products[1], "B", "B", 1, 5));
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&products[2], "C", "C", 1, 5));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &products[0], 1));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &products[1], 2));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &products[2], 3));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_remove(&cart, "A"));
+    MT_ASSERT_INT_EQ(2, cart.count);
+    MT_ASSERT_TRUE(cart.lines[0].product == &products[1]);
+    MT_ASSERT_INT_EQ(2, cart.lines[0].quantity);
+    MT_ASSERT_TRUE(cart.lines[1].product == &products[2]);
+    MT_ASSERT_INT_EQ(3, cart.lines[1].quantity);
+}
+
+/* Requirement: SKU letters normalize to uppercase. Category: boundary.
+ * Input: SKU "az". Expected: US_OK and normalized SKU "AZ". */
+static void test_product_normalizes_alphabet_endpoints(void) {
+    us_product_t product;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "az", "item", 0, 0));
+    MT_ASSERT_STR_EQ("AZ", product.sku);
+}
+
+/* Requirement: nonnegative stock must not overflow. Category: boundary.
+ * Input: stock INT_MAX-1, release 1. Expected: US_OK and stock INT_MAX. */
+static void test_product_release_allows_exact_int_max(void) {
+    us_product_t product;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "item", 0, INT_MAX - 1));
+    MT_ASSERT_INT_EQ(US_OK, us_product_release(&product, 1));
+    MT_ASSERT_INT_EQ(INT_MAX, product.stock);
+}
+
 /* Requirement: CSV formula prefixes must be escaped. Category: security.
  * Inputs: names beginning with =, +, -, and @. Expected: US_OK and each
  * exported name is prefixed with an apostrophe to prevent formula evaluation. */
@@ -979,6 +1016,9 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
 }
 
 int main(void) {
+    MT_RUN(test_cart_remove_first_preserves_remaining_lines);
+    MT_RUN(test_product_normalizes_alphabet_endpoints);
+    MT_RUN(test_product_release_allows_exact_int_max);
     MT_RUN(test_export_escapes_formula_prefixes);
     MT_RUN(test_export_quotes_special_csv_fields);
     MT_RUN(test_export_rejects_parent_directory_filename);
