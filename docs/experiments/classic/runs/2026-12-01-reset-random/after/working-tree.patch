@@ -1,0 +1,87 @@
+diff --git a/src/auth.c b/src/auth.c
+index 510fef5..36b6f74 100644
+--- a/src/auth.c
++++ b/src/auth.c
+@@ -1,8 +1,9 @@
+ #include "unishop/auth.h"
+ 
++#include <errno.h>
+ #include <stdio.h>
+-#include <stdlib.h>
+ #include <string.h>
++#include <sys/random.h>
+ 
+ static int valid_password(const char *password) {
+     size_t length = 0;
+@@ -110,9 +111,12 @@ int us_auth_login(us_auth_t *auth, const char *username, const char *password, t
+ int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
+                         char *token, size_t token_size) {
+     us_user_t *user;
+-    unsigned value;
++    unsigned char random_bytes[(US_TOKEN_MAX - 1) / 2];
++    static const char hex[] = "0123456789abcdef";
+     char generated[US_TOKEN_MAX];
+-    size_t length;
++    size_t length = sizeof(random_bytes) * 2 + 1;
++    size_t offset = 0;
++    size_t i;
+     if (!auth || !username || !token) {
+         return US_ERR_ARGUMENT;
+     }
+@@ -120,12 +124,20 @@ int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
+     if (!user) {
+         return US_ERR_NOT_FOUND;
+     }
+-    value = (unsigned)rand();
+-    snprintf(generated, sizeof(generated), "%08x", value);
+-    length = strlen(generated) + 1;
+     if (token_size < length) {
+         return US_ERR_RANGE;
+     }
++    while (offset < sizeof(random_bytes)) {
++        ssize_t count = getrandom(random_bytes + offset, sizeof(random_bytes) - offset, 0);
++        if (count < 0 && errno == EINTR) continue;
++        if (count <= 0) return US_ERR_IO;
++        offset += (size_t)count;
++    }
++    for (i = 0; i < sizeof(random_bytes); ++i) {
++        generated[i * 2] = hex[random_bytes[i] >> 4];
++        generated[i * 2 + 1] = hex[random_bytes[i] & 15];
++    }
++    generated[length - 1] = '\0';
+     memcpy(user->reset_token, generated, length);
+     user->reset_expires = now + 900;
+     memcpy(token, generated, length);
+diff --git a/tests/test_main.c b/tests/test_main.c
+index f546359..dfadc7a 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -10,6 +10,20 @@
+ #include "unishop/files.h"
+ #include "unishop/auth.h"
+ 
++/* Requirement: reset tokens must be unpredictable. Category: security.
++ * Input: reset rand() to the same seed before each of two token requests.
++ * Expected: both succeed and their tokens differ; repetition exposes rand()-based generation. */
++static void test_auth_reset_token_does_not_repeat_with_rand_seed(void) {
++    us_auth_t auth = {0};
++    char first[US_TOKEN_MAX], second[US_TOKEN_MAX];
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
++    srand(1234);
++    MT_ASSERT_INT_EQ(US_OK, us_auth_issue_reset(&auth, "alice", 100, first, sizeof(first)));
++    srand(1234);
++    MT_ASSERT_INT_EQ(US_OK, us_auth_issue_reset(&auth, "alice", 100, second, sizeof(second)));
++    MT_ASSERT_TRUE(strcmp(first, second) != 0);
++}
++
+ /* Requirement: usernames are normalized to lower-case and unique.
+  * Category: normal/security. Input: mixed-case registration and lookups,
+  * followed by a duplicate differing only in case.
+@@ -1345,6 +1359,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_auth_reset_token_does_not_repeat_with_rand_seed);
+     MT_RUN(test_auth_username_case_normalization);
+     MT_RUN(test_auth_register_rejects_full_store);
+     MT_RUN(test_auth_register_rejects_oversized_username);

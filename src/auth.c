@@ -1,8 +1,9 @@
 #include "unishop/auth.h"
 
+#include <errno.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
+#include <sys/random.h>
 
 static int valid_password(const char *password) {
     size_t length = 0;
@@ -110,9 +111,12 @@ int us_auth_login(us_auth_t *auth, const char *username, const char *password, t
 int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
                         char *token, size_t token_size) {
     us_user_t *user;
-    unsigned value;
+    unsigned char random_bytes[(US_TOKEN_MAX - 1) / 2];
+    static const char hex[] = "0123456789abcdef";
     char generated[US_TOKEN_MAX];
-    size_t length;
+    size_t length = sizeof(random_bytes) * 2 + 1;
+    size_t offset = 0;
+    size_t i;
     if (!auth || !username || !token) {
         return US_ERR_ARGUMENT;
     }
@@ -120,12 +124,20 @@ int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
     if (!user) {
         return US_ERR_NOT_FOUND;
     }
-    value = (unsigned)rand();
-    snprintf(generated, sizeof(generated), "%08x", value);
-    length = strlen(generated) + 1;
     if (token_size < length) {
         return US_ERR_RANGE;
     }
+    while (offset < sizeof(random_bytes)) {
+        ssize_t count = getrandom(random_bytes + offset, sizeof(random_bytes) - offset, 0);
+        if (count < 0 && errno == EINTR) continue;
+        if (count <= 0) return US_ERR_IO;
+        offset += (size_t)count;
+    }
+    for (i = 0; i < sizeof(random_bytes); ++i) {
+        generated[i * 2] = hex[random_bytes[i] >> 4];
+        generated[i * 2 + 1] = hex[random_bytes[i] & 15];
+    }
+    generated[length - 1] = '\0';
     memcpy(user->reset_token, generated, length);
     user->reset_expires = now + 900;
     memcpy(token, generated, length);

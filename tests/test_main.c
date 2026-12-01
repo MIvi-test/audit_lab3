@@ -10,6 +10,20 @@
 #include "unishop/files.h"
 #include "unishop/auth.h"
 
+/* Requirement: reset tokens must be unpredictable. Category: security.
+ * Input: reset rand() to the same seed before each of two token requests.
+ * Expected: both succeed and their tokens differ; repetition exposes rand()-based generation. */
+static void test_auth_reset_token_does_not_repeat_with_rand_seed(void) {
+    us_auth_t auth = {0};
+    char first[US_TOKEN_MAX], second[US_TOKEN_MAX];
+    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
+    srand(1234);
+    MT_ASSERT_INT_EQ(US_OK, us_auth_issue_reset(&auth, "alice", 100, first, sizeof(first)));
+    srand(1234);
+    MT_ASSERT_INT_EQ(US_OK, us_auth_issue_reset(&auth, "alice", 100, second, sizeof(second)));
+    MT_ASSERT_TRUE(strcmp(first, second) != 0);
+}
+
 /* Requirement: usernames are normalized to lower-case and unique.
  * Category: normal/security. Input: mixed-case registration and lookups,
  * followed by a duplicate differing only in case.
@@ -1345,6 +1359,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
 }
 
 int main(void) {
+    MT_RUN(test_auth_reset_token_does_not_repeat_with_rand_seed);
     MT_RUN(test_auth_username_case_normalization);
     MT_RUN(test_auth_register_rejects_full_store);
     MT_RUN(test_auth_register_rejects_oversized_username);
