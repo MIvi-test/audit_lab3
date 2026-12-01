@@ -692,3 +692,33 @@
 
   До исправления использовались `--output-root /tmp/unishop-lock-fifth-before`
   и проверки `unit sanitizers`.
+
+## AUTH: счётчик ошибок не сбрасывается после успешного входа
+
+- Спецификация требует сброса счётчика при успешном входе. Тест с фиктивными
+  данными выполняет четыре ошибки, правильный вход и ещё одну ошибку. До
+  исправления счётчик после правильного входа оставался равен четырём, что
+  позволяло следующей ошибке немедленно заблокировать пользователя.
+- При успешном входе обнуляются `failed_attempts` и `locked_until`. Проверены
+  переходы 4 → 0 → 1 и отсутствие новой блокировки. Другие требования модуля
+  не закрываются этим исправлением; тестовые пароли фиктивны и текущая
+  реализация всё ещё выводит неверный пароль в stderr.
+- Служба до исправления `run-p205071-i210409.service`, пик 265,2 MiB, swap 0:
+  тест провалился. После — `run-p205669-i226305.service`, пик 161,9 MiB,
+  swap 0: 55 тестов прошли, Valgrind, ASan/UBSan, cppcheck и Mull вернули 0.
+  Scan-build вернул 1 из-за двух ранее записанных предупреждений; нулевой код
+  службы не означает отсутствия предупреждений. Обе службы: 1 GiB, swap 0,
+  256 задач, 360 секунд. Снимки и журналы в
+  `runs/2026-12-01-auth-reset-counter/`. Исполнитель — ИИ Codex.
+
+  ```sh
+  systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=RuntimeMaxSec=360 \
+    --working-directory="$PWD" /usr/bin/python3 "$PWD/scripts/collect_baseline.py" \
+    --worktree "$PWD" --output-root /tmp/unishop-auth-reset-counter-after \
+    unit sanitizers static coverage mutation
+  ```
+
+  До исправления использовались `--output-root /tmp/unishop-auth-reset-counter-before`
+  и проверки `unit sanitizers`.

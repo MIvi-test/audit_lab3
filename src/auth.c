@@ -80,6 +80,8 @@ int us_auth_login(us_auth_t *auth, const char *username, const char *password, t
         }
         return US_ERR_AUTH;
     }
+    user->failed_attempts = 0;
+    user->locked_until = 0;
     return US_OK;
 }
 

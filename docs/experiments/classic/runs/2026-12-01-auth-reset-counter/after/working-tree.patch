@@ -1,0 +1,50 @@
+diff --git a/src/auth.c b/src/auth.c
+index 5899c49..07770de 100644
+--- a/src/auth.c
++++ b/src/auth.c
+@@ -80,6 +80,8 @@ int us_auth_login(us_auth_t *auth, const char *username, const char *password, t
+         }
+         return US_ERR_AUTH;
+     }
++    user->failed_attempts = 0;
++    user->locked_until = 0;
+     return US_OK;
+ }
+ 
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 1f3abd9..4824131 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -9,6 +9,24 @@
+ #include "unishop/files.h"
+ #include "unishop/auth.h"
+ 
++/* Requirement: successful authentication resets failed attempts.
++ * Category: state transition. Input: four failures, successful login, then
++ * one failure. Expected: success resets counter; new failure does not lock. */
++static void test_auth_success_resets_failed_attempts(void) {
++    us_auth_t auth = {0};
++    int i;
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
++    for (i = 0; i < 4; ++i) {
++        MT_ASSERT_INT_EQ(US_ERR_AUTH, us_auth_login(&auth, "alice", "wrong123", 100));
++    }
++    MT_ASSERT_INT_EQ(4, auth.users[0].failed_attempts);
++    MT_ASSERT_INT_EQ(US_OK, us_auth_login(&auth, "alice", "abc12345", 101));
++    MT_ASSERT_INT_EQ(0, auth.users[0].failed_attempts);
++    MT_ASSERT_INT_EQ(US_ERR_AUTH, us_auth_login(&auth, "alice", "wrong123", 102));
++    MT_ASSERT_INT_EQ(1, auth.users[0].failed_attempts);
++    MT_ASSERT_INT_EQ(0, auth.users[0].locked_until);
++}
++
+ /* Requirement: the fifth failed login locks the account for ten minutes.
+  * Category: state transition/boundary. Input: five incorrect attempts at time
+  * 100, followed by a correct password at times 699 and 700. Expected: blocked
+@@ -1159,6 +1177,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_auth_success_resets_failed_attempts);
+     MT_RUN(test_auth_locks_on_fifth_failure_for_ten_minutes);
+     MT_RUN(test_auth_reset_rejects_invalid_passwords);
+     MT_RUN(test_auth_registration_requires_letters_and_digits);
