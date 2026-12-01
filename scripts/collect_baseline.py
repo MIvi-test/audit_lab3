@@ -132,6 +132,12 @@ if checks & {'all', 'static'}:
     run('cppcheck-xml', ['cppcheck', '--enable=warning,style,performance,portability',
                         '--inconclusive', '--error-exitcode=1', '--std=c11', '--xml',
                         '-I/src/include', '/src/src'])
+    # Analyze each translation unit even when the optional scan-build wrapper
+    # is unavailable; keep the wrapper check below as a separate result.
+    for source in sorted(Path('/src/src').glob('*.c')):
+        run('clang-analyze-' + source.stem,
+            ['clang', '--analyze', '-std=c11', '-I/src/include',
+             '-Xanalyzer', '-analyzer-output=text', '-o', '/dev/null', str(source)])
 
 # Configure through scan-build so CMake caches its compiler wrapper.
 if checks & {'all', 'static'} and run('scan-configure', ['scan-build', '--use-cc=/usr/bin/clang',
