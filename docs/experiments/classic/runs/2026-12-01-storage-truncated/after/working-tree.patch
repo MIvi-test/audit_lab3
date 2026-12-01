@@ -1,0 +1,143 @@
+diff --git a/src/auth.c b/src/auth.c
+index 36b6f74..925bd60 100644
+--- a/src/auth.c
++++ b/src/auth.c
+@@ -1,6 +1,7 @@
+ #include "unishop/auth.h"
+ 
+ #include <errno.h>
++#include <limits.h>
+ #include <stdio.h>
+ #include <string.h>
+ #include <sys/random.h>
+@@ -117,6 +118,11 @@ int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
+     size_t length = sizeof(random_bytes) * 2 + 1;
+     size_t offset = 0;
+     size_t i;
++    time_t expires;
++    const uintmax_t time_max = UINTMAX_MAX >>
++        ((sizeof(uintmax_t) - sizeof(time_t)) * CHAR_BIT + 1);
++    _Static_assert((time_t)-1 < (time_t)0 && sizeof(time_t) <= sizeof(uintmax_t),
++                   "signed integer time_t required");
+     if (!auth || !username || !token) {
+         return US_ERR_ARGUMENT;
+     }
+@@ -127,6 +133,10 @@ int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
+     if (token_size < length) {
+         return US_ERR_RANGE;
+     }
++    if (now > 0 && (uintmax_t)now > time_max - 900) {
++        return US_ERR_RANGE;
++    }
++    expires = now + (time_t)900;
+     while (offset < sizeof(random_bytes)) {
+         ssize_t count = getrandom(random_bytes + offset, sizeof(random_bytes) - offset, 0);
+         if (count < 0 && errno == EINTR) continue;
+@@ -139,7 +149,7 @@ int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
+     }
+     generated[length - 1] = '\0';
+     memcpy(user->reset_token, generated, length);
+-    user->reset_expires = now + 900;
++    user->reset_expires = expires;
+     memcpy(token, generated, length);
+     return US_OK;
+ }
+diff --git a/src/storage.c b/src/storage.c
+index 86e61bf..99c5639 100644
+--- a/src/storage.c
++++ b/src/storage.c
+@@ -73,6 +73,8 @@ int us_repository_save(const us_repository_t *repo, const char *path) {
+ 
+ int us_repository_load(us_repository_t *repo, const char *path) {
+     FILE *file;
++    us_repository_t loaded;
++    int status = US_OK;
+     if (!repo || !path) {
+         return US_ERR_ARGUMENT;
+     }
+@@ -80,7 +82,14 @@ int us_repository_load(us_repository_t *repo, const char *path) {
+     if (!file) {
+         return US_ERR_IO;
+     }
+-    fread(repo, sizeof(*repo), 1, file);
+-    fclose(file);
+-    return US_OK;
++    if (fread(&loaded, sizeof(loaded), 1, file) != 1) {
++        status = US_ERR_IO;
++    }
++    if (fclose(file) != 0) {
++        status = US_ERR_IO;
++    }
++    if (status == US_OK) {
++        *repo = loaded;
++    }
++    return status;
+ }
+diff --git a/tests/test_main.c b/tests/test_main.c
+index dfadc7a..7703310 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -10,6 +10,54 @@
+ #include "unishop/files.h"
+ #include "unishop/auth.h"
+ 
++/* Requirement: incomplete storage data must not replace current data.
++ * Category: malformed input. Input: a file containing only one byte.
++ * Expected: US_ERR_IO and unchanged repository. */
++static void test_repository_load_rejects_truncated_file(void) {
++    us_repository_t repo = {0};
++    us_repository_t before;
++    char path[512];
++    const char *directory = getenv("TMPDIR");
++    int fd;
++    int status;
++    if (!directory) directory = ".";
++    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/unishop-truncated-XXXXXX", directory) < (int)sizeof(path));
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&repo.products[0], "SKU", "Product", 100, 1));
++    repo.count = 1;
++    before = repo;
++    fd = mkstemp(path);
++    MT_ASSERT_TRUE(fd >= 0);
++    if (write(fd, "X", 1) != 1) {
++        close(fd);
++        unlink(path);
++        MT_ASSERT_TRUE(0);
++    }
++    close(fd);
++    status = us_repository_load(&repo, path);
++    unlink(path);
++    MT_ASSERT_INT_EQ(US_ERR_IO, status);
++    MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
++}
++
++/* Requirement: reset expiry must be representable without undefined behavior.
++ * Category: boundary. Input: issuance at the maximum signed time_t.
++ * Expected: US_ERR_RANGE; the user and output buffer remain unchanged. */
++static void test_auth_reset_rejects_expiry_overflow(void) {
++    us_auth_t auth = {0};
++    us_user_t before;
++    char token[US_TOKEN_MAX];
++    char original[US_TOKEN_MAX];
++    time_t now = (time_t)(UINTMAX_MAX >>
++        ((sizeof(uintmax_t) - sizeof(time_t)) * CHAR_BIT + 1));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
++    before = auth.users[0];
++    memset(token, 'x', sizeof(token));
++    memcpy(original, token, sizeof(token));
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_issue_reset(&auth, "alice", now, token, sizeof(token)));
++    MT_ASSERT_TRUE(memcmp(&auth.users[0], &before, sizeof(before)) == 0);
++    MT_ASSERT_TRUE(memcmp(token, original, sizeof(token)) == 0);
++}
++
+ /* Requirement: reset tokens must be unpredictable. Category: security.
+  * Input: reset rand() to the same seed before each of two token requests.
+  * Expected: both succeed and their tokens differ; repetition exposes rand()-based generation. */
+@@ -1359,6 +1407,8 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_repository_load_rejects_truncated_file);
++    MT_RUN(test_auth_reset_rejects_expiry_overflow);
+     MT_RUN(test_auth_reset_token_does_not_repeat_with_rand_seed);
+     MT_RUN(test_auth_username_case_normalization);
+     MT_RUN(test_auth_register_rejects_full_store);

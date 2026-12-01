@@ -1,0 +1,1006 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 15a22db..b9fd68b 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -10,6 +10,8 @@ option(ENABLE_SANITIZERS "Enable ASan and UBSan" OFF)
+ option(ENABLE_COVERAGE "Enable GCC coverage instrumentation" OFF)
+ option(BUILD_FUZZERS "Build libFuzzer target with Clang" OFF)
+ 
++find_package(OpenSSL REQUIRED COMPONENTS Crypto)
++
+ add_library(unishop
+     src/product.c
+     src/cart.c
+@@ -21,7 +23,7 @@ add_library(unishop
+ )
+ target_include_directories(unishop PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+ target_compile_options(unishop PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+-target_link_libraries(unishop PUBLIC m)
++target_link_libraries(unishop PUBLIC m OpenSSL::Crypto)
+ 
+ if(ENABLE_SANITIZERS)
+     target_compile_options(unishop PUBLIC -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined)
+@@ -41,6 +43,9 @@ if(BUILD_TESTING)
+     add_executable(unishop_tests tests/test_main.c)
+     target_link_libraries(unishop_tests PRIVATE unishop)
+     add_test(NAME unishop_tests COMMAND unishop_tests)
++    add_executable(unishop_pricing_unit_tests tests/test_pricing_unit.c)
++    target_link_libraries(unishop_pricing_unit_tests PRIVATE unishop)
++    add_test(NAME unishop_pricing_unit_tests COMMAND unishop_pricing_unit_tests)
+ endif()
+ 
+ if(BUILD_FUZZERS)
+diff --git a/include/unishop/auth.h b/include/unishop/auth.h
+index 368b7b0..a961f37 100644
+--- a/include/unishop/auth.h
++++ b/include/unishop/auth.h
+@@ -6,7 +6,7 @@
+ 
+ typedef struct {
+     char username[US_USER_MAX];
+-    char password_hash[65];
++    char password_hash[112];
+     char email[US_EMAIL_MAX];
+     unsigned failed_attempts;
+     time_t locked_until;
+diff --git a/src/auth.c b/src/auth.c
+index 36b6f74..4bf9b6a 100644
+--- a/src/auth.c
++++ b/src/auth.c
+@@ -1,10 +1,17 @@
++#define _POSIX_C_SOURCE 200809L
++
+ #include "unishop/auth.h"
+ 
+ #include <errno.h>
++#include <limits.h>
+ #include <stdio.h>
+ #include <string.h>
+ #include <sys/random.h>
+ 
++#include <openssl/crypto.h>
++#include <openssl/evp.h>
++#include <openssl/rand.h>
++
+ static int valid_password(const char *password) {
+     size_t length = 0;
+     int has_letter = 0;
+@@ -17,13 +24,79 @@ static int valid_password(const char *password) {
+     return length >= 8 && has_letter && has_digit;
+ }
+ 
+-static unsigned long weak_hash(const char *text) {
+-    unsigned long hash = 5381;
+-    int c;
+-    while ((c = *text++) != 0) {
+-        hash = ((hash << 5) + hash) + (unsigned long)c;
++#define PASSWORD_SALT_BYTES 16
++#define PASSWORD_KEY_BYTES 32
++#define PASSWORD_ITERATIONS 600000
++#define PASSWORD_PREFIX "$p5$600000$"
++#define PASSWORD_PREFIX_LEN (sizeof(PASSWORD_PREFIX) - 1)
++#define PASSWORD_ENCODED_LEN (PASSWORD_PREFIX_LEN + 2 * PASSWORD_SALT_BYTES + 1 + 2 * PASSWORD_KEY_BYTES)
++
++static void encode_hex(char *output, const unsigned char *input, size_t length) {
++    static const char digits[] = "0123456789abcdef";
++    size_t i;
++    for (i = 0; i < length; ++i) {
++        output[2 * i] = digits[input[i] >> 4];
++        output[2 * i + 1] = digits[input[i] & 15];
++    }
++}
++
++static int hex_value(char ch) {
++    if (ch >= '0' && ch <= '9') return ch - '0';
++    if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
++    return -1;
++}
++
++static int decode_hex(unsigned char *output, const char *input, size_t length) {
++    size_t i;
++    for (i = 0; i < length; ++i) {
++        int high = hex_value(input[2 * i]);
++        int low = hex_value(input[2 * i + 1]);
++        if (high < 0 || low < 0) return 0;
++        output[i] = (unsigned char)((high << 4) | low);
+     }
+-    return hash;
++    return 1;
++}
++
++static int derive_password(const char *password, const unsigned char *salt,
++                           unsigned char *key) {
++    size_t length = strlen(password);
++    if (length > INT_MAX) return 0;
++    return PKCS5_PBKDF2_HMAC(password, (int)length, salt, PASSWORD_SALT_BYTES,
++                             PASSWORD_ITERATIONS, EVP_sha256(), PASSWORD_KEY_BYTES, key) == 1;
++}
++
++static int create_password_hash(const char *password, char *output) {
++    unsigned char salt[PASSWORD_SALT_BYTES], key[PASSWORD_KEY_BYTES];
++    if (RAND_bytes(salt, sizeof(salt)) != 1) return 0;
++    if (!derive_password(password, salt, key)) {
++        OPENSSL_cleanse(key, sizeof(key));
++        return 0;
++    }
++    memcpy(output, PASSWORD_PREFIX, PASSWORD_PREFIX_LEN);
++    encode_hex(output + PASSWORD_PREFIX_LEN, salt, sizeof(salt));
++    output[PASSWORD_PREFIX_LEN + 2 * PASSWORD_SALT_BYTES] = '$';
++    encode_hex(output + PASSWORD_PREFIX_LEN + 2 * PASSWORD_SALT_BYTES + 1, key, sizeof(key));
++    output[PASSWORD_ENCODED_LEN] = '\0';
++    OPENSSL_cleanse(key, sizeof(key));
++    return 1;
++}
++
++static int verify_password(const char *password, const char *encoded) {
++    unsigned char salt[PASSWORD_SALT_BYTES], expected[PASSWORD_KEY_BYTES], actual[PASSWORD_KEY_BYTES];
++    int equal;
++    if (strnlen(encoded, PASSWORD_ENCODED_LEN + 1) != PASSWORD_ENCODED_LEN ||
++        memcmp(encoded, PASSWORD_PREFIX, PASSWORD_PREFIX_LEN) != 0 ||
++        encoded[PASSWORD_PREFIX_LEN + 2 * PASSWORD_SALT_BYTES] != '$' ||
++        !decode_hex(salt, encoded + PASSWORD_PREFIX_LEN, sizeof(salt)) ||
++        !decode_hex(expected, encoded + PASSWORD_PREFIX_LEN + 2 * PASSWORD_SALT_BYTES + 1, sizeof(expected))) return 0;
++    if (!derive_password(password, salt, actual)) {
++        OPENSSL_cleanse(actual, sizeof(actual));
++        return -1;
++    }
++    equal = CRYPTO_memcmp(expected, actual, sizeof(actual)) == 0;
++    OPENSSL_cleanse(actual, sizeof(actual));
++    OPENSSL_cleanse(expected, sizeof(expected));
++    return equal;
+ }
+ 
+ static unsigned char lower_ascii(unsigned char ch) {
+@@ -59,6 +132,7 @@ int us_auth_register(us_auth_t *auth, const char *username, const char *password
+                      const char *email) {
+     us_user_t *user;
+     size_t i;
++    char password_hash[sizeof(user->password_hash)];
+     if (!auth || !username || !password || !email || !valid_password(password)) {
+         return US_ERR_ARGUMENT;
+     }
+@@ -71,12 +145,13 @@ int us_auth_register(us_auth_t *auth, const char *username, const char *password
+     if (auth->count >= US_USERS_MAX) {
+         return US_ERR_RANGE;
+     }
++    if (!create_password_hash(password, password_hash)) return US_ERR_IO;
+     user = &auth->users[auth->count++];
+     for (i = 0; username[i] != '\0'; ++i) {
+         user->username[i] = (char)lower_ascii((unsigned char)username[i]);
+     }
+     user->username[i] = '\0';
+-    sprintf(user->password_hash, "%lx", weak_hash(password));
++    memcpy(user->password_hash, password_hash, PASSWORD_ENCODED_LEN + 1);
+     strcpy(user->email, email);
+     user->failed_attempts = 0;
+     user->locked_until = 0;
+@@ -86,7 +161,7 @@ int us_auth_register(us_auth_t *auth, const char *username, const char *password
+ }
+ 
+ int us_auth_login(us_auth_t *auth, const char *username, const char *password, time_t now) {
+-    char digest[65];
++    int verified;
+     us_user_t *user;
+     if (!auth || !username || !password) {
+         return US_ERR_ARGUMENT;
+@@ -95,8 +170,9 @@ int us_auth_login(us_auth_t *auth, const char *username, const char *password, t
+     if (!user || (user->locked_until && now < user->locked_until)) {
+         return US_ERR_AUTH;
+     }
+-    sprintf(digest, "%lx", weak_hash(password));
+-    if (strcmp(digest, user->password_hash) != 0) {
++    verified = verify_password(password, user->password_hash);
++    if (verified < 0) return US_ERR_IO;
++    if (!verified) {
+         user->failed_attempts++;
+         if (user->failed_attempts >= 5) {
+             user->locked_until = now + 600;
+@@ -117,6 +193,11 @@ int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
+     size_t length = sizeof(random_bytes) * 2 + 1;
+     size_t offset = 0;
+     size_t i;
++    time_t expires;
++    const uintmax_t time_max = UINTMAX_MAX >>
++        ((sizeof(uintmax_t) - sizeof(time_t)) * CHAR_BIT + 1);
++    _Static_assert((time_t)-1 < (time_t)0 && sizeof(time_t) <= sizeof(uintmax_t),
++                   "signed integer time_t required");
+     if (!auth || !username || !token) {
+         return US_ERR_ARGUMENT;
+     }
+@@ -127,6 +208,10 @@ int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
+     if (token_size < length) {
+         return US_ERR_RANGE;
+     }
++    if (now > 0 && (uintmax_t)now > time_max - 900) {
++        return US_ERR_RANGE;
++    }
++    expires = now + (time_t)900;
+     while (offset < sizeof(random_bytes)) {
+         ssize_t count = getrandom(random_bytes + offset, sizeof(random_bytes) - offset, 0);
+         if (count < 0 && errno == EINTR) continue;
+@@ -139,7 +224,7 @@ int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
+     }
+     generated[length - 1] = '\0';
+     memcpy(user->reset_token, generated, length);
+-    user->reset_expires = now + 900;
++    user->reset_expires = expires;
+     memcpy(token, generated, length);
+     return US_OK;
+ }
+@@ -147,6 +232,7 @@ int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
+ int us_auth_reset_password(us_auth_t *auth, const char *username, const char *token,
+                            const char *new_password, time_t now) {
+     us_user_t *user;
++    char password_hash[sizeof(user->password_hash)];
+     if (!auth || !username || !token || !new_password) {
+         return US_ERR_ARGUMENT;
+     }
+@@ -158,7 +244,8 @@ int us_auth_reset_password(us_auth_t *auth, const char *username, const char *to
+     if (!valid_password(new_password)) {
+         return US_ERR_ARGUMENT;
+     }
+-    sprintf(user->password_hash, "%lx", weak_hash(new_password));
++    if (!create_password_hash(new_password, password_hash)) return US_ERR_IO;
++    memcpy(user->password_hash, password_hash, PASSWORD_ENCODED_LEN + 1);
+     user->reset_token[0] = '\0';
+     user->reset_expires = 0;
+     return US_OK;
+diff --git a/src/storage.c b/src/storage.c
+index 86e61bf..bf64114 100644
+--- a/src/storage.c
++++ b/src/storage.c
+@@ -1,7 +1,12 @@
++#define _POSIX_C_SOURCE 200809L
++
+ #include "unishop/storage.h"
+ 
++#include <limits.h>
+ #include <stdio.h>
++#include <stdlib.h>
+ #include <string.h>
++#include <unistd.h>
+ 
+ void us_repository_init(us_repository_t *repo) {
+     if (repo) {
+@@ -57,30 +62,150 @@ size_t us_repository_search(const us_repository_t *repo, const char *text,
+     return found;
+ }
+ 
++/* Version 1: magic, version, count; then length-prefixed product records.
++ * Integers use little-endian bytes and strings do not include a terminator. */
++static int write_number(FILE *file, uint64_t value, unsigned int bytes) {
++    unsigned int i;
++    for (i = 0; i < bytes; ++i) {
++        if (fputc((int)(value & 0xffU), file) == EOF) return 0;
++        value >>= 8;
++    }
++    return 1;
++}
++
++static int read_number(FILE *file, uint64_t *value, unsigned int bytes) {
++    unsigned int i;
++    uint64_t result = 0;
++    for (i = 0; i < bytes; ++i) {
++        int byte = fgetc(file);
++        if (byte == EOF) return 0;
++        result |= (uint64_t)(unsigned int)byte << (8U * i);
++    }
++    *value = result;
++    return 1;
++}
++
++static int valid_stored_product(const us_product_t *product) {
++    us_product_t normalized = {0};
++    if (!memchr(product->sku, '\0', sizeof(product->sku)) ||
++        !memchr(product->name, '\0', sizeof(product->name))) return 0;
++    if (us_product_init(&normalized, product->sku, product->name,
++                        product->price_cents, product->stock) != US_OK) return 0;
++    return strcmp(product->sku, normalized.sku) == 0;
++}
++
+ int us_repository_save(const us_repository_t *repo, const char *path) {
+     FILE *file;
+-    if (!repo || !path) {
+-        return US_ERR_ARGUMENT;
++    char *temporary;
++    size_t i, path_length;
++    int fd;
++    int status = US_OK;
++    if (!repo || !path) return US_ERR_ARGUMENT;
++    if (repo->count > US_PRODUCTS_MAX) return US_ERR_RANGE;
++    for (i = 0; i < repo->count; ++i) {
++        size_t j;
++        if (!valid_stored_product(&repo->products[i])) return US_ERR_FORMAT;
++        for (j = 0; j < i; ++j) {
++            if (strcmp(repo->products[j].sku, repo->products[i].sku) == 0) return US_ERR_FORMAT;
++        }
+     }
+-    file = fopen(path, "wb");
++    path_length = strlen(path);
++    if (path_length > SIZE_MAX - sizeof(".tmp.XXXXXX")) return US_ERR_RANGE;
++    temporary = malloc(path_length + sizeof(".tmp.XXXXXX"));
++    if (!temporary) return US_ERR_MEMORY;
++    memcpy(temporary, path, path_length);
++    memcpy(temporary + path_length, ".tmp.XXXXXX", sizeof(".tmp.XXXXXX"));
++    fd = mkstemp(temporary);
++    if (fd < 0) {
++        free(temporary);
++        return US_ERR_IO;
++    }
++    file = fdopen(fd, "wb");
+     if (!file) {
++        close(fd);
++        unlink(temporary);
++        free(temporary);
+         return US_ERR_IO;
+     }
+-    fwrite(repo, sizeof(*repo), 1, file);
+-    fclose(file);
+-    return US_OK;
++    if (fwrite("USHP", 1, 4, file) != 4 || !write_number(file, 1, 1) ||
++        !write_number(file, repo->count, 1)) status = US_ERR_IO;
++    for (i = 0; status == US_OK && i < repo->count; ++i) {
++        const us_product_t *product = &repo->products[i];
++        size_t sku_len = strlen(product->sku), name_len = strlen(product->name);
++        if (!write_number(file, 14 + sku_len + name_len, 2) ||
++            !write_number(file, sku_len, 1) || !write_number(file, name_len, 1) ||
++            !write_number(file, (uint64_t)product->price_cents, 8) ||
++            !write_number(file, (uint64_t)product->stock, 4) ||
++            fwrite(product->sku, 1, sku_len, file) != sku_len ||
++            fwrite(product->name, 1, name_len, file) != name_len) status = US_ERR_IO;
++    }
++    if (fclose(file) != 0) status = US_ERR_IO;
++    if (status == US_OK && rename(temporary, path) != 0) status = US_ERR_IO;
++    if (status != US_OK) unlink(temporary);
++    free(temporary);
++    return status;
+ }
+ 
+ int us_repository_load(us_repository_t *repo, const char *path) {
+     FILE *file;
+-    if (!repo || !path) {
+-        return US_ERR_ARGUMENT;
+-    }
++    us_repository_t loaded = {0};
++    unsigned char magic[4];
++    uint64_t version, count;
++    size_t i;
++    int status = US_OK;
++    if (!repo || !path) return US_ERR_ARGUMENT;
+     file = fopen(path, "rb");
+-    if (!file) {
+-        return US_ERR_IO;
++    if (!file) return US_ERR_IO;
++    if (fread(magic, 1, sizeof(magic), file) != sizeof(magic) ||
++        !read_number(file, &version, 1) || !read_number(file, &count, 1)) {
++        status = US_ERR_IO;
++    } else if (memcmp(magic, "USHP", 4) != 0 || version != 1 || count > US_PRODUCTS_MAX) {
++        status = US_ERR_FORMAT;
+     }
+-    fread(repo, sizeof(*repo), 1, file);
+-    fclose(file);
+-    return US_OK;
++    for (i = 0; status == US_OK && i < (size_t)count; ++i) {
++        uint64_t length, sku_len, name_len, price, stock;
++        char sku[US_SKU_MAX], name[US_NAME_MAX];
++        size_t j;
++        if (!read_number(file, &length, 2) || !read_number(file, &sku_len, 1) ||
++            !read_number(file, &name_len, 1) || !read_number(file, &price, 8) ||
++            !read_number(file, &stock, 4)) {
++            status = US_ERR_IO;
++            break;
++        }
++        if (sku_len == 0 || sku_len >= sizeof(sku) || name_len >= sizeof(name) ||
++            length != 14 + sku_len + name_len || price > INT64_MAX || stock > INT_MAX) {
++            status = US_ERR_FORMAT;
++            break;
++        }
++        if (fread(sku, 1, (size_t)sku_len, file) != (size_t)sku_len ||
++            fread(name, 1, (size_t)name_len, file) != (size_t)name_len) {
++            status = US_ERR_IO;
++            break;
++        }
++        if (memchr(sku, '\0', (size_t)sku_len) || memchr(name, '\0', (size_t)name_len)) {
++            status = US_ERR_FORMAT;
++            break;
++        }
++        sku[sku_len] = '\0';
++        name[name_len] = '\0';
++        if (us_product_init(&loaded.products[i], sku, name, (int64_t)price, (int)stock) != US_OK ||
++            strcmp(sku, loaded.products[i].sku) != 0) {
++            status = US_ERR_FORMAT;
++            break;
++        }
++        for (j = 0; j < i; ++j) {
++            if (strcmp(loaded.products[j].sku, sku) == 0) status = US_ERR_FORMAT;
++        }
++    }
++    if (status == US_OK) {
++        int extra = fgetc(file);
++        if (extra != EOF) status = US_ERR_FORMAT;
++        else if (ferror(file)) status = US_ERR_IO;
++    }
++    if (fclose(file) != 0) status = US_ERR_IO;
++    if (status == US_OK) {
++        loaded.count = (size_t)count;
++        *repo = loaded;
++    }
++    return status;
+ }
+diff --git a/tests/minitest.h b/tests/minitest.h
+index 784f176..a42ff4d 100644
+--- a/tests/minitest.h
++++ b/tests/minitest.h
+@@ -2,6 +2,7 @@
+ #define MINITEST_H
+ 
+ #include <stdio.h>
++#include <stdlib.h>
+ #include <string.h>
+ 
+ static int mt_failures = 0;
+@@ -21,13 +22,18 @@ static int mt_tests = 0;
+ #define MT_ASSERT_STR_EQ(expected, actual) \
+     MT_ASSERT_TRUE(strcmp((expected), (actual)) == 0)
+ 
+-#define MT_RUN(test_fn) do { \
++#define MT_RUN_SELECTED(test_fn) do { \
+     int before = mt_failures; \
+     mt_tests++; \
+     test_fn(); \
+     printf("[%s] %s\n", before == mt_failures ? "PASS" : "FAIL", #test_fn); \
+ } while (0)
+ 
++#define MT_RUN_UNIT(test_fn) MT_RUN_SELECTED(test_fn)
++#define MT_RUN(test_fn) do { \
++    if (getenv("UNISHOP_UNIT_ONLY") == NULL) MT_RUN_SELECTED(test_fn); \
++} while (0)
++
+ #define MT_RESULT() (printf("%d tests, %d failures\n", mt_tests, mt_failures), \
+                      mt_failures == 0 ? 0 : 1)
+ 
+diff --git a/tests/test_main.c b/tests/test_main.c
+index dfadc7a..a9b300f 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -2,7 +2,10 @@
+ #include "minitest.h"
+ 
+ #include <limits.h>
++#include <signal.h>
+ #include <stdlib.h>
++#include <sys/resource.h>
++#include <sys/wait.h>
+ #include <unistd.h>
+ 
+ #include "unishop/order.h"
+@@ -10,6 +13,436 @@
+ #include "unishop/files.h"
+ #include "unishop/auth.h"
+ 
++/* Requirement: adding the same SKU accumulates quantity; removal preserves
++ * unrelated entries. Category: module/normal and negative. Input: direct
++ * records for two SKUs and a missing SKU. Expected: accumulated quantity,
++ * missing removal returns US_ERR_NOT_FOUND unchanged, NULL args rejected. */
++static void test_cart_unit_add_and_missing_remove(void) {
++    us_cart_t cart = {0}, before;
++    us_product_t first = {.sku = "ONE", .name = "Item", .price_cents = 100, .stock = 1};
++    us_product_t second = {.sku = "TWO", .name = "Item", .price_cents = 200, .stock = 1};
++    us_cart_init(&cart);
++    us_cart_init(NULL);
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &first, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &first, 2));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &second, 3));
++    MT_ASSERT_INT_EQ(2, cart.count);
++    MT_ASSERT_INT_EQ(3, cart.lines[0].quantity);
++    before = cart;
++    MT_ASSERT_INT_EQ(US_ERR_NOT_FOUND, us_cart_remove(&cart, "MISSING"));
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_cart_remove(NULL, "ONE"));
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_cart_remove(&cart, NULL));
++    MT_ASSERT_TRUE(memcmp(&cart, &before, sizeof(cart)) == 0);
++}
++
++/* Requirement: only NEW -> PAID -> SHIPPED and NEW -> CANCELLED are allowed.
++ * Category: module/state transitions, table. Input: every status and each
++ * operation on an empty order; no other UniShop module is invoked.
++ * Expected: specified transitions succeed, others return US_ERR_STATE and
++ * preserve the original order. */
++static void test_order_unit_empty_state_transitions(void) {
++    static const struct { int action; us_order_status_t from; int status; us_order_status_t to; } cases[] = {
++        /* Pay NEW; reject PAID, SHIPPED and CANCELLED. */
++        {0, US_ORDER_NEW, US_OK, US_ORDER_PAID}, /* NEW -> PAID: accept. */
++        {0, US_ORDER_PAID, US_ERR_STATE, US_ORDER_PAID}, /* PAID -> PAID: reject. */
++        {0, US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED}, /* SHIPPED -> PAID: reject. */
++        {0, US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED}, /* CANCELLED -> PAID: reject. */
++        /* Ship PAID; reject NEW, SHIPPED and CANCELLED. */
++        {1, US_ORDER_NEW, US_ERR_STATE, US_ORDER_NEW}, /* NEW -> SHIPPED: reject. */
++        {1, US_ORDER_PAID, US_OK, US_ORDER_SHIPPED}, /* PAID -> SHIPPED: accept. */
++        {1, US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED}, /* SHIPPED -> SHIPPED: reject. */
++        {1, US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED}, /* CANCELLED -> SHIPPED: reject. */
++        /* Cancel NEW; reject PAID, SHIPPED and CANCELLED. */
++        {2, US_ORDER_NEW, US_OK, US_ORDER_CANCELLED}, /* NEW -> CANCELLED: accept. */
++        {2, US_ORDER_PAID, US_ERR_STATE, US_ORDER_PAID}, /* PAID -> CANCELLED: reject. */
++        {2, US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED}, /* SHIPPED -> CANCELLED: reject. */
++        {2, US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED} /* CANCELLED -> CANCELLED: reject. */
++    };
++    size_t i;
++    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
++        us_order_t order = {0}, before;
++        int result;
++        order.status = cases[i].from;
++        before = order;
++        if (cases[i].action == 0) result = us_order_pay(&order);
++        else if (cases[i].action == 1) result = us_order_ship(&order);
++        else result = us_order_cancel(&order);
++        MT_ASSERT_INT_EQ(cases[i].status, result);
++        MT_ASSERT_INT_EQ(cases[i].to, order.status);
++        if (result != US_OK) MT_ASSERT_TRUE(memcmp(&order, &before, sizeof(order)) == 0);
++        MT_ASSERT_INT_EQ(0, order.cart.count);
++    }
++}
++
++/* Requirement: export rejects invalid names before touching the filesystem.
++ * Category: module/negative, table. Input: empty, dot, dot-dot and path separator.
++ * Expected: US_ERR_ARGUMENT and unchanged repository for each case. */
++static void test_export_unit_rejects_invalid_filenames(void) {
++    static const char *names[] = {
++        /* Empty filename. */ "",
++        /* Current directory. */ ".",
++        /* Parent directory. */ "..",
++        /* Embedded path separator. */ "sub/file"
++    };
++    us_repository_t repo = {0}, before = {0};
++    size_t i;
++    for (i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
++        MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_export_csv(&repo, ".", names[i]));
++        MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
++    }
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_export_csv(NULL, ".", "file"));
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_export_csv(&repo, NULL, "file"));
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_export_csv(&repo, ".", NULL));
++}
++
++/* Requirement: repository update and capacity preserve bounded state.
++ * Category: module/boundary. Input: direct product records, duplicate SKU and
++ * a full repository. Expected: update succeeds; extra item returns US_ERR_RANGE
++ * and leaves repository unchanged. */
++static void test_repository_unit_put_update_and_capacity(void) {
++    us_repository_t repo = {0}, before;
++    us_product_t first = {.sku = "ONE", .name = "First", .price_cents = 100, .stock = 1};
++    us_product_t update = {.sku = "ONE", .name = "Updated", .price_cents = 200, .stock = 2};
++    us_product_t extra = {.sku = "NEW", .name = "Extra", .price_cents = 300, .stock = 3};
++    size_t i;
++    MT_ASSERT_INT_EQ(US_OK, us_repository_put(&repo, &first));
++    MT_ASSERT_INT_EQ(US_OK, us_repository_put(&repo, &update));
++    MT_ASSERT_INT_EQ(1, repo.count);
++    MT_ASSERT_TRUE(strcmp(repo.products[0].name, "Updated") == 0);
++    for (i = 1; i < US_PRODUCTS_MAX; ++i) repo.products[i] = update;
++    repo.count = US_PRODUCTS_MAX;
++    before = repo;
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_repository_put(&repo, &extra));
++    MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_repository_put(NULL, &first));
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_repository_put(&repo, NULL));
++}
++
++/* Requirement: repository search returns at most the provided capacity.
++ * Category: module/boundary. Input: two direct matching records, capacity one.
++ * Expected: one written result; zero capacity and NULL inputs return zero. */
++static void test_repository_unit_search_capacity(void) {
++    us_repository_t repo = {0};
++    us_product_t output[2] = {{0}};
++    repo.products[0] = (us_product_t){.sku = "ONE", .name = "Apple", .price_cents = 1, .stock = 1};
++    repo.products[1] = (us_product_t){.sku = "TWO", .name = "Apple pie", .price_cents = 2, .stock = 1};
++    repo.count = 2;
++    MT_ASSERT_INT_EQ(1, us_repository_search(&repo, "Apple", output, 1));
++    MT_ASSERT_TRUE(strcmp(output[0].sku, "ONE") == 0);
++    MT_ASSERT_TRUE(output[1].sku[0] == '\0');
++    MT_ASSERT_INT_EQ(0, us_repository_search(&repo, "Apple", output, 0));
++    MT_ASSERT_INT_EQ(0, us_repository_search(NULL, "Apple", output, 1));
++    MT_ASSERT_INT_EQ(0, us_repository_search(&repo, NULL, output, 1));
++    MT_ASSERT_INT_EQ(0, us_repository_search(&repo, "Apple", NULL, 1));
++}
++
++/* Requirement: cart addition rejects invalid arguments without changing state.
++ * Category: module/negative, table. Inputs: NULL cart, NULL product, quantity -1.
++ * Expected: US_ERR_ARGUMENT and unchanged cart for every case. */
++static void test_cart_unit_rejects_invalid_additions(void) {
++    us_cart_t cart = {0}, before = {0};
++    us_product_t product = {.sku = "SKU", .name = "Item", .price_cents = 100, .stock = 1};
++    /* NULL cart is rejected. */
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_cart_add(NULL, &product, 1));
++    /* NULL product leaves the cart unchanged. */
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_cart_add(&cart, NULL, 1));
++    MT_ASSERT_TRUE(memcmp(&cart, &before, sizeof(cart)) == 0);
++    /* Negative quantity leaves the cart unchanged. */
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_cart_add(&cart, &product, -1));
++    MT_ASSERT_TRUE(memcmp(&cart, &before, sizeof(cart)) == 0);
++}
++
++/* Requirement: duplicate SKUs accumulate and capacity must not be exceeded.
++ * Category: module/boundary. Input: an existing SKU at INT_MAX, then a full cart
++ * and a new SKU. Expected: US_ERR_RANGE and unchanged cart in both cases. */
++static void test_cart_unit_rejects_overflow_and_full_capacity(void) {
++    us_product_t first = {.sku = "ONE", .name = "Item", .price_cents = 100, .stock = 1};
++    us_product_t second = {.sku = "TWO", .name = "Item", .price_cents = 200, .stock = 1};
++    us_cart_t cart = {0}, before;
++    size_t i;
++    cart.count = 1;
++    cart.lines[0].product = &first;
++    cart.lines[0].quantity = INT_MAX;
++    before = cart;
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_cart_add(&cart, &first, 1));
++    MT_ASSERT_TRUE(memcmp(&cart, &before, sizeof(cart)) == 0);
++    for (i = 1; i < US_CART_MAX; ++i) cart.lines[i] = cart.lines[0];
++    cart.count = US_CART_MAX;
++    before = cart;
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_cart_add(&cart, &second, 1));
++    MT_ASSERT_TRUE(memcmp(&cart, &before, sizeof(cart)) == 0);
++}
++
++/* Requirement: removing a position preserves other positions.
++ * Category: module/state transition. Input: two directly constructed lines,
++ * remove the first, then clear. Expected: second remains, then cart is empty. */
++static void test_cart_unit_remove_and_clear(void) {
++    us_product_t first = {.sku = "ONE", .name = "Item", .price_cents = 100, .stock = 1};
++    us_product_t second = {.sku = "TWO", .name = "Item", .price_cents = 200, .stock = 1};
++    us_cart_t cart = {0};
++    cart.lines[0] = (us_cart_line_t){&first, 1};
++    cart.lines[1] = (us_cart_line_t){&second, 2};
++    cart.count = 2;
++    MT_ASSERT_INT_EQ(US_OK, us_cart_remove(&cart, "ONE"));
++    MT_ASSERT_INT_EQ(1, cart.count);
++    MT_ASSERT_TRUE(cart.lines[0].product == &second && cart.lines[0].quantity == 2);
++    us_cart_clear(&cart);
++    MT_ASSERT_INT_EQ(0, cart.count);
++    us_cart_clear(NULL);
++}
++
++/* Requirement: cart subtotal must not overflow and invalid values are rejected.
++ * Category: module/boundary, table. Input: constructed product/quantity pairs.
++ * Expected: exact subtotal or US_ERR_RANGE; cart and product remain unchanged. */
++static void test_cart_unit_subtotal_boundaries(void) {
++    static const struct { int64_t price; int quantity; int64_t expected; } cases[] = {
++        /* Regular multiplication. */ {100, 2, 200},
++        /* Exact maximum is representable. */ {INT64_MAX, 1, INT64_MAX},
++        /* Multiplication overflow is rejected. */ {INT64_MAX, 2, US_ERR_RANGE},
++        /* Negative price is rejected. */ {-1, 1, US_ERR_RANGE},
++        /* Negative quantity is rejected. */ {100, -1, US_ERR_RANGE}
++    };
++    size_t i;
++    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
++        us_product_t product = {.sku = "ONE", .name = "Item", .stock = 1};
++        us_cart_t cart = {0};
++        product.price_cents = cases[i].price;
++        cart.lines[0] = (us_cart_line_t){&product, cases[i].quantity};
++        cart.count = 1;
++        MT_ASSERT_TRUE(us_cart_subtotal(&cart) == cases[i].expected);
++        MT_ASSERT_TRUE(cart.lines[0].product == &product && cart.lines[0].quantity == cases[i].quantity);
++        MT_ASSERT_TRUE(product.price_cents == cases[i].price);
++    }
++    MT_ASSERT_INT_EQ(0, us_cart_subtotal(NULL));
++}
++
++/* Requirement: password verification uses PBKDF2-HMAC-SHA-256.
++ * Category: known-answer/negative. Input: fixed salt, 600000 iterations,
++ * password abc12345 and a separately calculated derived key.
++ * Expected: correct password succeeds, a wrong password is rejected. */
++static void test_auth_password_kdf_known_answer(void) {
++    us_auth_t auth = {0};
++    strcpy(auth.users[0].username, "alice");
++    strcpy(auth.users[0].password_hash,
++           "$p5$600000$000102030405060708090a0b0c0d0e0f$"
++           "82e48f857fb927bb47d24f71564998f6c2c28d71c64db4e2dff62fbb3ffe1186");
++    auth.count = 1;
++    MT_ASSERT_INT_EQ(US_OK, us_auth_login(&auth, "alice", "abc12345", 100));
++    MT_ASSERT_INT_EQ(US_ERR_AUTH, us_auth_login(&auth, "alice", "wrong123", 101));
++}
++
++/* Requirement: passwords must be stored using a KDF with independent salts.
++ * Category: security/integration. Input: two users register with the same
++ * password, then each logs in; the first resets to the same password.
++ * Expected: both logins and reset succeed; all three stored encodings differ. */
++static void test_auth_password_hash_uses_independent_salts(void) {
++    us_auth_t auth = {0};
++    char first[sizeof(auth.users[0].password_hash)], token[US_TOKEN_MAX];
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "first", "abc12345", "a@example.invalid"));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "second", "abc12345", "b@example.invalid"));
++    memcpy(first, auth.users[0].password_hash, sizeof(first));
++    MT_ASSERT_TRUE(strcmp(first, auth.users[1].password_hash) != 0);
++    MT_ASSERT_INT_EQ(US_OK, us_auth_login(&auth, "first", "abc12345", 100));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_login(&auth, "second", "abc12345", 100));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_issue_reset(&auth, "first", 100, token, sizeof(token)));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_reset_password(&auth, "first", token, "abc12345", 101));
++    MT_ASSERT_TRUE(strcmp(first, auth.users[0].password_hash) != 0);
++    MT_ASSERT_INT_EQ(US_OK, us_auth_login(&auth, "first", "abc12345", 102));
++}
++
++/* Requirement: storage failures must preserve existing data.
++ * Category: resource failure/integration. Input: an existing valid file,
++ * then save a different repository with the child's file size limited to 1 byte.
++ * Expected: US_ERR_IO; original file remains loadable and unchanged. */
++static void test_repository_save_preserves_file_on_write_failure(void) {
++    us_repository_t original = {0}, replacement = {0}, loaded = {0};
++    char path[512];
++    const char *directory = getenv("TMPDIR");
++    int fd, child_status, load_status;
++    pid_t child, waited;
++    if (!directory) directory = ".";
++    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/unishop-write-failure-XXXXXX", directory) < (int)sizeof(path));
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&original.products[0], "ORIGINAL", "Original", 100, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&replacement.products[0], "NEW", "Replacement", 200, 2));
++    original.count = 1;
++    replacement.count = 1;
++    fd = mkstemp(path);
++    MT_ASSERT_TRUE(fd >= 0);
++    close(fd);
++    if (us_repository_save(&original, path) != US_OK) { unlink(path); MT_ASSERT_TRUE(0); }
++    child = fork();
++    if (child == 0) {
++        struct rlimit limit = {1, 1};
++        if (signal(SIGXFSZ, SIG_IGN) == SIG_ERR || setrlimit(RLIMIT_FSIZE, &limit) != 0) _exit(2);
++        _exit(us_repository_save(&replacement, path) == US_ERR_IO ? 0 : 1);
++    }
++    if (child < 0) { unlink(path); MT_ASSERT_TRUE(0); }
++    waited = waitpid(child, &child_status, 0);
++    load_status = us_repository_load(&loaded, path);
++    unlink(path);
++    MT_ASSERT_TRUE(waited == child && WIFEXITED(child_status) && WEXITSTATUS(child_status) == 0);
++    MT_ASSERT_INT_EQ(US_OK, load_status);
++    MT_ASSERT_INT_EQ(1, loaded.count);
++    MT_ASSERT_TRUE(strcmp(loaded.products[0].sku, "ORIGINAL") == 0);
++    MT_ASSERT_INT_EQ(100, loaded.products[0].price_cents);
++}
++
++/* Requirement: invalid header and record fields do not change the repository.
++ * Category: table-driven malformed input. Each case corrupts one saved byte.
++ * Expected: US_ERR_FORMAT; repository remains unchanged. */
++static void test_repository_storage_rejects_corruption(void) {
++    static const struct { long offset; unsigned char value; } cases[] = {
++        /* Unsupported version. */ {4, 2},
++        /* More records than capacity. */ {5, US_PRODUCTS_MAX + 1},
++        /* Wrong record length. */ {6, 0},
++        /* SKU length exceeds its buffer. */ {8, US_SKU_MAX},
++        /* Price exceeds INT64_MAX. */ {17, 0x80},
++        /* Embedded NUL in the SKU. */ {22, 0}
++    };
++    us_repository_t source = {0}, loaded, before;
++    char path[512];
++    const char *directory = getenv("TMPDIR");
++    size_t i;
++    int fd;
++    if (!directory) directory = ".";
++    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/unishop-corrupt-XXXXXX", directory) < (int)sizeof(path));
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&source.products[0], "SKU", "Product", 100, 1));
++    source.count = 1;
++    fd = mkstemp(path);
++    MT_ASSERT_TRUE(fd >= 0);
++    close(fd);
++    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
++        FILE *file;
++        int status, write_status;
++        MT_ASSERT_INT_EQ(US_OK, us_repository_save(&source, path));
++        file = fopen(path, "r+b");
++        if (!file) { unlink(path); MT_ASSERT_TRUE(0); }
++        write_status = fseek(file, cases[i].offset, SEEK_SET) == 0 &&
++                       fputc(cases[i].value, file) != EOF;
++        if (fclose(file) != 0) write_status = 0;
++        if (!write_status) { unlink(path); MT_ASSERT_TRUE(0); }
++        loaded = source;
++        before = loaded;
++        status = us_repository_load(&loaded, path);
++        if (status != US_ERR_FORMAT || memcmp(&loaded, &before, sizeof(loaded)) != 0) {
++            unlink(path);
++            MT_ASSERT_TRUE(0);
++        }
++    }
++    unlink(path);
++}
++
++/* Requirement: storage uses a versioned, length-prefixed format.
++ * Category: positive/integration. Input: two distinct valid products.
++ * Expected: header is present and both products survive save and load. */
++static void test_repository_storage_round_trip(void) {
++    us_repository_t source = {0}, loaded = {0};
++    char path[512], header[4];
++    const char *directory = getenv("TMPDIR");
++    FILE *file;
++    int fd, save_status, load_status;
++    size_t read_count;
++    if (!directory) directory = ".";
++    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/unishop-roundtrip-XXXXXX", directory) < (int)sizeof(path));
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&source.products[0], "SKU1", "First", 100, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&source.products[1], "SKU2", "Second", INT64_MAX, INT_MAX));
++    source.count = 2;
++    fd = mkstemp(path);
++    MT_ASSERT_TRUE(fd >= 0);
++    close(fd);
++    save_status = us_repository_save(&source, path);
++    file = fopen(path, "rb");
++    if (!file) { unlink(path); MT_ASSERT_TRUE(0); }
++    read_count = fread(header, 1, sizeof(header), file);
++    fclose(file);
++    load_status = us_repository_load(&loaded, path);
++    unlink(path);
++    MT_ASSERT_INT_EQ(US_OK, save_status);
++    MT_ASSERT_INT_EQ(4, read_count);
++    MT_ASSERT_TRUE(memcmp(header, "USHP", 4) == 0);
++    MT_ASSERT_INT_EQ(US_OK, load_status);
++    MT_ASSERT_INT_EQ(2, loaded.count);
++    MT_ASSERT_TRUE(strcmp(loaded.products[0].sku, "SKU1") == 0);
++    MT_ASSERT_TRUE(strcmp(loaded.products[1].name, "Second") == 0);
++    MT_ASSERT_TRUE(loaded.products[1].price_cents == INT64_MAX);
++    MT_ASSERT_INT_EQ(INT_MAX, loaded.products[1].stock);
++}
++
++/* Requirement: corrupted storage must not replace current data.
++ * Category: malformed input. Input: a full-size zero-filled file with no magic.
++ * Expected: US_ERR_FORMAT and unchanged repository. */
++static void test_repository_load_rejects_bad_magic(void) {
++    us_repository_t repo = {0}, before, invalid = {0};
++    char path[512];
++    const char *directory = getenv("TMPDIR");
++    int fd, status;
++    if (!directory) directory = ".";
++    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/unishop-invalid-XXXXXX", directory) < (int)sizeof(path));
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&repo.products[0], "SKU", "Product", 100, 1));
++    repo.count = 1;
++    before = repo;
++    fd = mkstemp(path);
++    MT_ASSERT_TRUE(fd >= 0);
++    if (write(fd, &invalid, sizeof(invalid)) != (ssize_t)sizeof(invalid)) {
++        close(fd);
++        unlink(path);
++        MT_ASSERT_TRUE(0);
++    }
++    close(fd);
++    status = us_repository_load(&repo, path);
++    unlink(path);
++    MT_ASSERT_INT_EQ(US_ERR_FORMAT, status);
++    MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
++}
++
++/* Requirement: incomplete storage data must not replace current data.
++ * Category: malformed input. Input: a file containing only one byte.
++ * Expected: US_ERR_IO and unchanged repository. */
++static void test_repository_load_rejects_truncated_file(void) {
++    us_repository_t repo = {0};
++    us_repository_t before;
++    char path[512];
++    const char *directory = getenv("TMPDIR");
++    int fd;
++    int status;
++    if (!directory) directory = ".";
++    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/unishop-truncated-XXXXXX", directory) < (int)sizeof(path));
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&repo.products[0], "SKU", "Product", 100, 1));
++    repo.count = 1;
++    before = repo;
++    fd = mkstemp(path);
++    MT_ASSERT_TRUE(fd >= 0);
++    if (write(fd, "X", 1) != 1) {
++        close(fd);
++        unlink(path);
++        MT_ASSERT_TRUE(0);
++    }
++    close(fd);
++    status = us_repository_load(&repo, path);
++    unlink(path);
++    MT_ASSERT_INT_EQ(US_ERR_IO, status);
++    MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
++}
++
++/* Requirement: reset expiry must be representable without undefined behavior.
++ * Category: boundary. Input: issuance at the maximum signed time_t.
++ * Expected: US_ERR_RANGE; the user and output buffer remain unchanged. */
++static void test_auth_reset_rejects_expiry_overflow(void) {
++    us_auth_t auth = {0};
++    us_user_t before;
++    char token[US_TOKEN_MAX];
++    char original[US_TOKEN_MAX];
++    time_t now = (time_t)(UINTMAX_MAX >>
++        ((sizeof(uintmax_t) - sizeof(time_t)) * CHAR_BIT + 1));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
++    before = auth.users[0];
++    memset(token, 'x', sizeof(token));
++    memcpy(original, token, sizeof(token));
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_issue_reset(&auth, "alice", now, token, sizeof(token)));
++    MT_ASSERT_TRUE(memcmp(&auth.users[0], &before, sizeof(before)) == 0);
++    MT_ASSERT_TRUE(memcmp(token, original, sizeof(token)) == 0);
++}
++
+ /* Requirement: reset tokens must be unpredictable. Category: security.
+  * Input: reset rand() to the same seed before each of two token requests.
+  * Expected: both succeed and their tokens differ; repetition exposes rand()-based generation. */
+@@ -1359,28 +1792,45 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
+-    MT_RUN(test_auth_reset_token_does_not_repeat_with_rand_seed);
+-    MT_RUN(test_auth_username_case_normalization);
+-    MT_RUN(test_auth_register_rejects_full_store);
+-    MT_RUN(test_auth_register_rejects_oversized_username);
+-    MT_RUN(test_auth_register_rejects_oversized_email);
+-    MT_RUN(test_auth_issue_reset_rejects_small_output);
+-    MT_RUN(test_auth_reset_token_expiration_boundary);
+-    MT_RUN(test_auth_reset_token_is_single_use);
++    MT_RUN_UNIT(test_cart_unit_add_and_missing_remove);
++    MT_RUN_UNIT(test_order_unit_empty_state_transitions);
++    MT_RUN_UNIT(test_export_unit_rejects_invalid_filenames);
++    MT_RUN_UNIT(test_repository_unit_put_update_and_capacity);
++    MT_RUN_UNIT(test_repository_unit_search_capacity);
++    MT_RUN_UNIT(test_cart_unit_rejects_invalid_additions);
++    MT_RUN_UNIT(test_cart_unit_rejects_overflow_and_full_capacity);
++    MT_RUN_UNIT(test_cart_unit_remove_and_clear);
++    MT_RUN_UNIT(test_cart_unit_subtotal_boundaries);
++    MT_RUN_UNIT(test_auth_password_kdf_known_answer);
++    MT_RUN_UNIT(test_auth_password_hash_uses_independent_salts);
++    MT_RUN(test_repository_save_preserves_file_on_write_failure);
++    MT_RUN(test_repository_storage_rejects_corruption);
++    MT_RUN(test_repository_storage_round_trip);
++    MT_RUN(test_repository_load_rejects_bad_magic);
++    MT_RUN(test_repository_load_rejects_truncated_file);
++    MT_RUN_UNIT(test_auth_reset_rejects_expiry_overflow);
++    MT_RUN_UNIT(test_auth_reset_token_does_not_repeat_with_rand_seed);
++    MT_RUN_UNIT(test_auth_username_case_normalization);
++    MT_RUN_UNIT(test_auth_register_rejects_full_store);
++    MT_RUN_UNIT(test_auth_register_rejects_oversized_username);
++    MT_RUN_UNIT(test_auth_register_rejects_oversized_email);
++    MT_RUN_UNIT(test_auth_issue_reset_rejects_small_output);
++    MT_RUN_UNIT(test_auth_reset_token_expiration_boundary);
++    MT_RUN_UNIT(test_auth_reset_token_is_single_use);
+     MT_RUN(test_auth_failure_does_not_log_password);
+-    MT_RUN(test_auth_success_resets_failed_attempts);
+-    MT_RUN(test_auth_locks_on_fifth_failure_for_ten_minutes);
+-    MT_RUN(test_auth_reset_rejects_invalid_passwords);
+-    MT_RUN(test_auth_registration_requires_letters_and_digits);
+-    MT_RUN(test_auth_registration_password_length_boundary);
++    MT_RUN_UNIT(test_auth_success_resets_failed_attempts);
++    MT_RUN_UNIT(test_auth_locks_on_fifth_failure_for_ten_minutes);
++    MT_RUN_UNIT(test_auth_reset_rejects_invalid_passwords);
++    MT_RUN_UNIT(test_auth_registration_requires_letters_and_digits);
++    MT_RUN_UNIT(test_auth_registration_password_length_boundary);
+     MT_RUN(test_order_rejects_username_beyond_buffer);
+     MT_RUN(test_export_rejects_path_exactly_buffer_size);
+     MT_RUN(test_cart_accepts_zero_quantity);
+     MT_RUN(test_cart_accumulation_allows_exact_int_max);
+     MT_RUN(test_cart_remove_missing_is_idempotent);
+     MT_RUN(test_cart_remove_first_preserves_remaining_lines);
+-    MT_RUN(test_product_normalizes_alphabet_endpoints);
+-    MT_RUN(test_product_release_allows_exact_int_max);
++    MT_RUN_UNIT(test_product_normalizes_alphabet_endpoints);
++    MT_RUN_UNIT(test_product_release_allows_exact_int_max);
+     MT_RUN(test_export_escapes_formula_prefixes);
+     MT_RUN(test_export_quotes_special_csv_fields);
+     MT_RUN(test_export_rejects_parent_directory_filename);
+@@ -1389,12 +1839,12 @@ int main(void) {
+     MT_RUN(test_backup_copies_binary_file_with_spaces);
+     MT_RUN(test_parser_rejects_oversized_input);
+     MT_RUN(test_parser_accepts_largest_fitting_record);
+-    MT_RUN(test_product_regular_initialization);
+-    MT_RUN(test_product_normalizes_sku);
+-    MT_RUN(test_product_rejects_empty_sku);
+-    MT_RUN(test_product_init_price_boundary);
+-    MT_RUN(test_product_init_string_boundaries);
+-    MT_RUN(test_product_init_rejects_long_name);
++    MT_RUN_UNIT(test_product_regular_initialization);
++    MT_RUN_UNIT(test_product_normalizes_sku);
++    MT_RUN_UNIT(test_product_rejects_empty_sku);
++    MT_RUN_UNIT(test_product_init_price_boundary);
++    MT_RUN_UNIT(test_product_init_string_boundaries);
++    MT_RUN_UNIT(test_product_init_rejects_long_name);
+     MT_RUN(test_regular_cart_subtotal);
+     MT_RUN(test_regular_total);
+     MT_RUN(test_save10_threshold);
+@@ -1413,9 +1863,9 @@ int main(void) {
+     MT_RUN(test_order_rejects_long_username);
+     MT_RUN(test_repository_enforces_capacity);
+     MT_RUN(test_repository_search_respects_capacity);
+-    MT_RUN(test_product_reserve_boundaries);
+-    MT_RUN(test_product_release_rejects_negative_quantity);
+-    MT_RUN(test_product_release_rejects_stock_overflow);
++    MT_RUN_UNIT(test_product_reserve_boundaries);
++    MT_RUN_UNIT(test_product_release_rejects_negative_quantity);
++    MT_RUN_UNIT(test_product_release_rejects_stock_overflow);
+     MT_RUN(test_cart_accumulates_existing_sku);
+     MT_RUN(test_cart_rejects_quantity_overflow);
+     MT_RUN(test_cart_capacity_and_existing_item);

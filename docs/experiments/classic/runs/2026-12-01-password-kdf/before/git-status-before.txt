@@ -1,0 +1,9 @@
+ M docs/experiments/classic/ai-log.md
+ M docs/experiments/classic/bugs.md
+ M src/auth.c
+ M src/storage.c
+ M tests/test_main.c
+?? docs/experiments/classic/runs/2026-12-01-reset-expiry-overflow/
+?? docs/experiments/classic/runs/2026-12-01-save-write-failure/
+?? docs/experiments/classic/runs/2026-12-01-storage-format/
+?? docs/experiments/classic/runs/2026-12-01-storage-truncated/

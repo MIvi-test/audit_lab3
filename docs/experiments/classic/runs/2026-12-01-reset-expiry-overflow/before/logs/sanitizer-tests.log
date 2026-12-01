@@ -1,0 +1,2 @@
+/src/src/auth.c:142:31: runtime error: signed integer overflow: 9223372036854775807 + 900 cannot be represented in type 'time_t' (aka 'long')
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior /src/src/auth.c:142:31 
