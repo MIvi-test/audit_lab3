@@ -1,0 +1,37 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index cc16403..38309b8 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -10,6 +10,24 @@
+ #include "unishop/files.h"
+ #include "unishop/auth.h"
+ 
++/* Requirement: fixed-size stores must not write past their capacity.
++ * Category: boundary. Input: register a new user in a full store.
++ * Expected: US_ERR_RANGE and the store and adjacent guard remain unchanged. */
++static void test_auth_register_rejects_full_store(void) {
++    struct { us_auth_t auth; unsigned char guard[sizeof(us_user_t) + 32]; } state = {0};
++    unsigned char before[sizeof(state)];
++    size_t i;
++    char name[US_USER_MAX];
++    memset(state.guard, 0x5a, sizeof(state.guard));
++    for (i = 0; i < US_USERS_MAX; ++i) {
++        snprintf(name, sizeof(name), "user%zu", i);
++        MT_ASSERT_INT_EQ(US_OK, us_auth_register(&state.auth, name, "abc12345", "a@example.invalid"));
++    }
++    memcpy(before, &state, sizeof(state));
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_register(&state.auth, "extra", "abc12345", "a@example.invalid"));
++    MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
++}
++
+ /* Requirement: oversized strings are rejected without buffer overflow.
+  * Category: boundary. Input: username or email at its array capacity.
+  * Expected: US_ERR_RANGE and the entire authentication store is unchanged. */
+@@ -1311,6 +1329,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_auth_register_rejects_full_store);
+     MT_RUN(test_auth_register_rejects_oversized_username);
+     MT_RUN(test_auth_register_rejects_oversized_email);
+     MT_RUN(test_auth_issue_reset_rejects_small_output);

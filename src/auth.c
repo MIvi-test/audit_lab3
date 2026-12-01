@@ -53,6 +53,9 @@ int us_auth_register(us_auth_t *auth, const char *username, const char *password
     if (find_user(auth, username)) {
         return US_ERR_STATE;
     }
+    if (auth->count >= US_USERS_MAX) {
+        return US_ERR_RANGE;
+    }
     user = &auth->users[auth->count++];
     strcpy(user->username, username);
     sprintf(user->password_hash, "%lx", weak_hash(password));
