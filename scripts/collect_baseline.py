@@ -193,12 +193,18 @@ if 'parser-repro' in checks:
         run('parser-repro', ['/scratch/parser-repro'],
             extra_env={'UBSAN_OPTIONS': 'halt_on_error=1:print_stacktrace=1'})
 
+local_mull = Path('/opt/unishop-mull')
+mull_prefix = str(local_mull) if local_mull.is_dir() else '/usr'
+if 'mutation' in checks:
+    # Mutating the test runner itself inflates the score and invalidates results.
+    Path('/scratch/mull.yml').write_text('includePaths:\n  - ^/src/src/.*\n')
+    os.environ['MULL_CONFIG'] = '/scratch/mull.yml'
 if 'mutation' in checks and build('build-mull', [
-        '-DCMAKE_C_COMPILER=/usr/lib/llvm22/bin/clang',
-        '-DCMAKE_C_FLAGS=-g -grecord-command-line -fpass-plugin=/usr/lib/mull-ir-frontend-22']):
+        '-DCMAKE_C_COMPILER=/usr/bin/clang',
+        '-DCMAKE_C_FLAGS=-g -grecord-command-line -fpass-plugin=' + mull_prefix + '/lib/mull-ir-frontend-22']):
     run('mutation-baseline-tests', ['/scratch/build-mull/unishop_tests'])
     # Surviving mutants are expected in this initial measurement; preserve score.
-    run('mutation', ['mull-runner', '--workers', '1', '--timeout', '1000',
+    run('mutation', [mull_prefix + '/bin/mull-runner', '--workers', '1', '--timeout', '1000',
                      '--no-cache', '--reporters', 'IDE', '--ide-reporter-show-killed',
                      '--allow-surviving', '/scratch/build-mull/unishop_tests'])
 
@@ -360,6 +366,9 @@ def main():
                          str(target), '/etc/alternatives/ld'])
         if 'parser-repro' in checks:
             args.extend(['--ro-bind', str(ROOT / 'docs/repro/parser_bounds.c'), '/repro.c'])
+        local_mull = ROOT / '.tools/mull22/usr'
+        if 'mutation' in checks and local_mull.is_dir():
+            args.extend(['--ro-bind', str(local_mull), '/opt/unishop-mull'])
         sandbox_env = dict(SAFE_ENV, HOME='/scratch/home', TMPDIR='/scratch/tmp')
         for key, value in sandbox_env.items():
             args.extend(['--setenv', key, value])

@@ -1,0 +1,1247 @@
+[warning] Mull cannot find config (mull.yml). Using some defaults.
+[info] Warm up run (threads: 1)
+
+       [################################] 1/1. Finished in 1ms
+[info] Baseline run (threads: 1)
+
+       [################################] 1/1. Finished in 1ms
+[info] Running mutants (threads: 1)
+
+       [--------------------------------] 1/308. 1ms
+       [--------------------------------] 2/308. 1ms
+       [--------------------------------] 3/308. 31ms
+       [--------------------------------] 4/308. 61ms
+       [--------------------------------] 5/308. 62ms
+       [--------------------------------] 6/308. 63ms
+       [--------------------------------] 7/308. 64ms
+       [--------------------------------] 8/308. 65ms
+       [--------------------------------] 9/308. 66ms
+       [#-------------------------------] 10/308. 96ms
+       [#-------------------------------] 11/308. 97ms
+       [#-------------------------------] 12/308. 127ms
+       [#-------------------------------] 13/308. 128ms
+       [#-------------------------------] 14/308. 129ms
+       [#-------------------------------] 15/308. 130ms
+       [#-------------------------------] 16/308. 131ms
+       [#-------------------------------] 17/308. 132ms
+       [#-------------------------------] 18/308. 133ms
+       [#-------------------------------] 19/308. 134ms
+       [##------------------------------] 20/308. 135ms
+       [##------------------------------] 21/308. 136ms
+       [##------------------------------] 22/308. 137ms
+       [##------------------------------] 23/308. 138ms
+       [##------------------------------] 24/308. 139ms
+       [##------------------------------] 25/308. 168ms
+       [##------------------------------] 26/308. 170ms
+       [##------------------------------] 27/308. 171ms
+       [##------------------------------] 28/308. 172ms
+       [###-----------------------------] 29/308. 173ms
+       [###-----------------------------] 30/308. 174ms
+       [###-----------------------------] 31/308. 175ms
+       [###-----------------------------] 32/308. 176ms
+       [###-----------------------------] 33/308. 176ms
+       [###-----------------------------] 34/308. 177ms
+       [###-----------------------------] 35/308. 178ms
+       [###-----------------------------] 36/308. 179ms
+       [###-----------------------------] 37/308. 180ms
+       [###-----------------------------] 38/308. 181ms
+       [####----------------------------] 39/308. 182ms
+       [####----------------------------] 40/308. 183ms
+       [####----------------------------] 41/308. 184ms
+       [####----------------------------] 42/308. 185ms
+       [####----------------------------] 43/308. 186ms
+       [####----------------------------] 44/308. 187ms
+       [####----------------------------] 45/308. 188ms
+       [####----------------------------] 46/308. 189ms
+       [####----------------------------] 47/308. 190ms
+       [####----------------------------] 48/308. 191ms
+       [#####---------------------------] 49/308. 191ms
+       [#####---------------------------] 50/308. 192ms
+       [#####---------------------------] 51/308. 193ms
+       [#####---------------------------] 52/308. 195ms
+       [#####---------------------------] 53/308. 195ms
+       [#####---------------------------] 54/308. 196ms
+       [#####---------------------------] 55/308. 197ms
+       [#####---------------------------] 56/308. 198ms
+       [#####---------------------------] 57/308. 199ms
+       [######--------------------------] 58/308. 200ms
+       [######--------------------------] 59/308. 201ms
+       [######--------------------------] 60/308. 202ms
+       [######--------------------------] 61/308. 203ms
+       [######--------------------------] 62/308. 204ms
+       [######--------------------------] 63/308. 205ms
+       [######--------------------------] 64/308. 206ms
+       [######--------------------------] 65/308. 207ms
+       [######--------------------------] 66/308. 208ms
+       [######--------------------------] 67/308. 209ms
+       [#######-------------------------] 68/308. 210ms
+       [#######-------------------------] 69/308. 211ms
+       [#######-------------------------] 70/308. 241ms
+       [#######-------------------------] 71/308. 242ms
+       [#######-------------------------] 72/308. 243ms
+       [#######-------------------------] 73/308. 244ms
+       [#######-------------------------] 74/308. 244ms
+       [#######-------------------------] 75/308. 245ms
+       [#######-------------------------] 76/308. 247ms
+       [########------------------------] 77/308. 248ms
+       [########------------------------] 78/308. 248ms
+       [########------------------------] 79/308. 249ms
+       [########------------------------] 80/308. 250ms
+       [########------------------------] 81/308. 251ms
+       [########------------------------] 82/308. 252ms
+       [########------------------------] 83/308. 253ms
+       [########------------------------] 84/308. 254ms
+       [########------------------------] 85/308. 284ms
+       [########------------------------] 86/308. 285ms
+       [#########-----------------------] 87/308. 314ms
+       [#########-----------------------] 88/308. 316ms
+       [#########-----------------------] 89/308. 317ms
+       [#########-----------------------] 90/308. 346ms
+       [#########-----------------------] 91/308. 347ms
+       [#########-----------------------] 92/308. 348ms
+       [#########-----------------------] 93/308. 349ms
+       [#########-----------------------] 94/308. 350ms
+       [#########-----------------------] 95/308. 351ms
+       [#########-----------------------] 96/308. 352ms
+       [##########----------------------] 97/308. 353ms
+       [##########----------------------] 98/308. 354ms
+       [##########----------------------] 99/308. 355ms
+       [##########----------------------] 100/308. 356ms
+       [##########----------------------] 101/308. 357ms
+       [##########----------------------] 102/308. 358ms
+       [##########----------------------] 103/308. 359ms
+       [##########----------------------] 104/308. 360ms
+       [##########----------------------] 105/308. 361ms
+       [###########---------------------] 106/308. 362ms
+       [###########---------------------] 107/308. 363ms
+       [###########---------------------] 108/308. 364ms
+       [###########---------------------] 109/308. 365ms
+       [###########---------------------] 110/308. 366ms
+       [###########---------------------] 111/308. 367ms
+       [###########---------------------] 112/308. 368ms
+       [###########---------------------] 113/308. 369ms
+       [###########---------------------] 114/308. 399ms
+       [###########---------------------] 115/308. 400ms
+       [############--------------------] 116/308. 401ms
+       [############--------------------] 117/308. 430ms
+       [############--------------------] 118/308. 432ms
+       [############--------------------] 119/308. 432ms
+       [############--------------------] 120/308. 433ms
+       [############--------------------] 121/308. 435ms
+       [############--------------------] 122/308. 435ms
+       [############--------------------] 123/308. 437ms
+       [############--------------------] 124/308. 438ms
+       [############--------------------] 125/308. 438ms
+       [#############-------------------] 126/308. 439ms
+       [#############-------------------] 127/308. 441ms
+       [#############-------------------] 128/308. 441ms
+       [#############-------------------] 129/308. 442ms
+       [#############-------------------] 130/308. 443ms
+       [#############-------------------] 131/308. 444ms
+       [#############-------------------] 132/308. 445ms
+       [#############-------------------] 133/308. 446ms
+       [#############-------------------] 134/308. 446ms
+       [##############------------------] 135/308. 447ms
+       [##############------------------] 136/308. 448ms
+       [##############------------------] 137/308. 449ms
+       [##############------------------] 138/308. 450ms
+       [##############------------------] 139/308. 451ms
+       [##############------------------] 140/308. 452ms
+       [##############------------------] 141/308. 453ms
+       [##############------------------] 142/308. 454ms
+       [##############------------------] 143/308. 483ms
+       [##############------------------] 144/308. 513ms
+       [###############-----------------] 145/308. 514ms
+       [###############-----------------] 146/308. 515ms
+       [###############-----------------] 147/308. 516ms
+       [###############-----------------] 148/308. 517ms
+       [###############-----------------] 149/308. 518ms
+       [###############-----------------] 150/308. 519ms
+       [###############-----------------] 151/308. 520ms
+       [###############-----------------] 152/308. 521ms
+       [###############-----------------] 153/308. 522ms
+       [################----------------] 154/308. 523ms
+       [################----------------] 155/308. 524ms
+       [################----------------] 156/308. 524ms
+       [################----------------] 157/308. 525ms
+       [################----------------] 158/308. 526ms
+       [################----------------] 159/308. 527ms
+       [################----------------] 160/308. 528ms
+       [################----------------] 161/308. 529ms
+       [################----------------] 162/308. 530ms
+       [################----------------] 163/308. 531ms
+       [#################---------------] 164/308. 532ms
+       [#################---------------] 165/308. 533ms
+       [#################---------------] 166/308. 534ms
+       [#################---------------] 167/308. 535ms
+       [#################---------------] 168/308. 536ms
+       [#################---------------] 169/308. 537ms
+       [#################---------------] 170/308. 538ms
+       [#################---------------] 171/308. 539ms
+       [#################---------------] 172/308. 569ms
+       [#################---------------] 173/308. 570ms
+       [##################--------------] 174/308. 571ms
+       [##################--------------] 175/308. 572ms
+       [##################--------------] 176/308. 573ms
+       [##################--------------] 177/308. 574ms
+       [##################--------------] 178/308. 575ms
+       [##################--------------] 179/308. 576ms
+       [##################--------------] 180/308. 577ms
+       [##################--------------] 181/308. 578ms
+       [##################--------------] 182/308. 579ms
+       [###################-------------] 183/308. 580ms
+       [###################-------------] 184/308. 581ms
+       [###################-------------] 185/308. 582ms
+       [###################-------------] 186/308. 583ms
+       [###################-------------] 187/308. 584ms
+       [###################-------------] 188/308. 585ms
+       [###################-------------] 189/308. 586ms
+       [###################-------------] 190/308. 587ms
+       [###################-------------] 191/308. 588ms
+       [###################-------------] 192/308. 589ms
+       [####################------------] 193/308. 590ms
+       [####################------------] 194/308. 591ms
+       [####################------------] 195/308. 592ms
+       [####################------------] 196/308. 593ms
+       [####################------------] 197/308. 594ms
+       [####################------------] 198/308. 595ms
+       [####################------------] 199/308. 596ms
+       [####################------------] 200/308. 597ms
+       [####################------------] 201/308. 598ms
+       [####################------------] 202/308. 599ms
+       [#####################-----------] 203/308. 600ms
+       [#####################-----------] 204/308. 601ms
+       [#####################-----------] 205/308. 602ms
+       [#####################-----------] 206/308. 602ms
+       [#####################-----------] 207/308. 604ms
+       [#####################-----------] 208/308. 604ms
+       [#####################-----------] 209/308. 605ms
+       [#####################-----------] 210/308. 606ms
+       [#####################-----------] 211/308. 607ms
+       [######################----------] 212/308. 608ms
+       [######################----------] 213/308. 609ms
+       [######################----------] 214/308. 610ms
+       [######################----------] 215/308. 611ms
+       [######################----------] 216/308. 612ms
+       [######################----------] 217/308. 613ms
+       [######################----------] 218/308. 614ms
+       [######################----------] 219/308. 615ms
+       [######################----------] 220/308. 616ms
+       [######################----------] 221/308. 617ms
+       [#######################---------] 222/308. 618ms
+       [#######################---------] 223/308. 619ms
+       [#######################---------] 224/308. 620ms
+       [#######################---------] 225/308. 621ms
+       [#######################---------] 226/308. 622ms
+       [#######################---------] 227/308. 623ms
+       [#######################---------] 228/308. 624ms
+       [#######################---------] 229/308. 625ms
+       [#######################---------] 230/308. 626ms
+       [########################--------] 231/308. 627ms
+       [########################--------] 232/308. 628ms
+       [########################--------] 233/308. 629ms
+       [########################--------] 234/308. 630ms
+       [########################--------] 235/308. 631ms
+       [########################--------] 236/308. 632ms
+       [########################--------] 237/308. 633ms
+       [########################--------] 238/308. 634ms
+       [########################--------] 239/308. 635ms
+       [########################--------] 240/308. 636ms
+       [#########################-------] 241/308. 637ms
+       [#########################-------] 242/308. 638ms
+       [#########################-------] 243/308. 639ms
+       [#########################-------] 244/308. 640ms
+       [#########################-------] 245/308. 641ms
+       [#########################-------] 246/308. 642ms
+       [#########################-------] 247/308. 643ms
+       [#########################-------] 248/308. 644ms
+       [#########################-------] 249/308. 645ms
+       [#########################-------] 250/308. 646ms
+       [##########################------] 251/308. 647ms
+       [##########################------] 252/308. 648ms
+       [##########################------] 253/308. 649ms
+       [##########################------] 254/308. 650ms
+       [##########################------] 255/308. 651ms
+       [##########################------] 256/308. 652ms
+       [##########################------] 257/308. 653ms
+       [##########################------] 258/308. 654ms
+       [##########################------] 259/308. 655ms
+       [###########################-----] 260/308. 656ms
+       [###########################-----] 261/308. 657ms
+       [###########################-----] 262/308. 658ms
+       [###########################-----] 263/308. 659ms
+       [###########################-----] 264/308. 660ms
+       [###########################-----] 265/308. 661ms
+       [###########################-----] 266/308. 662ms
+       [###########################-----] 267/308. 663ms
+       [###########################-----] 268/308. 663ms
+       [###########################-----] 269/308. 664ms
+       [############################----] 270/308. 665ms
+       [############################----] 271/308. 666ms
+       [############################----] 272/308. 667ms
+       [############################----] 273/308. 669ms
+       [############################----] 274/308. 670ms
+       [############################----] 275/308. 671ms
+       [############################----] 276/308. 672ms
+       [############################----] 277/308. 672ms
+       [############################----] 278/308. 673ms
+       [############################----] 279/308. 674ms
+       [#############################---] 280/308. 675ms
+       [#############################---] 281/308. 676ms
+       [#############################---] 282/308. 677ms
+       [#############################---] 283/308. 678ms
+       [#############################---] 284/308. 679ms
+       [#############################---] 285/308. 680ms
+       [#############################---] 286/308. 681ms
+       [#############################---] 287/308. 682ms
+       [#############################---] 288/308. 683ms
+       [##############################--] 289/308. 684ms
+       [##############################--] 290/308. 685ms
+       [##############################--] 291/308. 686ms
+       [##############################--] 292/308. 687ms
+       [##############################--] 293/308. 688ms
+       [##############################--] 294/308. 689ms
+       [##############################--] 295/308. 690ms
+       [##############################--] 296/308. 691ms
+       [##############################--] 297/308. 720ms
+       [##############################--] 298/308. 721ms
+       [###############################-] 299/308. 722ms
+       [###############################-] 300/308. 724ms
+       [###############################-] 301/308. 725ms
+       [###############################-] 302/308. 726ms
+       [###############################-] 303/308. 727ms
+       [###############################-] 304/308. 728ms
+       [###############################-] 305/308. 729ms
+       [###############################-] 306/308. 730ms
+       [###############################-] 307/308. 731ms
+       [################################] 308/308. 732ms
+       [################################] 308/308. Finished in 732ms
+[info] Killed mutants (237/308):
+/src/src/cart.c:14:39: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    if (!cart || !product || quantity < 0) {
+                                      ^
+/src/src/cart.c:17:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < cart->count; ++i) {
+                  ^
+/src/src/cart.c:17:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < cart->count; ++i) {
+                  ^
+/src/src/cart.c:18:63: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        if (strcmp(cart->lines[i].product->sku, product->sku) == 0) {
+                                                              ^
+/src/src/cart.c:19:41: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+            if (cart->lines[i].quantity > INT_MAX - quantity) {
+                                        ^
+/src/src/cart.c:19:51: warning: Killed: Replaced - with + [cxx_sub_to_add]
+            if (cart->lines[i].quantity > INT_MAX - quantity) {
+                                                  ^
+/src/src/cart.c:26:21: warning: Killed: Replaced >= with > [cxx_ge_to_gt]
+    if (cart->count >= US_CART_MAX) {
+                    ^
+/src/src/cart.c:26:21: warning: Killed: Replaced >= with < [cxx_ge_to_lt]
+    if (cart->count >= US_CART_MAX) {
+                    ^
+/src/src/cart.c:31:16: warning: Killed: Replaced ++ with -- [cxx_post_inc_to_post_dec]
+    cart->count++;
+               ^
+/src/src/cart.c:40:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < cart->count; ++i) {
+                  ^
+/src/src/cart.c:40:34: warning: Killed: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < cart->count; ++i) {
+                                 ^
+/src/src/cart.c:41:54: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        if (strcmp(cart->lines[i].product->sku, sku) == 0) {
+                                                     ^
+/src/src/cart.c:59:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < cart->count; ++i) {
+                  ^
+/src/src/cart.c:59:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < cart->count; ++i) {
+                  ^
+/src/src/cart.c:59:34: warning: Killed: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < cart->count; ++i) {
+                                 ^
+/src/src/cart.c:63:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+        if (price < 0 || quantity < 0 ||
+                  ^
+/src/src/cart.c:63:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+        if (price < 0 || quantity < 0 ||
+                  ^
+/src/src/cart.c:63:35: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+        if (price < 0 || quantity < 0 ||
+                                  ^
+/src/src/cart.c:64:37: warning: Killed: Replaced > with >= [cxx_gt_to_ge]
+            (quantity != 0 && price > INT64_MAX / quantity)) {
+                                    ^
+/src/src/cart.c:64:37: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+            (quantity != 0 && price > INT64_MAX / quantity)) {
+                                    ^
+/src/src/cart.c:64:49: warning: Killed: Replaced / with * [cxx_div_to_mul]
+            (quantity != 0 && price > INT64_MAX / quantity)) {
+                                                ^
+/src/src/cart.c:67:28: warning: Killed: Replaced * with / [cxx_mul_to_div]
+        line_total = price * quantity;
+                           ^
+/src/src/cart.c:68:19: warning: Killed: Replaced > with >= [cxx_gt_to_ge]
+        if (total > INT64_MAX - line_total) {
+                  ^
+/src/src/cart.c:68:19: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+        if (total > INT64_MAX - line_total) {
+                  ^
+/src/src/cart.c:68:31: warning: Killed: Replaced - with + [cxx_sub_to_add]
+        if (total > INT64_MAX - line_total) {
+                              ^
+/src/src/files.c:13:44: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    int quoted = strpbrk(value, ",\"\r\n") != NULL;
+                                           ^
+/src/src/files.c:14:36: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    if (quoted && fputc('"', file) == EOF) return 0;
+                                   ^
+/src/src/files.c:15:63: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    if (*value && strchr("=+-@", *value) && fputc('\'', file) == EOF) return 0;
+                                                              ^
+/src/src/files.c:17:20: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        if (*value == '"' && fputc('"', file) == EOF) return 0;
+                   ^
+/src/src/files.c:17:47: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        if (*value == '"' && fputc('"', file) == EOF) return 0;
+                                              ^
+/src/src/files.c:18:50: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        if (fputc((unsigned char)*value++, file) == EOF) return 0;
+                                                 ^
+/src/src/files.c:20:40: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    return !quoted || fputc('"', file) != EOF;
+                                       ^
+/src/src/files.c:32:21: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    if (filename[0] == '\0' || strcmp(filename, ".") == 0 ||
+                    ^
+/src/src/files.c:32:54: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    if (filename[0] == '\0' || strcmp(filename, ".") == 0 ||
+                                                     ^
+/src/src/files.c:33:32: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        strcmp(filename, "..") == 0 || strchr(filename, '/') != NULL) {
+                               ^
+/src/src/files.c:33:62: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+        strcmp(filename, "..") == 0 || strchr(filename, '/') != NULL) {
+                                                             ^
+/src/src/files.c:37:21: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
+                    ^
+/src/src/files.c:37:48: warning: Killed: Replaced >= with < [cxx_ge_to_lt]
+    if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
+                                               ^
+/src/src/files.c:44:53: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    if (fputs("sku,name,price_cents,stock\n", file) == EOF) status = US_ERR_IO;
+                                                    ^
+/src/src/files.c:45:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < repo->count; ++i) {
+                  ^
+/src/src/files.c:45:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < repo->count; ++i) {
+                  ^
+/src/src/files.c:45:34: warning: Killed: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < repo->count; ++i) {
+                                 ^
+/src/src/files.c:47:30: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+            fputc(',', file) == EOF || !write_csv_field(file, repo->products[i].name) ||
+                             ^
+/src/src/files.c:49:46: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+                    repo->products[i].stock) < 0) {
+                                             ^
+/src/src/files.c:54:22: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    if (fclose(file) != 0) status = US_ERR_IO;
+                     ^
+/src/src/files.c:70:37: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    if (strcmp(source, destination) == 0) {
+                                    ^
+/src/src/files.c:78:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    if (output_fd < 0) {
+                  ^
+/src/src/files.c:82:43: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    if (fstat(fileno(input), &input_stat) != 0 ||
+                                          ^
+/src/src/files.c:83:40: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+        fstat(output_fd, &output_stat) != 0) {
+                                       ^
+/src/src/files.c:88:27: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    if (input_stat.st_dev == output_stat.st_dev &&
+                          ^
+/src/src/files.c:89:27: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        input_stat.st_ino == output_stat.st_ino) {
+                          ^
+/src/src/files.c:94:33: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    if (ftruncate(output_fd, 0) != 0) {
+                                ^
+/src/src/files.c:105:62: warning: Killed: Replaced > with >= [cxx_gt_to_ge]
+    while ((count = fread(buffer, 1, sizeof(buffer), input)) > 0) {
+                                                             ^
+/src/src/files.c:105:62: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+    while ((count = fread(buffer, 1, sizeof(buffer), input)) > 0) {
+                                                             ^
+/src/src/files.c:106:46: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+        if (fwrite(buffer, 1, count, output) != count) {
+                                             ^
+/src/src/files.c:114:24: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    if (fclose(output) != 0) {
+                       ^
+/src/src/files.c:117:23: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    if (fclose(input) != 0) {
+                      ^
+/src/src/files.c:132:14: warning: Killed: Replaced >= with > [cxx_ge_to_gt]
+    if (size >= sizeof(buffer)) {
+             ^
+/src/src/files.c:132:14: warning: Killed: Replaced >= with < [cxx_ge_to_lt]
+    if (size >= sizeof(buffer)) {
+             ^
+/src/src/files.c:137:78: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    if (sscanf(buffer, "%15[^,],%63[^,],%lld,%d", sku, name, &price, &stock) != 4) {
+                                                                             ^
+/src/src/order.c:13:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < sizeof(order->username) && username[i] != '\0'; ++i) {
+                  ^
+/src/src/order.c:13:60: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    for (i = 0; i < sizeof(order->username) && username[i] != '\0'; ++i) {
+                                                           ^
+/src/src/order.c:13:69: warning: Killed: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < sizeof(order->username) && username[i] != '\0'; ++i) {
+                                                                    ^
+/src/src/order.c:15:11: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    if (i == sizeof(order->username)) {
+          ^
+/src/src/order.c:18:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < cart->count; ++i) {
+                  ^
+/src/src/order.c:18:34: warning: Killed: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < cart->count; ++i) {
+                                 ^
+/src/src/order.c:20:16: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+        if (rc != US_OK) {
+               ^
+/src/src/order.c:21:22: warning: Killed: Replaced > with >= [cxx_gt_to_ge]
+            while (i > 0) {
+                     ^
+/src/src/order.c:21:22: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+            while (i > 0) {
+                     ^
+/src/src/order.c:29:12: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    if (rc != US_OK) {
+           ^
+/src/src/order.c:30:18: warning: Killed: Replaced > with >= [cxx_gt_to_ge]
+        while (i > 0) {
+                 ^
+/src/src/order.c:30:18: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+        while (i > 0) {
+                 ^
+/src/src/order.c:49:23: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    if (order->status != US_ORDER_NEW) {
+                      ^
+/src/src/order.c:57:33: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    if (!order || order->status != US_ORDER_PAID) {
+                                ^
+/src/src/order.c:66:33: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    if (!order || order->status != US_ORDER_NEW) {
+                                ^
+/src/src/order.c:69:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < order->cart.count; ++i) {
+                  ^
+/src/src/pricing.c:10:43: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    if (!cart || !out || tax_basis_points < 0 || tax_basis_points > 10000) {
+                                          ^
+/src/src/pricing.c:10:43: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    if (!cart || !out || tax_basis_points < 0 || tax_basis_points > 10000) {
+                                          ^
+/src/src/pricing.c:10:67: warning: Killed: Replaced > with >= [cxx_gt_to_ge]
+    if (!cart || !out || tax_basis_points < 0 || tax_basis_points > 10000) {
+                                                                  ^
+/src/src/pricing.c:10:67: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+    if (!cart || !out || tax_basis_points < 0 || tax_basis_points > 10000) {
+                                                                  ^
+/src/src/pricing.c:14:18: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    if (subtotal == US_ERR_RANGE) {
+                 ^
+/src/src/pricing.c:19:44: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    if (coupon && strcmp(coupon, "SAVE10") == 0 && result.subtotal >= 10000) {
+                                           ^
+/src/src/pricing.c:19:68: warning: Killed: Replaced >= with > [cxx_ge_to_gt]
+    if (coupon && strcmp(coupon, "SAVE10") == 0 && result.subtotal >= 10000) {
+                                                                   ^
+/src/src/pricing.c:19:68: warning: Killed: Replaced >= with < [cxx_ge_to_lt]
+    if (coupon && strcmp(coupon, "SAVE10") == 0 && result.subtotal >= 10000) {
+                                                                   ^
+/src/src/pricing.c:20:44: warning: Killed: Replaced / with * [cxx_div_to_mul]
+        result.discount += result.subtotal / 10;
+                                           ^
+/src/src/pricing.c:21:51: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    } else if (coupon && strcmp(coupon, "FIXED5") == 0) {
+                                                  ^
+/src/src/pricing.c:22:44: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+        result.discount += result.subtotal < 500 ? result.subtotal : 500;
+                                           ^
+/src/src/pricing.c:25:45: warning: Killed: Replaced - with + [cxx_sub_to_add]
+        result.discount += (result.subtotal - result.discount) / 20;
+                                            ^
+/src/src/pricing.c:25:64: warning: Killed: Replaced / with * [cxx_div_to_mul]
+        result.discount += (result.subtotal - result.discount) / 20;
+                                                               ^
+/src/src/pricing.c:27:34: warning: Killed: Replaced - with + [cxx_sub_to_add]
+    discounted = result.subtotal - result.discount;
+                                 ^
+/src/src/pricing.c:28:30: warning: Killed: Replaced / with * [cxx_div_to_mul]
+    result.tax = (discounted / 10000) * tax_basis_points +
+                             ^
+/src/src/pricing.c:28:39: warning: Killed: Replaced * with / [cxx_mul_to_div]
+    result.tax = (discounted / 10000) * tax_basis_points +
+                                      ^
+/src/src/pricing.c:28:58: warning: Killed: Replaced + with - [cxx_add_to_sub]
+    result.tax = (discounted / 10000) * tax_basis_points +
+                                                         ^
+/src/src/pricing.c:29:29: warning: Killed: Replaced % with / [cxx_rem_to_div]
+               ((discounted % 10000) * tax_basis_points + 5000) / 10000;
+                            ^
+/src/src/pricing.c:29:38: warning: Killed: Replaced * with / [cxx_mul_to_div]
+               ((discounted % 10000) * tax_basis_points + 5000) / 10000;
+                                     ^
+/src/src/pricing.c:29:57: warning: Killed: Replaced + with - [cxx_add_to_sub]
+               ((discounted % 10000) * tax_basis_points + 5000) / 10000;
+                                                        ^
+/src/src/pricing.c:29:65: warning: Killed: Replaced / with * [cxx_div_to_mul]
+               ((discounted % 10000) * tax_basis_points + 5000) / 10000;
+                                                                ^
+/src/src/pricing.c:30:34: warning: Killed: Replaced >= with > [cxx_ge_to_gt]
+    result.shipping = discounted >= 5000 ? 0 : 499;
+                                 ^
+/src/src/pricing.c:30:34: warning: Killed: Replaced >= with < [cxx_ge_to_lt]
+    result.shipping = discounted >= 5000 ? 0 : 499;
+                                 ^
+/src/src/pricing.c:31:20: warning: Killed: Replaced > with >= [cxx_gt_to_ge]
+    if (discounted > INT64_MAX - result.tax ||
+                   ^
+/src/src/pricing.c:31:20: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+    if (discounted > INT64_MAX - result.tax ||
+                   ^
+/src/src/pricing.c:31:32: warning: Killed: Replaced - with + [cxx_sub_to_add]
+    if (discounted > INT64_MAX - result.tax ||
+                               ^
+/src/src/pricing.c:32:33: warning: Killed: Replaced > with >= [cxx_gt_to_ge]
+        discounted + result.tax > INT64_MAX - result.shipping) {
+                                ^
+/src/src/pricing.c:32:33: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+        discounted + result.tax > INT64_MAX - result.shipping) {
+                                ^
+/src/src/pricing.c:32:45: warning: Killed: Replaced - with + [cxx_sub_to_add]
+        discounted + result.tax > INT64_MAX - result.shipping) {
+                                            ^
+/src/src/pricing.c:35:31: warning: Killed: Replaced + with - [cxx_add_to_sub]
+    result.total = discounted + result.tax + result.shipping;
+                              ^
+/src/src/pricing.c:35:44: warning: Killed: Replaced + with - [cxx_add_to_sub]
+    result.total = discounted + result.tax + result.shipping;
+                                           ^
+/src/src/product.c:8:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < capacity; ++i) {
+                  ^
+/src/src/product.c:8:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < capacity; ++i) {
+                  ^
+/src/src/product.c:8:31: warning: Killed: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < capacity; ++i) {
+                              ^
+/src/src/product.c:9:22: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        if (value[i] == '\0') {
+                     ^
+/src/src/product.c:22:50: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    if (!product || !sku || !name || price_cents < 0 || stock < 0) {
+                                                 ^
+/src/src/product.c:22:50: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    if (!product || !sku || !name || price_cents < 0 || stock < 0) {
+                                                 ^
+/src/src/product.c:22:63: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    if (!product || !sku || !name || price_cents < 0 || stock < 0) {
+                                                              ^
+/src/src/product.c:22:63: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    if (!product || !sku || !name || price_cents < 0 || stock < 0) {
+                                                              ^
+/src/src/product.c:30:18: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    while (start < end && sku[start] == ' ') {
+                 ^
+/src/src/product.c:30:38: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    while (start < end && sku[start] == ' ') {
+                                     ^
+/src/src/product.c:31:9: warning: Killed: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+        ++start;
+        ^
+/src/src/product.c:33:16: warning: Killed: Replaced > with >= [cxx_gt_to_ge]
+    while (end > start && sku[end - 1] == ' ') {
+               ^
+/src/src/product.c:33:16: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+    while (end > start && sku[end - 1] == ' ') {
+               ^
+/src/src/product.c:33:35: warning: Killed: Replaced - with + [cxx_sub_to_add]
+    while (end > start && sku[end - 1] == ' ') {
+                                  ^
+/src/src/product.c:33:40: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    while (end > start && sku[end - 1] == ' ') {
+                                       ^
+/src/src/product.c:36:15: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    if (start == end) {
+              ^
+/src/src/product.c:39:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < end - start; ++i) {
+                  ^
+/src/src/product.c:39:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < end - start; ++i) {
+                  ^
+/src/src/product.c:39:25: warning: Killed: Replaced - with + [cxx_sub_to_add]
+    for (i = 0; i < end - start; ++i) {
+                        ^
+/src/src/product.c:39:34: warning: Killed: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < end - start; ++i) {
+                                 ^
+/src/src/product.c:40:29: warning: Killed: Replaced + with - [cxx_add_to_sub]
+        char ch = sku[start + i];
+                            ^
+/src/src/product.c:41:29: warning: Killed: Replaced >= with > [cxx_ge_to_gt]
+        normalized[i] = (ch >= 'a' && ch <= 'z') ? (char)(ch - 'a' + 'A') : ch;
+                            ^
+/src/src/product.c:41:29: warning: Killed: Replaced >= with < [cxx_ge_to_lt]
+        normalized[i] = (ch >= 'a' && ch <= 'z') ? (char)(ch - 'a' + 'A') : ch;
+                            ^
+/src/src/product.c:41:42: warning: Killed: Replaced <= with > [cxx_le_to_gt]
+        normalized[i] = (ch >= 'a' && ch <= 'z') ? (char)(ch - 'a' + 'A') : ch;
+                                         ^
+/src/src/product.c:41:62: warning: Killed: Replaced - with + [cxx_sub_to_add]
+        normalized[i] = (ch >= 'a' && ch <= 'z') ? (char)(ch - 'a' + 'A') : ch;
+                                                             ^
+/src/src/product.c:41:68: warning: Killed: Replaced + with - [cxx_add_to_sub]
+        normalized[i] = (ch >= 'a' && ch <= 'z') ? (char)(ch - 'a' + 'A') : ch;
+                                                                   ^
+/src/src/product.c:52:30: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    if (!product || quantity < 0) {
+                             ^
+/src/src/product.c:52:30: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    if (!product || quantity < 0) {
+                             ^
+/src/src/product.c:55:18: warning: Killed: Replaced > with >= [cxx_gt_to_ge]
+    if (quantity > product->stock) {
+                 ^
+/src/src/product.c:55:18: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+    if (quantity > product->stock) {
+                 ^
+/src/src/product.c:63:30: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    if (!product || quantity < 0) {
+                             ^
+/src/src/product.c:66:24: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+    if (product->stock > INT_MAX - quantity) {
+                       ^
+/src/src/product.c:66:34: warning: Killed: Replaced - with + [cxx_sub_to_add]
+    if (product->stock > INT_MAX - quantity) {
+                                 ^
+/src/src/storage.c:17:21: warning: Killed: Replaced > with >= [cxx_gt_to_ge]
+    if (repo->count > US_PRODUCTS_MAX) {
+                    ^
+/src/src/storage.c:17:21: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+    if (repo->count > US_PRODUCTS_MAX) {
+                    ^
+/src/src/storage.c:25:21: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    if (repo->count == US_PRODUCTS_MAX) {
+                    ^
+/src/src/storage.c:28:31: warning: Killed: Replaced ++ with -- [cxx_post_inc_to_post_dec]
+    repo->products[repo->count++] = *product;
+                              ^
+/src/src/storage.c:37:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < repo->count; ++i) {
+                  ^
+/src/src/storage.c:38:48: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        if (strcmp(repo->products[i].sku, sku) == 0) {
+                                               ^
+/src/src/storage.c:52:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < repo->count; ++i) {
+                  ^
+/src/src/storage.c:53:59: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+        if (strstr(repo->products[i].name, text) && found < capacity) {
+                                                          ^
+/src/src/storage.c:53:59: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+        if (strstr(repo->products[i].name, text) && found < capacity) {
+                                                          ^
+/src/src/storage.c:54:26: warning: Killed: Replaced ++ with -- [cxx_post_inc_to_post_dec]
+            results[found++] = repo->products[i];
+                         ^
+/src/tests/test_main.c:31:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
+                  ^
+/src/tests/test_main.c:31:55: warning: Killed: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
+                                                      ^
+/src/tests/test_main.c:32:64: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+        MT_ASSERT_TRUE(snprintf(sku, sizeof(sku), "SKU%zu", i) < (int)sizeof(sku));
+                                                               ^
+/src/tests/test_main.c:36:100: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    MT_ASSERT_TRUE(snprintf(filename, sizeof(filename), "unishop-formula-%ld.csv", (long)getpid()) < (int)sizeof(filename));
+                                                                                                   ^
+/src/tests/test_main.c:37:79: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/%s", directory, filename) < (int)sizeof(path));
+                                                                              ^
+/src/tests/test_main.c:44:26: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+    MT_ASSERT_TRUE(count > 0);
+                         ^
+/src/tests/test_main.c:63:96: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    MT_ASSERT_TRUE(snprintf(filename, sizeof(filename), "unishop-csv-%ld.csv", (long)getpid()) < (int)sizeof(filename));
+                                                                                               ^
+/src/tests/test_main.c:64:79: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/%s", directory, filename) < (int)sizeof(path));
+                                                                              ^
+/src/tests/test_main.c:71:26: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+    MT_ASSERT_TRUE(count > 0);
+                         ^
+/src/tests/test_main.c:89:45: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+                            (long)getpid()) < (int)sizeof(filename));
+                                            ^
+/src/tests/test_main.c:91:39: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+                            filename) < (int)sizeof(outside));
+                                      ^
+/src/tests/test_main.c:96:25: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(file == NULL);
+                        ^
+/src/tests/test_main.c:104:25: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(file == NULL);
+                        ^
+/src/tests/test_main.c:133:88: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    MT_ASSERT_TRUE(snprintf(source, sizeof(source), "%s/unishop-alias.bin", directory) <
+                                                                                       ^
+/src/tests/test_main.c:135:88: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    MT_ASSERT_TRUE(snprintf(alias, sizeof(alias), "%s/./unishop-alias.bin", directory) <
+                                                                                       ^
+/src/tests/test_main.c:138:25: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    MT_ASSERT_TRUE(file != NULL);
+                        ^
+/src/tests/test_main.c:150:63: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(contents, actual, sizeof(contents)) == 0);
+                                                              ^
+/src/tests/test_main.c:170:40: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+                            directory) < (int)sizeof(source));
+                                       ^
+/src/tests/test_main.c:172:77: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+                            "%s/unishop backup destination.bin", directory) <
+                                                                            ^
+/src/tests/test_main.c:175:25: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+    MT_ASSERT_TRUE(file != NULL);
+                        ^
+/src/tests/test_main.c:189:63: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(contents, actual, sizeof(contents)) == 0);
+                                                              ^
+/src/tests/test_main.c:203:63: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
+                                                              ^
+/src/tests/test_main.c:264:67: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
+                                                                  ^
+/src/tests/test_main.c:278:63: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
+                                                              ^
+/src/tests/test_main.c:303:63: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
+                                                              ^
+/src/tests/test_main.c:319:63: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
+                                                              ^
+/src/tests/test_main.c:371:39: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        MT_ASSERT_TRUE(price.subtotal == cases[i].subtotal);
+                                      ^
+/src/tests/test_main.c:372:39: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        MT_ASSERT_TRUE(price.discount == cases[i].discount);
+                                      ^
+/src/tests/test_main.c:392:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:399:39: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        MT_ASSERT_TRUE(price.subtotal == cases[i].subtotal);
+                                      ^
+/src/tests/test_main.c:400:39: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        MT_ASSERT_TRUE(price.discount == cases[i].discount);
+                                      ^
+/src/tests/test_main.c:401:36: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        MT_ASSERT_TRUE(price.total == cases[i].total);
+                                   ^
+/src/tests/test_main.c:459:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:464:29: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+        if (cases[i].status != US_OK) {
+                            ^
+/src/tests/test_main.c:465:67: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+            MT_ASSERT_TRUE(memcmp(&price, &before, sizeof(price)) == 0);
+                                                                  ^
+/src/tests/test_main.c:486:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:512:32: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(price.total == INT64_MAX);
+                               ^
+/src/tests/test_main.c:515:59: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&price, &before, sizeof(price)) == 0);
+                                                          ^
+/src/tests/test_main.c:516:62: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&cart, &cart_before, sizeof(cart)) == 0);
+                                                             ^
+/src/tests/test_main.c:532:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:561:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:574:29: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+        if (cases[i].status != US_OK) {
+                            ^
+/src/tests/test_main.c:575:67: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+            MT_ASSERT_TRUE(memcmp(&order, &before, sizeof(order)) == 0);
+                                                                  ^
+/src/tests/test_main.c:596:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:609:29: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+        if (cases[i].status != US_OK) {
+                            ^
+/src/tests/test_main.c:610:67: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+            MT_ASSERT_TRUE(memcmp(&order, &before, sizeof(order)) == 0);
+                                                                  ^
+/src/tests/test_main.c:631:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:644:29: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+        if (cases[i].status != US_OK) {
+                            ^
+/src/tests/test_main.c:645:67: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+            MT_ASSERT_TRUE(memcmp(&order, &before, sizeof(order)) == 0);
+                                                                  ^
+/src/tests/test_main.c:674:65: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&first, &first_before, sizeof(first)) == 0);
+                                                                ^
+/src/tests/test_main.c:675:68: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&second, &second_before, sizeof(second)) == 0);
+                                                                   ^
+/src/tests/test_main.c:676:62: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&cart, &cart_before, sizeof(cart)) == 0);
+                                                             ^
+/src/tests/test_main.c:677:65: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&order, &order_before, sizeof(order)) == 0);
+                                                                ^
+/src/tests/test_main.c:698:71: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&product, &product_before, sizeof(product)) == 0);
+                                                                      ^
+/src/tests/test_main.c:699:62: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&cart, &cart_before, sizeof(cart)) == 0);
+                                                             ^
+/src/tests/test_main.c:700:65: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&order, &order_before, sizeof(order)) == 0);
+                                                                ^
+/src/tests/test_main.c:724:71: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&product, &product_before, sizeof(product)) == 0);
+                                                                      ^
+/src/tests/test_main.c:725:62: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&cart, &cart_before, sizeof(cart)) == 0);
+                                                             ^
+/src/tests/test_main.c:726:65: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&order, &order_before, sizeof(order)) == 0);
+                                                                ^
+/src/tests/test_main.c:745:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < US_PRODUCTS_MAX; ++i) {
+                  ^
+/src/tests/test_main.c:745:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < US_PRODUCTS_MAX; ++i) {
+                  ^
+/src/tests/test_main.c:745:38: warning: Killed: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < US_PRODUCTS_MAX; ++i) {
+                                     ^
+/src/tests/test_main.c:757:71: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&guarded.repo, &snapshot, sizeof(snapshot)) == 0);
+                                                                      ^
+/src/tests/test_main.c:802:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:811:38: warning: Killed: Replaced != with == [cxx_ne_to_eq]
+        if (cases[i].expected_status != US_OK) {
+                                     ^
+/src/tests/test_main.c:812:71: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+            MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
+                                                                      ^
+/src/tests/test_main.c:826:63: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
+                                                              ^
+/src/tests/test_main.c:838:63: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
+                                                              ^
+/src/tests/test_main.c:852:42: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(cart.lines[0].product == &product);
+                                         ^
+/src/tests/test_main.c:870:57: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&before, &cart, sizeof(cart)) == 0);
+                                                        ^
+/src/tests/test_main.c:871:71: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&product_before, &product, sizeof(product)) == 0);
+                                                                      ^
+/src/tests/test_main.c:891:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < US_CART_MAX + 1; ++i) {
+                  ^
+/src/tests/test_main.c:891:38: warning: Killed: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < US_CART_MAX + 1; ++i) {
+                                     ^
+/src/tests/test_main.c:895:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < US_CART_MAX; ++i) {
+                  ^
+/src/tests/test_main.c:895:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < US_CART_MAX; ++i) {
+                  ^
+/src/tests/test_main.c:895:34: warning: Killed: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < US_CART_MAX; ++i) {
+                                 ^
+/src/tests/test_main.c:904:71: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&snapshot, &guarded.cart, sizeof(snapshot)) == 0);
+                                                                      ^
+/src/tests/test_main.c:918:19: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < US_CART_MAX; ++i) {
+                  ^
+/src/tests/test_main.c:918:19: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < US_CART_MAX; ++i) {
+                  ^
+/src/tests/test_main.c:918:34: warning: Killed: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < US_CART_MAX; ++i) {
+                                 ^
+/src/tests/test_main.c:926:46: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+        MT_ASSERT_TRUE(cart.lines[i].product == &products[i]);
+                                             ^
+/src/tests/test_main.c:943:44: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(us_cart_subtotal(&cart) == INT64_C(3000000000));
+                                           ^
+/src/tests/test_main.c:944:57: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&cart, &before, sizeof(cart)) == 0);
+                                                        ^
+/src/tests/test_main.c:945:71: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&product, &product_before, sizeof(product)) == 0);
+                                                                      ^
+/src/tests/test_main.c:960:59: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(memcmp(&price, &before, sizeof(price)) == 0);
+                                                          ^
+/src/tests/test_main.c:978:42: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(cart.lines[0].product == &a && cart.lines[1].product == &b);
+                                         ^
+/src/tests/test_main.c:978:73: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    MT_ASSERT_TRUE(cart.lines[0].product == &a && cart.lines[1].product == &b);
+                                                                        ^
+[info] Survived mutants (71/308):
+/src/src/cart.c:14:39: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    if (!cart || !product || quantity < 0) {
+                                      ^
+/src/src/cart.c:17:34: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < cart->count; ++i) {
+                                 ^
+/src/src/cart.c:19:41: warning: Survived: Replaced > with >= [cxx_gt_to_ge]
+            if (cart->lines[i].quantity > INT_MAX - quantity) {
+                                        ^
+/src/src/cart.c:40:19: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < cart->count; ++i) {
+                  ^
+/src/src/cart.c:42:19: warning: Survived: Replaced + with - [cxx_add_to_sub]
+            if (i + 1 < cart->count) {
+                  ^
+/src/src/cart.c:42:23: warning: Survived: Replaced < with >= [cxx_lt_to_ge]
+            if (i + 1 < cart->count) {
+                      ^
+/src/src/cart.c:42:23: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+            if (i + 1 < cart->count) {
+                      ^
+/src/src/cart.c:43:57: warning: Survived: Replaced + with - [cxx_add_to_sub]
+                memmove(&cart->lines[i], &cart->lines[i + 1],
+                                                        ^
+/src/src/cart.c:44:38: warning: Survived: Replaced - with + [cxx_sub_to_add]
+                        (cart->count - i - 1) * sizeof(cart->lines[0]));
+                                     ^
+/src/src/cart.c:44:42: warning: Survived: Replaced - with + [cxx_sub_to_add]
+                        (cart->count - i - 1) * sizeof(cart->lines[0]));
+                                         ^
+/src/src/cart.c:44:47: warning: Survived: Replaced * with / [cxx_mul_to_div]
+                        (cart->count - i - 1) * sizeof(cart->lines[0]));
+                                              ^
+/src/src/cart.c:63:35: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+        if (price < 0 || quantity < 0 ||
+                                  ^
+/src/src/cart.c:64:23: warning: Survived: Replaced != with == [cxx_ne_to_eq]
+            (quantity != 0 && price > INT64_MAX / quantity)) {
+                      ^
+/src/src/files.c:37:21: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
+                    ^
+/src/src/files.c:37:48: warning: Survived: Replaced >= with > [cxx_ge_to_gt]
+    if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
+                                               ^
+/src/src/files.c:49:46: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+                    repo->products[i].stock) < 0) {
+                                             ^
+/src/src/files.c:78:19: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    if (output_fd < 0) {
+                  ^
+/src/src/order.c:13:19: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < sizeof(order->username) && username[i] != '\0'; ++i) {
+                  ^
+/src/src/order.c:18:19: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < cart->count; ++i) {
+                  ^
+/src/src/order.c:69:19: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < order->cart.count; ++i) {
+                  ^
+/src/src/order.c:69:40: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < order->cart.count; ++i) {
+                                       ^
+/src/src/pricing.c:22:44: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+        result.discount += result.subtotal < 500 ? result.subtotal : 500;
+                                           ^
+/src/src/pricing.c:32:20: warning: Survived: Replaced + with - [cxx_add_to_sub]
+        discounted + result.tax > INT64_MAX - result.shipping) {
+                   ^
+/src/src/product.c:30:18: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    while (start < end && sku[start] == ' ') {
+                 ^
+/src/src/product.c:41:42: warning: Survived: Replaced <= with < [cxx_le_to_lt]
+        normalized[i] = (ch >= 'a' && ch <= 'z') ? (char)(ch - 'a' + 'A') : ch;
+                                         ^
+/src/src/product.c:63:30: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    if (!product || quantity < 0) {
+                             ^
+/src/src/product.c:66:24: warning: Survived: Replaced > with >= [cxx_gt_to_ge]
+    if (product->stock > INT_MAX - quantity) {
+                       ^
+/src/src/storage.c:37:19: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < repo->count; ++i) {
+                  ^
+/src/src/storage.c:37:34: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < repo->count; ++i) {
+                                 ^
+/src/src/storage.c:52:19: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < repo->count; ++i) {
+                  ^
+/src/src/storage.c:52:34: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < repo->count; ++i) {
+                                 ^
+/src/tests/test_main.c:31:19: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
+                  ^
+/src/tests/test_main.c:32:64: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+        MT_ASSERT_TRUE(snprintf(sku, sizeof(sku), "SKU%zu", i) < (int)sizeof(sku));
+                                                               ^
+/src/tests/test_main.c:36:100: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    MT_ASSERT_TRUE(snprintf(filename, sizeof(filename), "unishop-formula-%ld.csv", (long)getpid()) < (int)sizeof(filename));
+                                                                                                   ^
+/src/tests/test_main.c:37:79: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/%s", directory, filename) < (int)sizeof(path));
+                                                                              ^
+/src/tests/test_main.c:44:26: warning: Survived: Replaced > with >= [cxx_gt_to_ge]
+    MT_ASSERT_TRUE(count > 0);
+                         ^
+/src/tests/test_main.c:63:96: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    MT_ASSERT_TRUE(snprintf(filename, sizeof(filename), "unishop-csv-%ld.csv", (long)getpid()) < (int)sizeof(filename));
+                                                                                               ^
+/src/tests/test_main.c:64:79: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/%s", directory, filename) < (int)sizeof(path));
+                                                                              ^
+/src/tests/test_main.c:71:26: warning: Survived: Replaced > with >= [cxx_gt_to_ge]
+    MT_ASSERT_TRUE(count > 0);
+                         ^
+/src/tests/test_main.c:89:45: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+                            (long)getpid()) < (int)sizeof(filename));
+                                            ^
+/src/tests/test_main.c:91:39: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+                            filename) < (int)sizeof(outside));
+                                      ^
+/src/tests/test_main.c:133:88: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    MT_ASSERT_TRUE(snprintf(source, sizeof(source), "%s/unishop-alias.bin", directory) <
+                                                                                       ^
+/src/tests/test_main.c:135:88: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    MT_ASSERT_TRUE(snprintf(alias, sizeof(alias), "%s/./unishop-alias.bin", directory) <
+                                                                                       ^
+/src/tests/test_main.c:170:40: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+                            directory) < (int)sizeof(source));
+                                       ^
+/src/tests/test_main.c:172:77: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+                            "%s/unishop backup destination.bin", directory) <
+                                                                            ^
+/src/tests/test_main.c:261:19: warning: Survived: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:261:19: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:261:55: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                                                      ^
+/src/tests/test_main.c:364:19: warning: Survived: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:364:19: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:364:55: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                                                      ^
+/src/tests/test_main.c:392:19: warning: Survived: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:392:55: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                                                      ^
+/src/tests/test_main.c:459:19: warning: Survived: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:459:55: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                                                      ^
+/src/tests/test_main.c:486:19: warning: Survived: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:486:55: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                                                      ^
+/src/tests/test_main.c:532:19: warning: Survived: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:532:55: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                                                      ^
+/src/tests/test_main.c:561:19: warning: Survived: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:561:55: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                                                      ^
+/src/tests/test_main.c:596:19: warning: Survived: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:596:55: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                                                      ^
+/src/tests/test_main.c:631:19: warning: Survived: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:631:55: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                                                      ^
+/src/tests/test_main.c:802:19: warning: Survived: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                  ^
+/src/tests/test_main.c:802:55: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+                                                      ^
+/src/tests/test_main.c:891:19: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < US_CART_MAX + 1; ++i) {
+                  ^
+/src/tests/test_main.c:925:19: warning: Survived: Replaced < with >= [cxx_lt_to_ge]
+    for (i = 0; i < cart.count; ++i) {
+                  ^
+/src/tests/test_main.c:925:19: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+    for (i = 0; i < cart.count; ++i) {
+                  ^
+/src/tests/test_main.c:925:33: warning: Survived: Replaced ++ with -- [cxx_pre_inc_to_pre_dec]
+    for (i = 0; i < cart.count; ++i) {
+                                ^
+[info] Mutation score: 76%
+[info] Surviving mutants: 71
+[info] Total execution time: 750ms

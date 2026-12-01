@@ -8,3 +8,4 @@
 /timeout-*
 __pycache__/
 /.worktrees/
+/.tools/
