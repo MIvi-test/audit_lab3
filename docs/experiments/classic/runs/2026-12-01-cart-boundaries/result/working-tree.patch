@@ -1,0 +1,46 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index d9d64c6..5515235 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -8,6 +8,32 @@
+ #include "unishop/storage.h"
+ #include "unishop/files.h"
+ 
++/* Requirement: quantity is nonnegative. Category: boundary.
++ * Input: empty cart and quantity zero. Expected: US_OK and one line with
++ * the requested product and quantity zero. */
++static void test_cart_accepts_zero_quantity(void) {
++    us_cart_t cart = {0};
++    us_product_t product;
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 5));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 0));
++    MT_ASSERT_INT_EQ(1, cart.count);
++    MT_ASSERT_TRUE(cart.lines[0].product == &product);
++    MT_ASSERT_INT_EQ(0, cart.lines[0].quantity);
++}
++
++/* Requirement: existing SKU quantities are added without int overflow.
++ * Category: boundary. Input: INT_MAX-1 followed by 1. Expected: US_OK,
++ * one line with quantity exactly INT_MAX. */
++static void test_cart_accumulation_allows_exact_int_max(void) {
++    us_cart_t cart = {0};
++    us_product_t product;
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 1, 5));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, INT_MAX - 1));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
++    MT_ASSERT_INT_EQ(1, cart.count);
++    MT_ASSERT_INT_EQ(INT_MAX, cart.lines[0].quantity);
++}
++
+ /* Requirement: removing an absent SKU is idempotent. Category: negative.
+  * Input: one-item cart, remove a different SKU twice. Expected: identical
+  * results and the original line and quantity remain unchanged each time. */
+@@ -1036,6 +1062,8 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_cart_accepts_zero_quantity);
++    MT_RUN(test_cart_accumulation_allows_exact_int_max);
+     MT_RUN(test_cart_remove_missing_is_idempotent);
+     MT_RUN(test_cart_remove_first_preserves_remaining_lines);
+     MT_RUN(test_product_normalizes_alphabet_endpoints);
