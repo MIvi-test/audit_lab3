@@ -1,0 +1,34 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 8fc5ee1..adc4568 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -8,6 +8,21 @@
+ #include "unishop/storage.h"
+ #include "unishop/files.h"
+ 
++/* Requirement: removing an absent SKU is idempotent. Category: negative.
++ * Input: one-item cart, remove a different SKU twice. Expected: US_OK both
++ * times and the original line and quantity remain unchanged. */
++static void test_cart_remove_missing_is_idempotent(void) {
++    us_cart_t cart = {0};
++    us_product_t product;
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 5));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 2));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_remove(&cart, "B"));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_remove(&cart, "B"));
++    MT_ASSERT_INT_EQ(1, cart.count);
++    MT_ASSERT_TRUE(cart.lines[0].product == &product);
++    MT_ASSERT_INT_EQ(2, cart.lines[0].quantity);
++}
++
+ /* Requirement: removing a position preserves the order of other positions.
+  * Category: normal/boundary. Input: three distinct products, remove the first.
+  * Expected: US_OK and exactly the other two lines retain their quantities. */
+@@ -1016,6 +1031,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_cart_remove_missing_is_idempotent);
+     MT_RUN(test_cart_remove_first_preserves_remaining_lines);
+     MT_RUN(test_product_normalizes_alphabet_endpoints);
+     MT_RUN(test_product_release_allows_exact_int_max);
