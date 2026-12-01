@@ -1,0 +1,35 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 0509b22..1f3abd9 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -9,6 +9,22 @@
+ #include "unishop/files.h"
+ #include "unishop/auth.h"
+ 
++/* Requirement: the fifth failed login locks the account for ten minutes.
++ * Category: state transition/boundary. Input: five incorrect attempts at time
++ * 100, followed by a correct password at times 699 and 700. Expected: blocked
++ * before time 700, then allowed at time 700. All credentials are dummy data. */
++static void test_auth_locks_on_fifth_failure_for_ten_minutes(void) {
++    us_auth_t auth = {0};
++    int i;
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
++    for (i = 0; i < 5; ++i) {
++        MT_ASSERT_INT_EQ(US_ERR_AUTH, us_auth_login(&auth, "alice", "wrong123", 100));
++    }
++    MT_ASSERT_INT_EQ(700, auth.users[0].locked_until);
++    MT_ASSERT_INT_EQ(US_ERR_AUTH, us_auth_login(&auth, "alice", "abc12345", 699));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_login(&auth, "alice", "abc12345", 700));
++}
++
+ /* Requirement: reset passwords obey the same length and composition rules.
+  * Category: boundary/negative. Input: valid, unexpired dummy reset token and
+  * invalid candidate passwords. Expected: US_ERR_ARGUMENT and unchanged user. */
+@@ -1143,6 +1159,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_auth_locks_on_fifth_failure_for_ten_minutes);
+     MT_RUN(test_auth_reset_rejects_invalid_passwords);
+     MT_RUN(test_auth_registration_requires_letters_and_digits);
+     MT_RUN(test_auth_registration_password_length_boundary);

@@ -661,3 +661,34 @@
   До исправления использовались `--output-root /tmp/unishop-reset-policy-before`
   и проверки `unit sanitizers`; промежуточный запуск после исправления использовал
   `--output-root /tmp/unishop-reset-policy-after` и те же проверки, что финальный.
+
+## AUTH: блокировка только после шестой ошибки входа
+
+- Спецификация требует блокировать вход на десять минут после пятой ошибки.
+  Тест с фиктивными учётными данными проверяет пять отказов во время 100,
+  блокировку до времени 700, отказ корректному паролю во время 699 и успешный
+  вход во время 700. До исправления поле блокировки оставалось нулевым из-за
+  условия `failed_attempts > 5`.
+- Порог изменён на `>= 5`. Обнуление счётчика после успешного входа и иные
+  проблемы аутентификации не исправлены этим изменением. Тестовые пароли
+  фиктивные: текущая реализация ошибочно выводит неверный пароль в stderr,
+  и это отдельное нарушение спецификации, требующее отдельного исправления.
+- Служба до исправления `run-p159814-i161360.service`, пик 412,8 MiB, swap 0:
+  тест провалился. После — `run-p160443-i185253.service`, пик 195,8 MiB,
+  swap 0: 54 теста прошли, Valgrind, ASan/UBSan, cppcheck и Mull вернули 0.
+  Scan-build вернул 1 из-за двух ранее записанных предупреждений; нулевой код
+  службы не означает отсутствия предупреждений. Обе службы: 1 GiB, swap 0,
+  256 задач, 360 секунд. Снимки и журналы в
+  `runs/2026-12-01-auth-fifth-lock/`. Исполнитель — ИИ Codex.
+
+  ```sh
+  systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=RuntimeMaxSec=360 \
+    --working-directory="$PWD" /usr/bin/python3 "$PWD/scripts/collect_baseline.py" \
+    --worktree "$PWD" --output-root /tmp/unishop-lock-fifth-after \
+    unit sanitizers static coverage mutation
+  ```
+
+  До исправления использовались `--output-root /tmp/unishop-lock-fifth-before`
+  и проверки `unit sanitizers`.

@@ -1,0 +1,75 @@
+==101== Memcheck, a memory error detector
+==101== Copyright (C) 2002-2026, and GNU GPL'd, by Julian Seward et al.
+==101== Using Valgrind-3.27.1 and LibVEX; rerun with -h for copyright info
+==101== Command: /scratch/build/unishop_tests
+==101== 
+bad password: wrong123
+bad password: wrong123
+bad password: wrong123
+bad password: wrong123
+bad password: wrong123
+/src/tests/test_main.c:23: assertion failed: (long long)(700) == (long long)(auth.users[0].locked_until)
+[FAIL] test_auth_locks_on_fifth_failure_for_ten_minutes
+[PASS] test_auth_reset_rejects_invalid_passwords
+[PASS] test_auth_registration_requires_letters_and_digits
+[PASS] test_auth_registration_password_length_boundary
+[PASS] test_order_rejects_username_beyond_buffer
+[PASS] test_export_rejects_path_exactly_buffer_size
+[PASS] test_cart_accepts_zero_quantity
+[PASS] test_cart_accumulation_allows_exact_int_max
+[PASS] test_cart_remove_missing_is_idempotent
+[PASS] test_cart_remove_first_preserves_remaining_lines
+[PASS] test_product_normalizes_alphabet_endpoints
+[PASS] test_product_release_allows_exact_int_max
+[PASS] test_export_escapes_formula_prefixes
+[PASS] test_export_quotes_special_csv_fields
+[PASS] test_export_rejects_parent_directory_filename
+[PASS] test_export_rejects_oversized_path
+[PASS] test_backup_rejects_source_path_alias
+[PASS] test_backup_copies_binary_file_with_spaces
+[PASS] test_parser_rejects_oversized_input
+[PASS] test_parser_accepts_largest_fitting_record
+[PASS] test_product_regular_initialization
+[PASS] test_product_normalizes_sku
+[PASS] test_product_rejects_empty_sku
+[PASS] test_product_init_price_boundary
+[PASS] test_product_init_string_boundaries
+[PASS] test_product_init_rejects_long_name
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+[PASS] test_save10_threshold
+[PASS] test_fixed5_clamps_discounted_base
+[PASS] test_vip_applies_after_coupon
+[PASS] test_tax_applies_after_discounts
+[PASS] test_tax_basis_points_boundaries
+[PASS] test_tax_rounds_half_up
+[PASS] test_total_rejects_addition_overflow
+[PASS] test_shipping_threshold
+[PASS] test_order_pay_transitions
+[PASS] test_order_ship_transitions
+[PASS] test_order_cancel_transitions
+[PASS] test_order_rolls_back_partial_reservation
+[PASS] test_order_rolls_back_pricing_failure
+[PASS] test_order_rejects_long_username
+[PASS] test_repository_enforces_capacity
+[PASS] test_repository_search_respects_capacity
+[PASS] test_product_reserve_boundaries
+[PASS] test_product_release_rejects_negative_quantity
+[PASS] test_product_release_rejects_stock_overflow
+[PASS] test_cart_accumulates_existing_sku
+[PASS] test_cart_rejects_quantity_overflow
+[PASS] test_cart_capacity_and_existing_item
+[PASS] test_cart_remove_last_from_full_cart
+[PASS] test_cart_subtotal_above_int_max
+[PASS] test_cart_subtotal_rejects_multiplication_overflow
+[PASS] test_cart_subtotal_rejects_addition_overflow
+54 tests, 1 failures
+==101== 
+==101== HEAP SUMMARY:
+==101==     in use at exit: 0 bytes in 0 blocks
+==101==   total heap usage: 24 allocs, 24 frees, 51,192 bytes allocated
+==101== 
+==101== All heap blocks were freed -- no leaks are possible
+==101== 
+==101== For lists of detected and suppressed errors, rerun with: -s
+==101== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
