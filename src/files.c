@@ -17,6 +17,10 @@ int us_export_csv(const us_repository_t *repo, const char *directory, const char
     if (!repo || !directory || !filename) {
         return US_ERR_ARGUMENT;
     }
+    if (filename[0] == '\0' || strcmp(filename, ".") == 0 ||
+        strcmp(filename, "..") == 0 || strchr(filename, '/') != NULL) {
+        return US_ERR_ARGUMENT;
+    }
     path_length = snprintf(path, sizeof(path), "%s/%s", directory, filename);
     if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
         return US_ERR_RANGE;
