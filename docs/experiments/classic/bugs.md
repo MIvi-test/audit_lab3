@@ -786,3 +786,32 @@
 
   До исправления использовались `--output-root /tmp/unishop-reset-once-before`
   и проверки `unit sanitizers`.
+
+## AUTH: токен принимается в момент истечения срока
+
+- Спецификация задаёт срок действия 15 минут. Здесь срок интерпретируется как
+  полуоткрытый интервал `[выдача, выдача + 900 секунд)`: тест выдаёт токены
+  при времени 100, проверяет успешный сброс в 999 и отказ в 1000 с неизменным
+  пользователем. До исправления токен принимался в 1000 из-за проверки `>`.
+- Граница проверки изменена на `>=`. Начало интервала в коде явно не хранится,
+  поэтому передача более раннего времени отдельно не проверялась. Генератор
+  токена и безопасное хранение пароля этим исправлением не обеспечены.
+- До исправления служба `run-p248877-i280001.service`, пик 160,3 MiB, swap 0:
+  тест провалился. После — `run-p249457-i262968.service`, пик 159,9 MiB,
+  swap 0: 58 тестов прошли, Valgrind, ASan/UBSan, cppcheck и Mull вернули 0.
+  Scan-build вернул 1 из-за двух ранее записанных предупреждений; нулевой код
+  службы не означает отсутствия предупреждений. Обе службы: 1 GiB, swap 0,
+  256 задач, 360 секунд. Снимки и журналы в
+  `runs/2026-12-01-reset-token-expiry/`. Исполнитель — ИИ Codex.
+
+  ```sh
+  systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=RuntimeMaxSec=360 \
+    --working-directory="$PWD" /usr/bin/python3 "$PWD/scripts/collect_baseline.py" \
+    --worktree "$PWD" --output-root /tmp/unishop-reset-expiry-after \
+    unit sanitizers static coverage mutation
+  ```
+
+  До исправления использовались `--output-root /tmp/unishop-reset-expiry-before`
+  и проверки `unit sanitizers`.

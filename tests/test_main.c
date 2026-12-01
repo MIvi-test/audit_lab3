@@ -10,6 +10,23 @@
 #include "unishop/files.h"
 #include "unishop/auth.h"
 
+/* Requirement: reset token is valid for 15 minutes. Category: boundary.
+ * Input: issued at time 100, requests at 999 and 1000 in separate accounts.
+ * Expected: accepted at 999, expired at 1000, with expired user unchanged. */
+static void test_auth_reset_token_expiration_boundary(void) {
+    us_auth_t auth = {0};
+    us_user_t before;
+    char first[US_TOKEN_MAX], second[US_TOKEN_MAX];
+    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "first", "abc12345", "a@example.invalid"));
+    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "second", "abc12345", "b@example.invalid"));
+    MT_ASSERT_INT_EQ(US_OK, us_auth_issue_reset(&auth, "first", 100, first, sizeof(first)));
+    MT_ASSERT_INT_EQ(US_OK, us_auth_issue_reset(&auth, "second", 100, second, sizeof(second)));
+    MT_ASSERT_INT_EQ(US_OK, us_auth_reset_password(&auth, "first", first, "xyz98765", 999));
+    before = auth.users[1];
+    MT_ASSERT_INT_EQ(US_ERR_AUTH, us_auth_reset_password(&auth, "second", second, "xyz98765", 1000));
+    MT_ASSERT_TRUE(memcmp(&auth.users[1], &before, sizeof(before)) == 0);
+}
+
 /* Requirement: reset tokens are single-use. Category: security/state.
  * Input: valid dummy token, two successive reset requests. Expected: first
  * succeeds; second returns US_ERR_AUTH and preserves the changed password. */
@@ -1251,6 +1268,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
 }
 
 int main(void) {
+    MT_RUN(test_auth_reset_token_expiration_boundary);
     MT_RUN(test_auth_reset_token_is_single_use);
     MT_RUN(test_auth_failure_does_not_log_password);
     MT_RUN(test_auth_success_resets_failed_attempts);

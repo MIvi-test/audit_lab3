@@ -111,7 +111,7 @@ int us_auth_reset_password(us_auth_t *auth, const char *username, const char *to
     }
     user = find_user(auth, username);
     if (!user || user->reset_token[0] == '\0' ||
-        strcmp(user->reset_token, token) != 0 || now > user->reset_expires) {
+        strcmp(user->reset_token, token) != 0 || now >= user->reset_expires) {
         return US_ERR_AUTH;
     }
     if (!valid_password(new_password)) {
