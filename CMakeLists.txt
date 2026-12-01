@@ -10,6 +10,8 @@ option(ENABLE_SANITIZERS "Enable ASan and UBSan" OFF)
 option(ENABLE_COVERAGE "Enable GCC coverage instrumentation" OFF)
 option(BUILD_FUZZERS "Build libFuzzer target with Clang" OFF)
 
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+
 add_library(unishop
     src/product.c
     src/cart.c
@@ -21,7 +23,7 @@ add_library(unishop
 )
 target_include_directories(unishop PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_options(unishop PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-target_link_libraries(unishop PUBLIC m)
+target_link_libraries(unishop PUBLIC m OpenSSL::Crypto)
 
 if(ENABLE_SANITIZERS)
     target_compile_options(unishop PUBLIC -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined)
@@ -41,6 +43,12 @@ if(BUILD_TESTING)
     add_executable(unishop_tests tests/test_main.c)
     target_link_libraries(unishop_tests PRIVATE unishop)
     add_test(NAME unishop_tests COMMAND unishop_tests)
+    add_executable(unishop_pricing_unit_tests tests/test_pricing_unit.c)
+    target_link_libraries(unishop_pricing_unit_tests PRIVATE unishop)
+    add_test(NAME unishop_pricing_unit_tests COMMAND unishop_pricing_unit_tests)
+    add_executable(unishop_files_unit_tests tests/test_files_unit.c)
+    target_link_libraries(unishop_files_unit_tests PRIVATE unishop)
+    add_test(NAME unishop_files_unit_tests COMMAND unishop_files_unit_tests)
 endif()
 
 if(BUILD_FUZZERS)

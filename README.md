@@ -9,6 +9,7 @@
 - CMake 3.20+;
 - gcovr, cppcheck, clang-tools, Valgrind;
 - Mull для мутационного тестирования.
+- Заголовочные файлы и библиотека OpenSSL Crypto для PBKDF2 и проверки паролей.
 
 ```bash
 sudo apt install build-essential cmake clang clang-tools cppcheck valgrind python3-pip
