@@ -110,12 +110,15 @@ int us_auth_reset_password(us_auth_t *auth, const char *username, const char *to
         return US_ERR_ARGUMENT;
     }
     user = find_user(auth, username);
-    if (!user || strcmp(user->reset_token, token) != 0 || now > user->reset_expires) {
+    if (!user || user->reset_token[0] == '\0' ||
+        strcmp(user->reset_token, token) != 0 || now > user->reset_expires) {
         return US_ERR_AUTH;
     }
     if (!valid_password(new_password)) {
         return US_ERR_ARGUMENT;
     }
     sprintf(user->password_hash, "%lx", weak_hash(new_password));
+    user->reset_token[0] = '\0';
+    user->reset_expires = 0;
     return US_OK;
 }

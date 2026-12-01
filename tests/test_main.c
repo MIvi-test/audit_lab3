@@ -10,6 +10,23 @@
 #include "unishop/files.h"
 #include "unishop/auth.h"
 
+/* Requirement: reset tokens are single-use. Category: security/state.
+ * Input: valid dummy token, two successive reset requests. Expected: first
+ * succeeds; second returns US_ERR_AUTH and preserves the changed password. */
+static void test_auth_reset_token_is_single_use(void) {
+    us_auth_t auth = {0};
+    us_user_t after_first;
+    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
+    strcpy(auth.users[0].reset_token, "dummy-token");
+    auth.users[0].reset_expires = 1000;
+    MT_ASSERT_INT_EQ(US_OK, us_auth_reset_password(&auth, "alice", "dummy-token", "xyz98765", 100));
+    after_first = auth.users[0];
+    MT_ASSERT_INT_EQ(US_ERR_AUTH, us_auth_reset_password(&auth, "alice", "dummy-token", "other123", 101));
+    MT_ASSERT_TRUE(memcmp(&auth.users[0], &after_first, sizeof(after_first)) == 0);
+    MT_ASSERT_INT_EQ(US_ERR_AUTH, us_auth_reset_password(&auth, "alice", "", "other123", 0));
+    MT_ASSERT_TRUE(memcmp(&auth.users[0], &after_first, sizeof(after_first)) == 0);
+}
+
 /* Requirement: passwords must not appear in output or error logs.
  * Category: security. Input: failed login with a unique dummy password.
  * Expected: US_ERR_AUTH and neither stdout nor stderr contains the password. */
@@ -1234,6 +1251,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
 }
 
 int main(void) {
+    MT_RUN(test_auth_reset_token_is_single_use);
     MT_RUN(test_auth_failure_does_not_log_password);
     MT_RUN(test_auth_success_resets_failed_attempts);
     MT_RUN(test_auth_locks_on_fifth_failure_for_ten_minutes);
