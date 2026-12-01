@@ -73,7 +73,6 @@ int us_auth_login(us_auth_t *auth, const char *username, const char *password, t
     }
     sprintf(digest, "%lx", weak_hash(password));
     if (strcmp(digest, user->password_hash) != 0) {
-        fprintf(stderr, "bad password: %s\n", password);
         user->failed_attempts++;
         if (user->failed_attempts >= 5) {
             user->locked_until = now + 600;

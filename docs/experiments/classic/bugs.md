@@ -722,3 +722,37 @@
 
   До исправления использовались `--output-root /tmp/unishop-auth-reset-counter-before`
   и проверки `unit sanitizers`.
+
+## AUTH: вывод неверного пароля в stderr
+
+- Спецификация запрещает появление паролей в stdout, stderr и журналах. Тест
+  перенаправляет stdout и stderr во временный файл, выполняет ошибочный вход с
+  уникальным фиктивным паролем и проверяет, что он не встречается в первых
+  1023 байтах вывода. До исправления программа печатала пароль в stderr.
+  Проверка не доказывает отсутствие утечек во всех остальных сценариях и потоках.
+- Вызов `fprintf` с паролем удалён, ответ `US_ERR_AUTH` сохранён. Другие
+  проблемы аутентификации не исправлены данным изменением.
+- Первый тест ошибочно использовал `tmpfile()`, который не работал в
+  песочнице: службы `run-p218601-i241971.service` и `run-p219196-i199657.service`
+  провалились на создании файла и не воспроизвели дефект. Тест изменён на
+  `mkstemp` в `TMPDIR` с немедленным удалением имени; после возврата исходного
+  кода служба `run-p221231-i211303.service` подтвердила наличие фиктивного
+  пароля в захваченном выводе. Пик 160,7 MiB, swap 0.
+- После удаления вывода служба `run-p221935-i211370.service`, пик 160,5 MiB,
+  swap 0: 56 тестов прошли, Valgrind, ASan/UBSan, cppcheck и Mull вернули 0.
+  Scan-build вернул 1 из-за двух ранее записанных предупреждений; нулевой код
+  службы не означает отсутствия предупреждений. Все службы: 1 GiB, swap 0,
+  256 задач, 360 секунд. Снимки и журналы в
+  `runs/2026-12-01-auth-password-output/`. Исполнитель — ИИ Codex.
+
+  ```sh
+  systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=RuntimeMaxSec=360 \
+    --working-directory="$PWD" /usr/bin/python3 "$PWD/scripts/collect_baseline.py" \
+    --worktree "$PWD" --output-root /tmp/unishop-auth-log-final \
+    unit sanitizers static coverage mutation
+  ```
+
+  Для подтверждения до исправления использовались `--output-root
+  /tmp/unishop-auth-log-before2` и проверки `unit sanitizers`.

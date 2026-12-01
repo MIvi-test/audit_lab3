@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 #include "minitest.h"
 
 #include <limits.h>
@@ -8,6 +9,62 @@
 #include "unishop/storage.h"
 #include "unishop/files.h"
 #include "unishop/auth.h"
+
+/* Requirement: passwords must not appear in output or error logs.
+ * Category: security. Input: failed login with a unique dummy password.
+ * Expected: US_ERR_AUTH and neither stdout nor stderr contains the password. */
+static void test_auth_failure_does_not_log_password(void) {
+    us_auth_t auth = {0};
+    FILE *capture;
+    int saved_stdout, saved_stderr, status;
+    int capture_fd;
+    size_t count;
+    char output[1024] = {0};
+    char path[512];
+    const char *directory = getenv("TMPDIR");
+    const char *dummy = "dummy-secret-4827";
+    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
+    if (!directory) directory = ".";
+    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/unishop-capture-XXXXXX", directory) < (int)sizeof(path));
+    capture_fd = mkstemp(path);
+    MT_ASSERT_TRUE(capture_fd >= 0);
+    capture = fdopen(capture_fd, "w+");
+    unlink(path);
+    if (!capture) close(capture_fd);
+    MT_ASSERT_TRUE(capture != NULL);
+    fflush(stdout);
+    fflush(stderr);
+    saved_stdout = dup(STDOUT_FILENO);
+    saved_stderr = dup(STDERR_FILENO);
+    if (saved_stdout < 0 || saved_stderr < 0) {
+        if (saved_stdout >= 0) close(saved_stdout);
+        if (saved_stderr >= 0) close(saved_stderr);
+        fclose(capture);
+        MT_ASSERT_TRUE(0);
+    }
+    if (dup2(fileno(capture), STDOUT_FILENO) < 0 ||
+        dup2(fileno(capture), STDERR_FILENO) < 0) {
+        dup2(saved_stdout, STDOUT_FILENO);
+        dup2(saved_stderr, STDERR_FILENO);
+        close(saved_stdout);
+        close(saved_stderr);
+        fclose(capture);
+        MT_ASSERT_TRUE(0);
+    }
+    status = us_auth_login(&auth, "alice", dummy, 100);
+    fflush(stdout);
+    fflush(stderr);
+    dup2(saved_stdout, STDOUT_FILENO);
+    dup2(saved_stderr, STDERR_FILENO);
+    close(saved_stdout);
+    close(saved_stderr);
+    rewind(capture);
+    count = fread(output, 1, sizeof(output) - 1, capture);
+    fclose(capture);
+    output[count] = '\0';
+    MT_ASSERT_INT_EQ(US_ERR_AUTH, status);
+    MT_ASSERT_TRUE(strstr(output, dummy) == NULL);
+}
 
 /* Requirement: successful authentication resets failed attempts.
  * Category: state transition. Input: four failures, successful login, then
@@ -1177,6 +1234,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
 }
 
 int main(void) {
+    MT_RUN(test_auth_failure_does_not_log_password);
     MT_RUN(test_auth_success_resets_failed_attempts);
     MT_RUN(test_auth_locks_on_fifth_failure_for_ten_minutes);
     MT_RUN(test_auth_reset_rejects_invalid_passwords);
