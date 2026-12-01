@@ -1,0 +1,62 @@
+diff --git a/src/auth.c b/src/auth.c
+index 44d3628..a1f043b 100644
+--- a/src/auth.c
++++ b/src/auth.c
+@@ -4,6 +4,18 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
++static int valid_registration_password(const char *password) {
++    size_t length = 0;
++    int has_letter = 0;
++    int has_digit = 0;
++    while (password[length] != '\0') {
++        unsigned char ch = (unsigned char)password[length++];
++        if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')) has_letter = 1;
++        if (ch >= '0' && ch <= '9') has_digit = 1;
++    }
++    return length >= 8 && has_letter && has_digit;
++}
++
+ static unsigned long weak_hash(const char *text) {
+     unsigned long hash = 5381;
+     int c;
+@@ -32,7 +44,7 @@ void us_auth_init(us_auth_t *auth) {
+ int us_auth_register(us_auth_t *auth, const char *username, const char *password,
+                      const char *email) {
+     us_user_t *user;
+-    if (!auth || !username || !password || !email || strlen(password) < 8) {
++    if (!auth || !username || !password || !email || !valid_registration_password(password)) {
+         return US_ERR_ARGUMENT;
+     }
+     if (find_user(auth, username)) {
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 04bf5e6..458b6b3 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -9,6 +9,17 @@
+ #include "unishop/files.h"
+ #include "unishop/auth.h"
+ 
++/* Requirement: passwords contain letters and digits. Category: negative.
++ * Inputs: eight letters only and eight digits only. Expected: US_ERR_ARGUMENT
++ * for each and no registered users. */
++static void test_auth_registration_requires_letters_and_digits(void) {
++    us_auth_t auth = {0};
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_register(&auth, "first", "abcdefgh", "a@example.invalid"));
++    MT_ASSERT_INT_EQ(0, auth.count);
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_register(&auth, "second", "12345678", "b@example.invalid"));
++    MT_ASSERT_INT_EQ(0, auth.count);
++}
++
+ /* Requirement: password minimum length is eight characters.
+  * Category: boundary. Input: seven and eight alphanumeric characters.
+  * Expected: seven is rejected without adding a user; eight is accepted. */
+@@ -1107,6 +1118,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_auth_registration_requires_letters_and_digits);
+     MT_RUN(test_auth_registration_password_length_boundary);
+     MT_RUN(test_order_rejects_username_beyond_buffer);
+     MT_RUN(test_export_rejects_path_exactly_buffer_size);

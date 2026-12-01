@@ -4,6 +4,18 @@
 #include <stdlib.h>
 #include <string.h>
 
+static int valid_registration_password(const char *password) {
+    size_t length = 0;
+    int has_letter = 0;
+    int has_digit = 0;
+    while (password[length] != '\0') {
+        unsigned char ch = (unsigned char)password[length++];
+        if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')) has_letter = 1;
+        if (ch >= '0' && ch <= '9') has_digit = 1;
+    }
+    return length >= 8 && has_letter && has_digit;
+}
+
 static unsigned long weak_hash(const char *text) {
     unsigned long hash = 5381;
     int c;
@@ -32,7 +44,7 @@ void us_auth_init(us_auth_t *auth) {
 int us_auth_register(us_auth_t *auth, const char *username, const char *password,
                      const char *email) {
     us_user_t *user;
-    if (!auth || !username || !password || !email || strlen(password) < 8) {
+    if (!auth || !username || !password || !email || !valid_registration_password(password)) {
         return US_ERR_ARGUMENT;
     }
     if (find_user(auth, username)) {

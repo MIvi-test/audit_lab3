@@ -1,0 +1,30 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 04bf5e6..458b6b3 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -9,6 +9,17 @@
+ #include "unishop/files.h"
+ #include "unishop/auth.h"
+ 
++/* Requirement: passwords contain letters and digits. Category: negative.
++ * Inputs: eight letters only and eight digits only. Expected: US_ERR_ARGUMENT
++ * for each and no registered users. */
++static void test_auth_registration_requires_letters_and_digits(void) {
++    us_auth_t auth = {0};
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_register(&auth, "first", "abcdefgh", "a@example.invalid"));
++    MT_ASSERT_INT_EQ(0, auth.count);
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_register(&auth, "second", "12345678", "b@example.invalid"));
++    MT_ASSERT_INT_EQ(0, auth.count);
++}
++
+ /* Requirement: password minimum length is eight characters.
+  * Category: boundary. Input: seven and eight alphanumeric characters.
+  * Expected: seven is rejected without adding a user; eight is accepted. */
+@@ -1107,6 +1118,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_auth_registration_requires_letters_and_digits);
+     MT_RUN(test_auth_registration_password_length_boundary);
+     MT_RUN(test_order_rejects_username_beyond_buffer);
+     MT_RUN(test_export_rejects_path_exactly_buffer_size);
