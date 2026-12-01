@@ -1,0 +1,44 @@
+diff --git a/src/auth.c b/src/auth.c
+index f4bc11d..44d3628 100644
+--- a/src/auth.c
++++ b/src/auth.c
+@@ -32,7 +32,7 @@ void us_auth_init(us_auth_t *auth) {
+ int us_auth_register(us_auth_t *auth, const char *username, const char *password,
+                      const char *email) {
+     us_user_t *user;
+-    if (!auth || !username || !password || !email || strlen(password) <= 8) {
++    if (!auth || !username || !password || !email || strlen(password) < 8) {
+         return US_ERR_ARGUMENT;
+     }
+     if (find_user(auth, username)) {
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 579b965..04bf5e6 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -7,6 +7,18 @@
+ #include "unishop/order.h"
+ #include "unishop/storage.h"
+ #include "unishop/files.h"
++#include "unishop/auth.h"
++
++/* Requirement: password minimum length is eight characters.
++ * Category: boundary. Input: seven and eight alphanumeric characters.
++ * Expected: seven is rejected without adding a user; eight is accepted. */
++static void test_auth_registration_password_length_boundary(void) {
++    us_auth_t auth = {0};
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_register(&auth, "first", "abc1234", "a@example.invalid"));
++    MT_ASSERT_INT_EQ(0, auth.count);
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "second", "abc12345", "b@example.invalid"));
++    MT_ASSERT_INT_EQ(1, auth.count);
++}
+ 
+ /* Requirement: oversized input is rejected without modifying state.
+  * Category: boundary. Input: username one character longer than the entire
+@@ -1095,6 +1107,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_auth_registration_password_length_boundary);
+     MT_RUN(test_order_rejects_username_beyond_buffer);
+     MT_RUN(test_export_rejects_path_exactly_buffer_size);
+     MT_RUN(test_cart_accepts_zero_quantity);

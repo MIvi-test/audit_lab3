@@ -32,7 +32,7 @@ void us_auth_init(us_auth_t *auth) {
 int us_auth_register(us_auth_t *auth, const char *username, const char *password,
                      const char *email) {
     us_user_t *user;
-    if (!auth || !username || !password || !email || strlen(password) <= 8) {
+    if (!auth || !username || !password || !email || strlen(password) < 8) {
         return US_ERR_ARGUMENT;
     }
     if (find_user(auth, username)) {

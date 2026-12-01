@@ -566,3 +566,32 @@
 
   Исполнитель — ИИ Codex. Комментарии к табличным случаям добавлены после
   проверенного запуска; исполняемый код теста не менялся.
+
+## AUTH: отклонение пароля из восьми символов
+
+- Спецификация задаёт минимум восемь символов. Тест регистрации с фиктивными
+  данными проверяет отклонение семи и принятие восьми буквенно-цифровых
+  символов. До исправления тест не прошёл: условие `strlen(password) <= 8`
+  отвергало и допустимую длину восемь.
+- В `us_auth_register` граница изменена на `< 8`. Это исправление только длины
+  при регистрации: требование букв и цифр, хранение с KDF, сброс и другие
+  требования аутентификации не проверены и не исправлены данным изменением.
+- До исправления служба `run-p125428-i140917.service`, пик 160,7 MiB, swap 0;
+  тесты вернули ошибку. После — `run-p126023-i149113.service`, пик 159,5 MiB,
+  swap 0: 51 тест прошёл, Valgrind, ASan/UBSan, cppcheck и Mull вернули 0.
+  Scan-build вернул 1 из-за двух ранее зафиксированных предупреждений; нулевой
+  код службы не означает отсутствия предупреждений. Обе службы: 1 GiB, swap 0,
+  256 задач, 360 секунд. Снимки и журналы в
+  `runs/2026-12-01-auth-password-length/`. Исполнитель — ИИ Codex.
+
+  ```sh
+  systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=RuntimeMaxSec=360 \
+    --working-directory="$PWD" /usr/bin/python3 "$PWD/scripts/collect_baseline.py" \
+    --worktree "$PWD" --output-root /tmp/unishop-auth-length-after \
+    unit sanitizers static coverage mutation
+  ```
+
+  Для воспроизведения до исправления использовались `--output-root
+  /tmp/unishop-auth-length-before` и проверки `unit sanitizers`.
