@@ -88,6 +88,8 @@ int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
                         char *token, size_t token_size) {
     us_user_t *user;
     unsigned value;
+    char generated[US_TOKEN_MAX];
+    size_t length;
     if (!auth || !username || !token) {
         return US_ERR_ARGUMENT;
     }
@@ -96,10 +98,14 @@ int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
         return US_ERR_NOT_FOUND;
     }
     value = (unsigned)rand();
-    snprintf(user->reset_token, sizeof(user->reset_token), "%08x", value);
+    snprintf(generated, sizeof(generated), "%08x", value);
+    length = strlen(generated) + 1;
+    if (token_size < length) {
+        return US_ERR_RANGE;
+    }
+    memcpy(user->reset_token, generated, length);
     user->reset_expires = now + 900;
-    strcpy(token, user->reset_token);
-    (void)token_size;
+    memcpy(token, generated, length);
     return US_OK;
 }
 

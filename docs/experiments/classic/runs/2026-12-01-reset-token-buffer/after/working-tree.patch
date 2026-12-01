@@ -1,0 +1,67 @@
+diff --git a/src/auth.c b/src/auth.c
+index aca4456..fc3261d 100644
+--- a/src/auth.c
++++ b/src/auth.c
+@@ -88,6 +88,8 @@ int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
+                         char *token, size_t token_size) {
+     us_user_t *user;
+     unsigned value;
++    char generated[US_TOKEN_MAX];
++    size_t length;
+     if (!auth || !username || !token) {
+         return US_ERR_ARGUMENT;
+     }
+@@ -96,10 +98,14 @@ int us_auth_issue_reset(us_auth_t *auth, const char *username, time_t now,
+         return US_ERR_NOT_FOUND;
+     }
+     value = (unsigned)rand();
+-    snprintf(user->reset_token, sizeof(user->reset_token), "%08x", value);
++    snprintf(generated, sizeof(generated), "%08x", value);
++    length = strlen(generated) + 1;
++    if (token_size < length) {
++        return US_ERR_RANGE;
++    }
++    memcpy(user->reset_token, generated, length);
+     user->reset_expires = now + 900;
+-    strcpy(token, user->reset_token);
+-    (void)token_size;
++    memcpy(token, generated, length);
+     return US_OK;
+ }
+ 
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 198987d..cb4e221 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -10,6 +10,23 @@
+ #include "unishop/files.h"
+ #include "unishop/auth.h"
+ 
++/* Requirement: strings never overflow caller buffers. Category: boundary.
++ * Input: reset token output buffer of four bytes with guard bytes.
++ * Expected: US_ERR_RANGE, unchanged user, output buffer and guards. */
++static void test_auth_issue_reset_rejects_small_output(void) {
++    us_auth_t auth = {0};
++    us_user_t before;
++    struct { unsigned char guard_before[8]; char token[4]; unsigned char guard_after[16]; } output;
++    unsigned char snapshot[sizeof(output)];
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
++    memset(&output, 0x5a, sizeof(output));
++    memcpy(snapshot, &output, sizeof(output));
++    before = auth.users[0];
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_issue_reset(&auth, "alice", 100, output.token, sizeof(output.token)));
++    MT_ASSERT_TRUE(memcmp(&auth.users[0], &before, sizeof(before)) == 0);
++    MT_ASSERT_TRUE(memcmp(&output, snapshot, sizeof(output)) == 0);
++}
++
+ /* Requirement: reset token is valid for 15 minutes. Category: boundary.
+  * Input: issued at time 100, requests at 999 and 1000 in separate accounts.
+  * Expected: accepted at 999, expired at 1000, with expired user unchanged. */
+@@ -1268,6 +1285,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_auth_issue_reset_rejects_small_output);
+     MT_RUN(test_auth_reset_token_expiration_boundary);
+     MT_RUN(test_auth_reset_token_is_single_use);
+     MT_RUN(test_auth_failure_does_not_log_password);
