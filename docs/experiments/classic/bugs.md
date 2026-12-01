@@ -833,3 +833,20 @@
 
   До исправления использовались `--output-root /tmp/unishop-reset-buffer-before`
   и проверки `unit sanitizers`. Успешный код службы не означает отсутствия предупреждений анализатора.
+
+## AUTH: не проверяется длина имени пользователя и адреса
+
+- Спецификация требует отклонять слишком длинные строки и не допускать переполнения. Два теста передают имя длиной `US_USER_MAX` и адрес длиной `US_EMAIL_MAX`; ожидается `US_ERR_RANGE` и неизменное хранилище пользователей. До исправления оба теста не прошли: регистрация возвращала успех и копировала строку за границу соответствующего поля.
+- Перед поиском и записью пользователя добавлена проверка длин обоих полей с учётом завершающего нуля. Переполнение массива пользователей и нормализация имени требуют отдельного рассмотрения.
+- До исправления служба `run-p263915-i252574.service`: оба теста не прошли; пик 160,3 MiB, swap 0. После исправления служба `run-p264498-i244032.service`: 61 тест прошёл, Valgrind, ASan/UBSan, cppcheck и Mull завершились с кодом 0; пик 159,3 MiB, swap 0. Scan-build завершился с кодом 1: два предупреждения о потоке в `files.c` и предупреждение о `errno` в тесте остаются для разбора. Лимиты обеих служб: 1 GiB, swap 0, 256 задач, 360 секунд. Снимки и журналы — `runs/2026-12-01-auth-field-length/`. Исполнитель — ИИ Codex.
+
+  ```sh
+  systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property=RuntimeMaxSec=360 \
+    --working-directory="$PWD" /usr/bin/python3 "$PWD/scripts/collect_baseline.py" \
+    --worktree "$PWD" --output-root /tmp/unishop-auth-fields-after \
+    unit sanitizers static coverage mutation
+  ```
+
+  Для запуска до исправления использовались `--output-root /tmp/unishop-auth-fields-before2` и проверки `unit sanitizers`. Код службы 0 не означает, что предупреждения анализатора отсутствуют.

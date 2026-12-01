@@ -10,6 +10,32 @@
 #include "unishop/files.h"
 #include "unishop/auth.h"
 
+/* Requirement: oversized strings are rejected without buffer overflow.
+ * Category: boundary. Input: username or email at its array capacity.
+ * Expected: US_ERR_RANGE and the entire authentication store is unchanged. */
+static void test_auth_register_rejects_oversized_username(void) {
+    us_auth_t auth = {0};
+    us_auth_t before = auth;
+    char username[US_USER_MAX + 1];
+    memset(username, 'u', sizeof(username) - 1);
+    username[sizeof(username) - 1] = '\0';
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_register(&auth, username, "abc12345", "a@example.invalid"));
+    MT_ASSERT_TRUE(memcmp(&auth, &before, sizeof(auth)) == 0);
+}
+
+/* Requirement: oversized strings are rejected without buffer overflow.
+ * Category: boundary. Input: email length equals its array capacity.
+ * Expected: US_ERR_RANGE and the authentication store is unchanged. */
+static void test_auth_register_rejects_oversized_email(void) {
+    us_auth_t auth = {0};
+    us_auth_t before = auth;
+    char email[US_EMAIL_MAX + 1];
+    memset(email, 'e', sizeof(email) - 1);
+    email[sizeof(email) - 1] = '\0';
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_register(&auth, "alice", "abc12345", email));
+    MT_ASSERT_TRUE(memcmp(&auth, &before, sizeof(auth)) == 0);
+}
+
 /* Requirement: strings never overflow caller buffers. Category: boundary.
  * Input: reset token output buffer of four bytes with guard bytes.
  * Expected: US_ERR_RANGE, unchanged user, output buffer and guards. */
@@ -1285,6 +1311,8 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
 }
 
 int main(void) {
+    MT_RUN(test_auth_register_rejects_oversized_username);
+    MT_RUN(test_auth_register_rejects_oversized_email);
     MT_RUN(test_auth_issue_reset_rejects_small_output);
     MT_RUN(test_auth_reset_token_expiration_boundary);
     MT_RUN(test_auth_reset_token_is_single_use);

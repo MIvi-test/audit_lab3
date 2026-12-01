@@ -47,6 +47,9 @@ int us_auth_register(us_auth_t *auth, const char *username, const char *password
     if (!auth || !username || !password || !email || !valid_password(password)) {
         return US_ERR_ARGUMENT;
     }
+    if (strlen(username) >= US_USER_MAX || strlen(email) >= US_EMAIL_MAX) {
+        return US_ERR_RANGE;
+    }
     if (find_user(auth, username)) {
         return US_ERR_STATE;
     }
