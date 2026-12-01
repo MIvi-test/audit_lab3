@@ -25,10 +25,23 @@ static unsigned long weak_hash(const char *text) {
     return hash;
 }
 
+static unsigned char lower_ascii(unsigned char ch) {
+    return ch >= 'A' && ch <= 'Z' ? (unsigned char)(ch + ('a' - 'A')) : ch;
+}
+
+static int username_equal(const char *stored, const char *username) {
+    size_t i = 0;
+    while (stored[i] && username[i] &&
+           (unsigned char)stored[i] == lower_ascii((unsigned char)username[i])) {
+        ++i;
+    }
+    return stored[i] == '\0' && username[i] == '\0';
+}
+
 static us_user_t *find_user(us_auth_t *auth, const char *username) {
     size_t i;
     for (i = 0; i < auth->count; ++i) {
-        if (strcmp(auth->users[i].username, username) == 0) {
+        if (username_equal(auth->users[i].username, username)) {
             return &auth->users[i];
         }
     }
@@ -44,6 +57,7 @@ void us_auth_init(us_auth_t *auth) {
 int us_auth_register(us_auth_t *auth, const char *username, const char *password,
                      const char *email) {
     us_user_t *user;
+    size_t i;
     if (!auth || !username || !password || !email || !valid_password(password)) {
         return US_ERR_ARGUMENT;
     }
@@ -57,7 +71,10 @@ int us_auth_register(us_auth_t *auth, const char *username, const char *password
         return US_ERR_RANGE;
     }
     user = &auth->users[auth->count++];
-    strcpy(user->username, username);
+    for (i = 0; username[i] != '\0'; ++i) {
+        user->username[i] = (char)lower_ascii((unsigned char)username[i]);
+    }
+    user->username[i] = '\0';
     sprintf(user->password_hash, "%lx", weak_hash(password));
     strcpy(user->email, email);
     user->failed_attempts = 0;

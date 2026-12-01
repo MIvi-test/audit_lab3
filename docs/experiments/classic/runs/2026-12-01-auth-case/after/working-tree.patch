@@ -1,0 +1,84 @@
+diff --git a/src/auth.c b/src/auth.c
+index f1f38a0..510fef5 100644
+--- a/src/auth.c
++++ b/src/auth.c
+@@ -25,10 +25,23 @@ static unsigned long weak_hash(const char *text) {
+     return hash;
+ }
+ 
++static unsigned char lower_ascii(unsigned char ch) {
++    return ch >= 'A' && ch <= 'Z' ? (unsigned char)(ch + ('a' - 'A')) : ch;
++}
++
++static int username_equal(const char *stored, const char *username) {
++    size_t i = 0;
++    while (stored[i] && username[i] &&
++           (unsigned char)stored[i] == lower_ascii((unsigned char)username[i])) {
++        ++i;
++    }
++    return stored[i] == '\0' && username[i] == '\0';
++}
++
+ static us_user_t *find_user(us_auth_t *auth, const char *username) {
+     size_t i;
+     for (i = 0; i < auth->count; ++i) {
+-        if (strcmp(auth->users[i].username, username) == 0) {
++        if (username_equal(auth->users[i].username, username)) {
+             return &auth->users[i];
+         }
+     }
+@@ -44,6 +57,7 @@ void us_auth_init(us_auth_t *auth) {
+ int us_auth_register(us_auth_t *auth, const char *username, const char *password,
+                      const char *email) {
+     us_user_t *user;
++    size_t i;
+     if (!auth || !username || !password || !email || !valid_password(password)) {
+         return US_ERR_ARGUMENT;
+     }
+@@ -57,7 +71,10 @@ int us_auth_register(us_auth_t *auth, const char *username, const char *password
+         return US_ERR_RANGE;
+     }
+     user = &auth->users[auth->count++];
+-    strcpy(user->username, username);
++    for (i = 0; username[i] != '\0'; ++i) {
++        user->username[i] = (char)lower_ascii((unsigned char)username[i]);
++    }
++    user->username[i] = '\0';
+     sprintf(user->password_hash, "%lx", weak_hash(password));
+     strcpy(user->email, email);
+     user->failed_attempts = 0;
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 38309b8..f546359 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -10,6 +10,22 @@
+ #include "unishop/files.h"
+ #include "unishop/auth.h"
+ 
++/* Requirement: usernames are normalized to lower-case and unique.
++ * Category: normal/security. Input: mixed-case registration and lookups,
++ * followed by a duplicate differing only in case.
++ * Expected: normalized stored name, successful login/reset and duplicate rejection. */
++static void test_auth_username_case_normalization(void) {
++    us_auth_t auth = {0};
++    char token[US_TOKEN_MAX];
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "Alice", "abc12345", "a@example.invalid"));
++    MT_ASSERT_TRUE(strcmp(auth.users[0].username, "alice") == 0);
++    MT_ASSERT_INT_EQ(US_ERR_STATE, us_auth_register(&auth, "ALICE", "abc12345", "b@example.invalid"));
++    MT_ASSERT_INT_EQ(1, auth.count);
++    MT_ASSERT_INT_EQ(US_OK, us_auth_login(&auth, "aLiCe", "abc12345", 100));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_issue_reset(&auth, "ALIce", 100, token, sizeof(token)));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_reset_password(&auth, "ALICE", token, "xyz98765", 101));
++}
++
+ /* Requirement: fixed-size stores must not write past their capacity.
+  * Category: boundary. Input: register a new user in a full store.
+  * Expected: US_ERR_RANGE and the store and adjacent guard remain unchanged. */
+@@ -1329,6 +1345,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_auth_username_case_normalization);
+     MT_RUN(test_auth_register_rejects_full_store);
+     MT_RUN(test_auth_register_rejects_oversized_username);
+     MT_RUN(test_auth_register_rejects_oversized_email);

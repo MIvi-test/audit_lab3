@@ -1,0 +1,35 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 38309b8..f546359 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -10,6 +10,22 @@
+ #include "unishop/files.h"
+ #include "unishop/auth.h"
+ 
++/* Requirement: usernames are normalized to lower-case and unique.
++ * Category: normal/security. Input: mixed-case registration and lookups,
++ * followed by a duplicate differing only in case.
++ * Expected: normalized stored name, successful login/reset and duplicate rejection. */
++static void test_auth_username_case_normalization(void) {
++    us_auth_t auth = {0};
++    char token[US_TOKEN_MAX];
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "Alice", "abc12345", "a@example.invalid"));
++    MT_ASSERT_TRUE(strcmp(auth.users[0].username, "alice") == 0);
++    MT_ASSERT_INT_EQ(US_ERR_STATE, us_auth_register(&auth, "ALICE", "abc12345", "b@example.invalid"));
++    MT_ASSERT_INT_EQ(1, auth.count);
++    MT_ASSERT_INT_EQ(US_OK, us_auth_login(&auth, "aLiCe", "abc12345", 100));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_issue_reset(&auth, "ALIce", 100, token, sizeof(token)));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_reset_password(&auth, "ALICE", token, "xyz98765", 101));
++}
++
+ /* Requirement: fixed-size stores must not write past their capacity.
+  * Category: boundary. Input: register a new user in a full store.
+  * Expected: US_ERR_RANGE and the store and adjacent guard remain unchanged. */
+@@ -1329,6 +1345,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_auth_username_case_normalization);
+     MT_RUN(test_auth_register_rejects_full_store);
+     MT_RUN(test_auth_register_rejects_oversized_username);
+     MT_RUN(test_auth_register_rejects_oversized_email);
