@@ -1,8 +1,15 @@
 """Infrastructure regressions; these do not count as UniShop unit tests."""
 
 import importlib.util
+import ast
+import contextlib
+import io
+import json
+import os
 from pathlib import Path
+import subprocess
 import tempfile
+import time
 import unittest
 import sys
 from unittest import mock
@@ -17,6 +24,28 @@ SPEC.loader.exec_module(collector)
 
 
 class BaselineConfigurationTests(unittest.TestCase):
+    # Requirement: oversized tool logs retain both first output and final summary.
+    # Category: infrastructure boundary. Input: a command writing more than
+    # the configured byte limit. Expected: head, tail and truncation marker.
+    def test_long_log_preserves_start_and_end(self):
+        tree = ast.parse(collector.RUNNER)
+        run_node = next(node for node in tree.body
+                        if isinstance(node, ast.FunctionDef) and node.name == 'run')
+        with tempfile.TemporaryDirectory() as directory:
+            source = ast.unparse(run_node).replace("Path('/scratch')", 'Path(' + repr(directory) + ')')
+            namespace = {'os': os, 'Path': Path, 'subprocess': subprocess,
+                         'time': time, 'json': json}
+            exec(source, namespace)
+            captured = io.StringIO()
+            with contextlib.redirect_stdout(captured):
+                result = namespace['run']('long-output', [sys.executable, '-c',
+                    "import sys; sys.stdout.write('BEGIN' + 'x'*1024 + 'END')"], output_limit=80)
+            record = json.loads(captured.getvalue())
+        self.assertEqual(result, 0)
+        self.assertTrue(record['output'].startswith('BEGIN'))
+        self.assertTrue(record['output'].endswith('END'))
+        self.assertIn('output truncated', record['output'])
+
     # Requirement: collect package information on Fedora. Category: compatibility.
     # Input: rpm available, pacman absent. Expected: rpm output and status recorded.
     def test_package_inventory_uses_rpm_when_pacman_absent(self):
@@ -53,6 +82,13 @@ class BaselineConfigurationTests(unittest.TestCase):
     def test_existing_systemd_command_remains_valid(self):
         options = collector.parse_options(['--cgroup-memory', 'all', 'mutation'])
         self.assertEqual(options.checks, ['all', 'mutation'])
+
+    # Requirement: longer instrumented checks require explicit selection.
+    # Category: configuration. Input: option omitted and supplied.
+    # Expected: long limits disabled by default and enabled only when requested.
+    def test_long_checks_requires_explicit_option(self):
+        self.assertFalse(collector.parse_options([]).long_checks)
+        self.assertTrue(collector.parse_options(['--long-checks', 'unit']).long_checks)
 
     # Requirement: check pending regressions without measuring another revision.
     # Category: normal. Input: explicit worktree; expected: snapshot mode selected.

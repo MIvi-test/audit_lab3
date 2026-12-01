@@ -80,9 +80,14 @@ def run(name, argv, timeout=90, extra_env=None, output_limit=512 * 1024):
                 process.wait()
                 rc = 124
         data = output.read_bytes()
-        text = data[:output_limit].decode('utf-8', errors='replace')
         if len(data) > output_limit:
-            text += '\n[output truncated at configured byte limit]\n'
+            head_size = output_limit // 2
+            tail_size = output_limit - head_size
+            text = (data[:head_size].decode('utf-8', errors='replace') +
+                    '\n[output truncated at configured byte limit; tail follows]\n' +
+                    data[-tail_size:].decode('utf-8', errors='replace'))
+        else:
+            text = data.decode('utf-8', errors='replace')
     except OSError as error:
         rc, text = 127, str(error)
     print(json.dumps({'name': name, 'command': argv, 'extra_env': extra_env or {},
@@ -111,11 +116,22 @@ if 'all' in checks and build('build-clang', ['-DCMAKE_C_COMPILER=clang']):
 if checks & {'all', 'sanitizers'} and build('build-san', ['-DCMAKE_C_COMPILER=clang', '-DENABLE_SANITIZERS=ON']):
     sanitizer_env = {'ASAN_OPTIONS': 'detect_leaks=1', 'UBSAN_OPTIONS': 'halt_on_error=1'}
     run('sanitizer-tests', ['/scratch/build-san/unishop_tests'], extra_env=sanitizer_env)
+    if Path('/scratch/build-san/unishop_pricing_unit_tests').is_file():
+        run('sanitizer-pricing-unit-tests', ['/scratch/build-san/unishop_pricing_unit_tests'], extra_env=sanitizer_env)
+    if Path('/scratch/build-san/unishop_files_unit_tests').is_file():
+        run('sanitizer-files-unit-tests', ['/scratch/build-san/unishop_files_unit_tests'], extra_env=sanitizer_env)
     run('sanitizer-cli', ['/scratch/build-san/unishop_cli'], extra_env=sanitizer_env)
 
 if checks & {'all', 'coverage'} and build('build-cov', ['-DCMAKE_C_COMPILER=gcc', '-DENABLE_COVERAGE=ON']):
-    # Only the unit executable runs in this fresh coverage directory.
-    run('coverage-unit-tests', ['/scratch/build-cov/unishop_tests'])
+    # Older revisions have no module-test selection; label those as mixed.
+    if Path('/scratch/build-cov/unishop_pricing_unit_tests').is_file():
+        run('coverage-unit-tests', ['/scratch/build-cov/unishop_tests'],
+            extra_env={'UNISHOP_UNIT_ONLY': '1'})
+        run('coverage-pricing-unit-tests', ['/scratch/build-cov/unishop_pricing_unit_tests'])
+        if Path('/scratch/build-cov/unishop_files_unit_tests').is_file():
+            run('coverage-files-unit-tests', ['/scratch/build-cov/unishop_files_unit_tests'])
+    else:
+        run('coverage-mixed-tests', ['/scratch/build-cov/unishop_tests'])
     options = ['gcovr', '--root', '/src', '/scratch/build-cov', '--filter', '/src/src/',
                '--gcov-object-directory', '/scratch/build-cov']
     run('coverage-text', options + ['--txt', '--txt-metric', 'line'])
@@ -226,6 +242,8 @@ def parse_options(argv=None):
                         help='Trusted parent directory for the new report (never mounted into sandbox)')
     parser.add_argument('--cgroup-memory', action='store_true',
                         help='Compatibility flag; cgroup memory limits are always required')
+    parser.add_argument('--long-checks', action='store_true',
+                        help='Use longer CPU and wall limits for slow instrumented checks')
     parser.add_argument('checks', nargs='*', metavar='CHECK')
     options = parser.parse_args(argv)
     options.checks = options.checks or ['all']
@@ -255,6 +273,9 @@ def read_cgroup_memory(directory=None):
 
 def main():
     options = parse_options()
+    cpu_seconds = 900 if options.long_checks else 180
+    command_seconds = 900 if options.long_checks else 90
+    total_seconds = 1200 if options.long_checks else 360
     checks = options.checks
     # Reject an unbounded launch before creating reports or executing tools.
     cgroup_memory = read_cgroup_memory()
@@ -343,7 +364,10 @@ def main():
                              'working_sha256': hashlib.sha256(working).hexdigest() if working is not None else None,
                              'working_matches_revision': working == baseline_data})
         runner = Path(temp) / 'runner.py'
-        runner.write_text(RUNNER)
+        runner.write_text(RUNNER.replace('RLIMIT_CPU, (180, 180)',
+                                         f'RLIMIT_CPU, ({cpu_seconds}, {cpu_seconds})')
+                          .replace('timeout=90, extra_env',
+                                   f'timeout={command_seconds}, extra_env'))
         args = ['unshare', '--user', '--map-root-user', '--mount', '--net',
                 'bwrap', '--unshare-pid', '--unshare-ipc', '--unshare-uts',
                 '--die-with-parent', '--new-session', '--cap-drop', 'ALL',
@@ -385,7 +409,7 @@ def main():
                     os.killpg(process.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
-            watchdog = threading.Timer(360, terminate)
+            watchdog = threading.Timer(total_seconds, terminate)
             watchdog.start()
             try:
                 for line in process.stdout:
@@ -429,9 +453,9 @@ def main():
                             'tmpfs_bytes': 256 * 1024**2,
                             'data_limit_bytes': None if cgroup_memory else 1024**3,
                             'cgroup_memory': cgroup_memory,
-                            'cpu_seconds_per_process': 180, 'process_limit': 256,
+                            'cpu_seconds_per_process': cpu_seconds, 'process_limit': 256,
                             'file_size_limit_bytes': 16 * 1024**2, 'open_files_limit': 128,
-                            'wall_seconds_total': 360, 'wall_seconds_per_command': 90,
+                            'wall_seconds_total': total_seconds, 'wall_seconds_per_command': command_seconds,
                             'environment_allowlist': sandbox_env}}
     (output / 'metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
     print('DONE=' + str(output), flush=True)
