@@ -9,11 +9,22 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+static int write_csv_field(FILE *file, const char *value) {
+    int quoted = strpbrk(value, ",\"\r\n") != NULL;
+    if (quoted && fputc('"', file) == EOF) return 0;
+    while (*value) {
+        if (*value == '"' && fputc('"', file) == EOF) return 0;
+        if (fputc((unsigned char)*value++, file) == EOF) return 0;
+    }
+    return !quoted || fputc('"', file) != EOF;
+}
+
 int us_export_csv(const us_repository_t *repo, const char *directory, const char *filename) {
     char path[128];
     FILE *file;
     size_t i;
     int path_length;
+    int status = US_OK;
     if (!repo || !directory || !filename) {
         return US_ERR_ARGUMENT;
     }
@@ -29,14 +40,18 @@ int us_export_csv(const us_repository_t *repo, const char *directory, const char
     if (!file) {
         return US_ERR_IO;
     }
-    fputs("sku,name,price_cents,stock\n", file);
+    if (fputs("sku,name,price_cents,stock\n", file) == EOF) status = US_ERR_IO;
     for (i = 0; i < repo->count; ++i) {
-        fprintf(file, "%s,%s,%lld,%d\n", repo->products[i].sku,
-                repo->products[i].name, (long long)repo->products[i].price_cents,
-                repo->products[i].stock);
+        if (!write_csv_field(file, repo->products[i].sku) ||
+            fputc(',', file) == EOF || !write_csv_field(file, repo->products[i].name) ||
+            fprintf(file, ",%lld,%d\n", (long long)repo->products[i].price_cents,
+                    repo->products[i].stock) < 0) {
+            status = US_ERR_IO;
+            break;
+        }
     }
-    fclose(file);
-    return US_OK;
+    if (fclose(file) != 0) status = US_ERR_IO;
+    return status;
 }
 
 int us_backup_file(const char *source, const char *destination) {

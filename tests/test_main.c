@@ -8,6 +8,33 @@
 #include "unishop/storage.h"
 #include "unishop/files.h"
 
+/* Requirement: CSV fields preserve commas, quotes and newlines.
+ * Category: malformed/special characters. Input: product name with all three.
+ * Expected: US_OK and a quoted CSV field with doubled embedded quotes. */
+static void test_export_quotes_special_csv_fields(void) {
+    us_repository_t repo = {0};
+    const char *directory = getenv("TMPDIR");
+    char filename[64];
+    char path[512];
+    char actual[256] = {0};
+    FILE *file;
+    size_t count;
+    int status;
+    if (!directory) directory = ".";
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&repo.products[0], "SKU", "Tea, \"green\"\nleaf", 123, 2));
+    repo.count = 1;
+    MT_ASSERT_TRUE(snprintf(filename, sizeof(filename), "unishop-csv-%ld.csv", (long)getpid()) < (int)sizeof(filename));
+    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/%s", directory, filename) < (int)sizeof(path));
+    status = us_export_csv(&repo, directory, filename);
+    file = fopen(path, "rb");
+    count = file ? fread(actual, 1, sizeof(actual) - 1, file) : 0;
+    if (file) fclose(file);
+    remove(path);
+    MT_ASSERT_INT_EQ(US_OK, status);
+    MT_ASSERT_TRUE(count > 0);
+    MT_ASSERT_STR_EQ("sku,name,price_cents,stock\nSKU,\"Tea, \"\"green\"\"\nleaf\",123,2\n", actual);
+}
+
 /* Requirement: export filenames cannot escape the selected directory.
  * Category: security. Input: parent-relative filename and valid repository.
  * Expected: US_ERR_ARGUMENT; no file is created outside the directory. */
@@ -915,6 +942,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
 }
 
 int main(void) {
+    MT_RUN(test_export_quotes_special_csv_fields);
     MT_RUN(test_export_rejects_parent_directory_filename);
     MT_RUN(test_export_rejects_oversized_path);
     MT_RUN(test_backup_rejects_source_path_alias);
