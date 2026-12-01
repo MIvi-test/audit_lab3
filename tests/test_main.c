@@ -8,6 +8,43 @@
 #include "unishop/storage.h"
 #include "unishop/files.h"
 
+/* Requirement: CSV formula prefixes must be escaped. Category: security.
+ * Inputs: names beginning with =, +, -, and @. Expected: US_OK and each
+ * exported name is prefixed with an apostrophe to prevent formula evaluation. */
+static void test_export_escapes_formula_prefixes(void) {
+    static const char *names[] = {
+        "=1+1", /* '=': prefix with apostrophe. */
+        "+cmd", /* '+': prefix with apostrophe. */
+        "-cmd", /* '-': prefix with apostrophe. */
+        "@cmd"  /* '@': prefix with apostrophe. */
+    };
+    static const char expected[] = "sku,name,price_cents,stock\n"
+        "SKU0,'=1+1,100,1\nSKU1,'+cmd,100,1\n"
+        "SKU2,'-cmd,100,1\nSKU3,'@cmd,100,1\n";
+    us_repository_t repo = {0};
+    const char *directory = getenv("TMPDIR");
+    char filename[64], path[512], sku[16], actual[512] = {0};
+    FILE *file;
+    size_t i, count;
+    int status;
+    if (!directory) directory = ".";
+    for (i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
+        MT_ASSERT_TRUE(snprintf(sku, sizeof(sku), "SKU%zu", i) < (int)sizeof(sku));
+        MT_ASSERT_INT_EQ(US_OK, us_product_init(&repo.products[i], sku, names[i], 100, 1));
+    }
+    repo.count = sizeof(names) / sizeof(names[0]);
+    MT_ASSERT_TRUE(snprintf(filename, sizeof(filename), "unishop-formula-%ld.csv", (long)getpid()) < (int)sizeof(filename));
+    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/%s", directory, filename) < (int)sizeof(path));
+    status = us_export_csv(&repo, directory, filename);
+    file = fopen(path, "rb");
+    count = file ? fread(actual, 1, sizeof(actual) - 1, file) : 0;
+    if (file) fclose(file);
+    remove(path);
+    MT_ASSERT_INT_EQ(US_OK, status);
+    MT_ASSERT_TRUE(count > 0);
+    MT_ASSERT_STR_EQ(expected, actual);
+}
+
 /* Requirement: CSV fields preserve commas, quotes and newlines.
  * Category: malformed/special characters. Input: product name with all three.
  * Expected: US_OK and a quoted CSV field with doubled embedded quotes. */
@@ -942,6 +979,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
 }
 
 int main(void) {
+    MT_RUN(test_export_escapes_formula_prefixes);
     MT_RUN(test_export_quotes_special_csv_fields);
     MT_RUN(test_export_rejects_parent_directory_filename);
     MT_RUN(test_export_rejects_oversized_path);

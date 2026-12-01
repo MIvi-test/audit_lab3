@@ -12,6 +12,7 @@
 static int write_csv_field(FILE *file, const char *value) {
     int quoted = strpbrk(value, ",\"\r\n") != NULL;
     if (quoted && fputc('"', file) == EOF) return 0;
+    if (*value && strchr("=+-@", *value) && fputc('\'', file) == EOF) return 0;
     while (*value) {
         if (*value == '"' && fputc('"', file) == EOF) return 0;
         if (fputc((unsigned char)*value++, file) == EOF) return 0;
