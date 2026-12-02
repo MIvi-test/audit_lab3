@@ -185,6 +185,39 @@ static void test_integration_import_then_export_formula(void) {
     MT_ASSERT_INT_EQ(0, rmdir(directory));
 }
 
+/* Requirement: imported product fields are escaped correctly in CSV (C-068).
+ * Category: integration/normal. Input: parsed record with a quote in its name.
+ * Expected: parsing and repository insertion succeed; CSV doubles the quote,
+ * encloses the name in quotes and preserves the other logical field values. */
+static void test_integration_import_then_export_quoted_name(void) {
+    static const char input[] = "SKU,Desk \"large\",123,4";
+    static const char expected[] = "sku,name,price_cents,stock\nSKU,\"Desk \"\"large\"\"\",123,4\n";
+    us_product_t product = {0};
+    us_repository_t repo = {0};
+    const char *temporary = getenv("TMPDIR");
+    char directory[256], path[300], actual[128] = {0};
+    FILE *file;
+    size_t read_count;
+    int close_status;
+    if (!temporary) temporary = "/tmp";
+    MT_ASSERT_TRUE(snprintf(directory, sizeof(directory), "%s/import-quote-XXXXXX", temporary) < (int)sizeof(directory));
+    MT_ASSERT_TRUE(mkdtemp(directory) != NULL);
+    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/out.csv", directory) < (int)sizeof(path));
+    MT_ASSERT_INT_EQ(US_OK, us_parse_product_line((const uint8_t *)input, sizeof(input) - 1, &product));
+    MT_ASSERT_STR_EQ("Desk \"large\"", product.name);
+    MT_ASSERT_INT_EQ(US_OK, us_repository_put(&repo, &product));
+    MT_ASSERT_INT_EQ(US_OK, us_export_csv(&repo, directory, "out.csv"));
+    file = fopen(path, "rb");
+    MT_ASSERT_TRUE(file != NULL);
+    read_count = fread(actual, 1, sizeof(actual), file);
+    close_status = fclose(file);
+    MT_ASSERT_INT_EQ(sizeof(expected) - 1, read_count);
+    MT_ASSERT_INT_EQ(0, close_status);
+    MT_ASSERT_TRUE(memcmp(actual, expected, sizeof(expected) - 1) == 0);
+    MT_ASSERT_INT_EQ(0, unlink(path));
+    MT_ASSERT_INT_EQ(0, rmdir(directory));
+}
+
 /* Requirement: normalize usernames and enforce password policy (C-029–C-032).
  * Category: module/security and boundary. Input: Student/Abcd1234, duplicate
  * student/Student, then the three explicitly invalid passwords. Expected:
@@ -195,18 +228,25 @@ static void test_auth_unit_exact_name_and_password_conditions(void) {
         /* Letters without digits. */ "abcdefghi",
         /* Digits without letters. */ "123456789"
     };
-    us_auth_t auth = {0}, reverse = {0};
+    us_auth_t auth = {0}, reverse = {0}, before;
     size_t i;
     MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "Student", "Abcd1234", "a@example.invalid"));
     MT_ASSERT_STR_EQ("student", auth.users[0].username);
+    before = auth;
     MT_ASSERT_INT_EQ(US_ERR_STATE, us_auth_register(&auth, "student", "Abcd1234", "b@example.invalid"));
+    MT_ASSERT_TRUE(memcmp(&auth, &before, sizeof(auth)) == 0);
     MT_ASSERT_INT_EQ(US_ERR_STATE, us_auth_register(&auth, "Student", "Abcd1234", "b@example.invalid"));
+    MT_ASSERT_TRUE(memcmp(&auth, &before, sizeof(auth)) == 0);
     MT_ASSERT_INT_EQ(US_OK, us_auth_register(&reverse, "student", "Abcd1234", "a@example.invalid"));
+    before = reverse;
     MT_ASSERT_INT_EQ(US_ERR_STATE, us_auth_register(&reverse, "Student", "Abcd1234", "b@example.invalid"));
+    MT_ASSERT_TRUE(memcmp(&reverse, &before, sizeof(reverse)) == 0);
     MT_ASSERT_INT_EQ(1, reverse.count);
+    before = auth;
     for (i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i) {
         MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_register(&auth, "other", invalid[i], "b@example.invalid"));
         MT_ASSERT_INT_EQ(1, auth.count);
+        MT_ASSERT_TRUE(memcmp(&auth, &before, sizeof(auth)) == 0);
     }
 }
 
@@ -386,6 +426,86 @@ static void test_auth_unit_rejects_missing_arguments(void) {
     MT_ASSERT_STR_EQ("KEEP", token);
 }
 
+/* Requirement: public functions handle missing mandatory pointers safely (C-063).
+ * Category: negative. Inputs: NULL product, SKU, name, repository or order.
+ * Expected: product operations reject arguments without changing the product;
+ * lookup returns NULL, void initializers return safely, and order actions fail. */
+static void test_public_api_remaining_null_arguments(void) {
+    us_product_t product;
+    us_product_t before;
+    us_repository_t repo = {0};
+    memset(&product, 0, sizeof(product));
+    strcpy(product.sku, "KEEP");
+    strcpy(product.name, "Item");
+    product.price_cents = 12;
+    product.stock = 3;
+    memcpy(&before, &product, sizeof(before));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_init(NULL, "A", "Item", 1, 1));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_init(&product, NULL, "Item", 1, 1));
+    MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_init(&product, "A", NULL, 1, 1));
+    MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_reserve(NULL, 1));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_release(NULL, 1));
+    MT_ASSERT_TRUE(us_repository_find(NULL, "A") == NULL);
+    MT_ASSERT_TRUE(us_repository_find(&repo, NULL) == NULL);
+    us_auth_init(NULL);
+    us_repository_init(NULL);
+    MT_ASSERT_TRUE(us_order_pay(NULL) < 0);
+    MT_ASSERT_TRUE(us_order_ship(NULL) < 0);
+    MT_ASSERT_TRUE(us_order_cancel(NULL) < 0);
+}
+
+/* Requirement: initialization creates empty authentication and repository stores.
+ * Category: module/state transition. Input: stores with nonzero counts.
+ * Expected: both counts become zero and neither initializer dereferences NULL. */
+static void test_store_initializers_reset_counts(void) {
+    us_auth_t auth = {0};
+    us_repository_t repo = {0};
+    auth.count = 2;
+    repo.count = 3;
+    us_auth_init(&auth);
+    us_repository_init(&repo);
+    MT_ASSERT_INT_EQ(0, auth.count);
+    MT_ASSERT_INT_EQ(0, repo.count);
+}
+
+/* Requirement: summing valid nonnegative lines must reject int64 overflow.
+ * Category: module/boundary. Input: prices INT64_MAX and 1, each quantity 1.
+ * Expected: US_ERR_RANGE; both lines and products remain unchanged. */
+static void test_cart_unit_rejects_subtotal_addition_overflow(void) {
+    us_product_t first = {.sku = "A", .name = "Item", .price_cents = INT64_MAX, .stock = 1};
+    us_product_t second = {.sku = "B", .name = "Item", .price_cents = 1, .stock = 1};
+    us_cart_t cart = {.lines = {{&first, 1}, {&second, 1}}, .count = 2};
+    us_cart_t before;
+    memcpy(&before, &cart, sizeof(before));
+    MT_ASSERT_TRUE(us_cart_subtotal(&cart) == US_ERR_RANGE);
+    MT_ASSERT_TRUE(memcmp(&cart, &before, sizeof(cart)) == 0);
+    MT_ASSERT_TRUE(first.price_cents == INT64_MAX && first.stock == 1);
+    MT_ASSERT_TRUE(second.price_cents == 1 && second.stock == 1);
+}
+
+/* Requirement: repository capacity must be enforced before accessing records.
+ * Category: module/invalid state. Input: count one beyond US_PRODUCTS_MAX.
+ * Expected: US_ERR_RANGE; repository and candidate product remain unchanged. */
+static void test_repository_unit_rejects_invalid_count(void) {
+    us_repository_t repo = {0};
+    us_repository_t before;
+    us_product_t product;
+    us_product_t product_before;
+    memset(&product, 0, sizeof(product));
+    strcpy(product.sku, "A");
+    strcpy(product.name, "Item");
+    product.price_cents = 1;
+    product.stock = 1;
+    repo.count = US_PRODUCTS_MAX + 1;
+    memcpy(&before, &repo, sizeof(before));
+    memcpy(&product_before, &product, sizeof(product_before));
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_repository_put(&repo, &product));
+    MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
+    MT_ASSERT_TRUE(memcmp(&product, &product_before, sizeof(product)) == 0);
+}
+
 /* Requirement: malformed stored password hashes must not authenticate.
  * Category: module/security, table. Input: short encoding, wrong prefix or
  * separator, non-hexadecimal salt and key. Expected: US_ERR_AUTH and one
@@ -451,16 +571,19 @@ static void test_repository_unit_empty_storage_round_trip(void) {
 }
 
 /* Requirement: malformed or incomplete storage must preserve repository data.
- * Category: module/malformed, table. Input: invalid version, invalid count,
- * trailing byte, and truncated header. Expected: error, unchanged count and SKU. */
+ * Category: module/malformed, table. Input: empty file, invalid magic, version
+ * or count, trailing byte and truncated header. Expected: US_ERR_IO for empty
+ * or truncated input, US_ERR_FORMAT otherwise; entire repository unchanged. */
 static void test_repository_unit_rejects_bad_empty_storage(void) {
     static const struct { unsigned char bytes[7]; size_t size; int status; } cases[] = {
+        /* Empty file. */ {{0}, 0, US_ERR_IO},
+        /* Invalid magic. */ {{'B', 'A', 'D', '!', 1, 0}, 6, US_ERR_FORMAT},
         /* Unsupported version. */ {{'U', 'S', 'H', 'P', 2, 0}, 6, US_ERR_FORMAT},
         /* Count exceeds capacity. */ {{'U', 'S', 'H', 'P', 1, US_PRODUCTS_MAX + 1}, 6, US_ERR_FORMAT},
         /* Unexpected trailing byte. */ {{'U', 'S', 'H', 'P', 1, 0, 'X'}, 7, US_ERR_FORMAT},
         /* Missing count. */ {{'U', 'S', 'H', 'P', 1}, 5, US_ERR_IO}
     };
-    us_repository_t repo = {0};
+    us_repository_t repo = {0}, before;
     const char *directory = getenv("TMPDIR");
     char path[512];
     size_t i;
@@ -472,12 +595,17 @@ static void test_repository_unit_rejects_bad_empty_storage(void) {
     MT_ASSERT_INT_EQ(0, close(fd));
     repo.count = 1;
     strcpy(repo.products[0].sku, "KEEP");
+    strcpy(repo.products[0].name, "Existing item");
+    repo.products[0].price_cents = 123;
+    repo.products[0].stock = 7;
+    before = repo;
     for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
         FILE *file = fopen(path, "wb");
         MT_ASSERT_TRUE(file != NULL);
         MT_ASSERT_INT_EQ(cases[i].size, fwrite(cases[i].bytes, 1, cases[i].size, file));
         MT_ASSERT_INT_EQ(0, fclose(file));
         MT_ASSERT_INT_EQ(cases[i].status, us_repository_load(&repo, path));
+        MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
         MT_ASSERT_INT_EQ(1, repo.count);
         MT_ASSERT_STR_EQ("KEEP", repo.products[0].sku);
     }
@@ -998,26 +1126,76 @@ static void test_auth_register_rejects_full_store(void) {
  * Category: boundary. Input: username or email at its array capacity.
  * Expected: US_ERR_RANGE and the entire authentication store is unchanged. */
 static void test_auth_register_rejects_oversized_username(void) {
-    us_auth_t auth = {0};
-    us_auth_t before = auth;
+    struct { unsigned char left[16]; us_auth_t auth; unsigned char right[16]; } state = {0};
+    unsigned char before[sizeof(state)];
     char username[US_USER_MAX + 1];
+    memset(state.left, 0x5a, sizeof(state.left));
+    memset(state.right, 0x5a, sizeof(state.right));
+    memcpy(before, &state, sizeof(state));
     memset(username, 'u', sizeof(username) - 1);
     username[sizeof(username) - 1] = '\0';
-    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_register(&auth, username, "abc12345", "a@example.invalid"));
-    MT_ASSERT_TRUE(memcmp(&auth, &before, sizeof(auth)) == 0);
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_register(&state.auth, username, "abc12345", "a@example.invalid"));
+    MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
+}
+
+/* Requirement: maximum fitting authentication fields are accepted safely.
+ * Category: boundary. Input: username and email one byte below array capacity.
+ * Expected: US_OK, exact stored values, one user and unchanged adjacent guards. */
+static void test_auth_register_accepts_maximum_fields(void) {
+    struct { unsigned char before[16]; us_auth_t auth; unsigned char after[16]; } state = {0};
+    unsigned char guard[16];
+    char username[US_USER_MAX];
+    char email[US_EMAIL_MAX];
+    memset(guard, 0x5a, sizeof(guard));
+    memcpy(state.before, guard, sizeof(guard));
+    memcpy(state.after, guard, sizeof(guard));
+    memset(username, 'u', sizeof(username) - 1);
+    username[sizeof(username) - 1] = '\0';
+    memset(email, 'e', sizeof(email) - 1);
+    email[sizeof(email) - 1] = '\0';
+    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&state.auth, username, "abc12345", email));
+    MT_ASSERT_INT_EQ(1, state.auth.count);
+    MT_ASSERT_TRUE(strcmp(username, state.auth.users[0].username) == 0);
+    MT_ASSERT_TRUE(strcmp(email, state.auth.users[0].email) == 0);
+    MT_ASSERT_TRUE(memcmp(state.before, guard, sizeof(guard)) == 0);
+    MT_ASSERT_TRUE(memcmp(state.after, guard, sizeof(guard)) == 0);
 }
 
 /* Requirement: oversized strings are rejected without buffer overflow.
  * Category: boundary. Input: email length equals its array capacity.
  * Expected: US_ERR_RANGE and the authentication store is unchanged. */
 static void test_auth_register_rejects_oversized_email(void) {
-    us_auth_t auth = {0};
-    us_auth_t before = auth;
+    struct { unsigned char left[16]; us_auth_t auth; unsigned char right[16]; } state = {0};
+    unsigned char before[sizeof(state)];
     char email[US_EMAIL_MAX + 1];
+    memset(state.left, 0x5a, sizeof(state.left));
+    memset(state.right, 0x5a, sizeof(state.right));
+    memcpy(before, &state, sizeof(state));
     memset(email, 'e', sizeof(email) - 1);
     email[sizeof(email) - 1] = '\0';
-    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_register(&auth, "alice", "abc12345", email));
-    MT_ASSERT_TRUE(memcmp(&auth, &before, sizeof(auth)) == 0);
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_register(&state.auth, "alice", "abc12345", email));
+    MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
+}
+
+/* Requirement: oversized product strings do not modify destination or guards (C-004).
+ * Category: boundary, table. Inputs: SKU length US_SKU_MAX or name length US_NAME_MAX.
+ * Expected: US_ERR_RANGE and the destination and adjacent guard bytes unchanged. */
+static void test_product_oversized_strings_preserve_guards(void) {
+    struct { unsigned char left[16]; us_product_t product; unsigned char right[16]; } state = {0};
+    unsigned char before[sizeof(state)];
+    char sku[US_SKU_MAX + 1], name[US_NAME_MAX + 1];
+    memset(state.left, 0x5a, sizeof(state.left));
+    memset(state.right, 0x5a, sizeof(state.right));
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&state.product, "A", "Item", 100, 1));
+    memcpy(before, &state, sizeof(state));
+    memset(sku, 'A', sizeof(sku) - 1); sku[sizeof(sku) - 1] = '\0';
+    memset(name, 'N', sizeof(name) - 1); name[sizeof(name) - 1] = '\0';
+    /* SKU at capacity must be rejected. */
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_init(&state.product, sku, "Item", 100, 1));
+    MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
+    /* Name at capacity must be rejected. */
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_init(&state.product, "A", name, 100, 1));
+    MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
 }
 
 /* Requirement: strings never overflow caller buffers. Category: boundary.
@@ -1076,20 +1254,24 @@ static void test_auth_reset_token_is_single_use(void) {
     MT_ASSERT_TRUE(memcmp(&auth.users[0], &after_first, sizeof(after_first)) == 0);
 }
 
-/* Requirement: passwords must not appear in output or error logs.
- * Category: security. Input: failed login with a unique dummy password.
- * Expected: US_ERR_AUTH and neither stdout nor stderr contains the password. */
+/* Requirement: passwords and reset tokens do not appear in output (C-043).
+ * Category: security. Input: registration, successful and failed login, token
+ * issuance, failed and successful reset using dummy credentials. Expected:
+ * the appropriate status for each operation and no secret in captured streams. */
 static void test_auth_failure_does_not_log_password(void) {
     us_auth_t auth = {0};
     FILE *capture;
-    int saved_stdout, saved_stderr, status;
+    int saved_stdout, saved_stderr, status[6];
     int capture_fd;
     size_t count;
     char output[1024] = {0};
     char path[512];
+    char token[US_TOKEN_MAX] = {0};
     const char *directory = getenv("TMPDIR");
     const char *dummy = "dummy-secret-4827";
-    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
+    const char *initial = "initial-secret-4827";
+    const char *replacement = "replacement-secret-4827";
+    const char *bad_token = "dummy-token-4827";
     if (!directory) directory = ".";
     MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/unishop-capture-XXXXXX", directory) < (int)sizeof(path));
     capture_fd = mkstemp(path);
@@ -1117,7 +1299,12 @@ static void test_auth_failure_does_not_log_password(void) {
         fclose(capture);
         MT_ASSERT_TRUE(0);
     }
-    status = us_auth_login(&auth, "alice", dummy, 100);
+    status[0] = us_auth_register(&auth, "alice", initial, "a@example.invalid");
+    status[1] = us_auth_login(&auth, "alice", dummy, 100);
+    status[2] = us_auth_login(&auth, "alice", initial, 100);
+    status[3] = us_auth_issue_reset(&auth, "alice", 100, token, sizeof(token));
+    status[4] = us_auth_reset_password(&auth, "alice", bad_token, replacement, 101);
+    status[5] = us_auth_reset_password(&auth, "alice", token, replacement, 101);
     fflush(stdout);
     fflush(stderr);
     dup2(saved_stdout, STDOUT_FILENO);
@@ -1129,10 +1316,21 @@ static void test_auth_failure_does_not_log_password(void) {
         MT_ASSERT_TRUE(0);
     }
     count = fread(output, 1, sizeof(output) - 1, capture);
+    status[0] = status[0] == US_OK && !ferror(capture) && feof(capture) ? US_OK : US_ERR_IO;
     fclose(capture);
     output[count] = '\0';
-    MT_ASSERT_INT_EQ(US_ERR_AUTH, status);
+    MT_ASSERT_INT_EQ(US_OK, status[0]);
+    MT_ASSERT_INT_EQ(US_ERR_AUTH, status[1]);
+    MT_ASSERT_INT_EQ(US_OK, status[2]);
+    MT_ASSERT_INT_EQ(US_OK, status[3]);
+    MT_ASSERT_INT_EQ(US_ERR_AUTH, status[4]);
+    MT_ASSERT_INT_EQ(US_OK, status[5]);
+    MT_ASSERT_TRUE(token[0] != '\0');
     MT_ASSERT_TRUE(strstr(output, dummy) == NULL);
+    MT_ASSERT_TRUE(strstr(output, initial) == NULL);
+    MT_ASSERT_TRUE(strstr(output, replacement) == NULL);
+    MT_ASSERT_TRUE(strstr(output, bad_token) == NULL);
+    MT_ASSERT_TRUE(strstr(output, token) == NULL);
 }
 
 /* Requirement: successful authentication resets failed attempts.
@@ -2104,6 +2302,7 @@ static void test_repository_enforces_capacity(void) {
         (void)snprintf(sku, sizeof(sku), "P%zu", i);
         MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, sku, "Item", 100, 5));
         MT_ASSERT_INT_EQ(US_OK, us_repository_put(&guarded.repo, &product));
+        MT_ASSERT_INT_EQ(i + 1, guarded.repo.count);
     }
     MT_ASSERT_INT_EQ(US_PRODUCTS_MAX, guarded.repo.count);
     MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "P0", "Updated", 200, 4));
@@ -2366,6 +2565,7 @@ int main(void) {
     MT_RUN_UNIT(test_auth_crypto_verification_failure_preserves_state);
 #endif
     MT_RUN(test_integration_import_then_export_formula);
+    MT_RUN(test_integration_import_then_export_quoted_name);
     MT_RUN_UNIT(test_auth_unit_exact_name_and_password_conditions);
     MT_RUN_UNIT(test_auth_unit_token_tiny_output_sizes);
     MT_RUN_UNIT(test_cart_unit_add_two_to_empty);
@@ -2376,6 +2576,10 @@ int main(void) {
     MT_RUN_UNIT(test_cart_unit_repeated_remove_from_empty);
     MT_RUN_UNIT(test_cart_unit_subtotal_six_billion);
     MT_RUN_UNIT(test_auth_unit_rejects_missing_arguments);
+    MT_RUN_UNIT(test_public_api_remaining_null_arguments);
+    MT_RUN_UNIT(test_store_initializers_reset_counts);
+    MT_RUN_UNIT(test_cart_unit_rejects_subtotal_addition_overflow);
+    MT_RUN_UNIT(test_repository_unit_rejects_invalid_count);
     MT_RUN_UNIT(test_auth_unit_rejects_malformed_password_hash);
     MT_RUN_UNIT(test_repository_unit_empty_storage_round_trip);
     MT_RUN_UNIT(test_repository_unit_rejects_bad_empty_storage);
@@ -2401,6 +2605,7 @@ int main(void) {
     MT_RUN_UNIT(test_auth_username_case_normalization);
     MT_RUN_UNIT(test_auth_register_rejects_full_store);
     MT_RUN_UNIT(test_auth_register_rejects_oversized_username);
+    MT_RUN_UNIT(test_auth_register_accepts_maximum_fields);
     MT_RUN_UNIT(test_auth_register_rejects_oversized_email);
     MT_RUN_UNIT(test_auth_issue_reset_rejects_small_output);
     MT_RUN_UNIT(test_auth_reset_token_expiration_boundary);
@@ -2432,6 +2637,7 @@ int main(void) {
     MT_RUN_UNIT(test_product_rejects_empty_sku);
     MT_RUN_UNIT(test_product_init_price_boundary);
     MT_RUN_UNIT(test_product_init_string_boundaries);
+    MT_RUN_UNIT(test_product_oversized_strings_preserve_guards);
     MT_RUN_UNIT(test_product_init_rejects_long_name);
     MT_RUN(test_regular_cart_subtotal);
     MT_RUN(test_regular_total);

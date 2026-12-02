@@ -1,0 +1,42 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index cf145ae..057020a 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -1007,6 +1007,29 @@ static void test_auth_register_rejects_oversized_username(void) {
+     MT_ASSERT_TRUE(memcmp(&auth, &before, sizeof(auth)) == 0);
+ }
+ 
++/* Requirement: maximum fitting authentication fields are accepted safely.
++ * Category: boundary. Input: username and email one byte below array capacity.
++ * Expected: US_OK, exact stored values, one user and unchanged adjacent guards. */
++static void test_auth_register_accepts_maximum_fields(void) {
++    struct { unsigned char before[16]; us_auth_t auth; unsigned char after[16]; } state = {0};
++    unsigned char guard[16];
++    char username[US_USER_MAX];
++    char email[US_EMAIL_MAX];
++    memset(guard, 0x5a, sizeof(guard));
++    memcpy(state.before, guard, sizeof(guard));
++    memcpy(state.after, guard, sizeof(guard));
++    memset(username, 'u', sizeof(username) - 1);
++    username[sizeof(username) - 1] = '\0';
++    memset(email, 'e', sizeof(email) - 1);
++    email[sizeof(email) - 1] = '\0';
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&state.auth, username, "abc12345", email));
++    MT_ASSERT_INT_EQ(1, state.auth.count);
++    MT_ASSERT_TRUE(strcmp(username, state.auth.users[0].username) == 0);
++    MT_ASSERT_TRUE(strcmp(email, state.auth.users[0].email) == 0);
++    MT_ASSERT_TRUE(memcmp(state.before, guard, sizeof(guard)) == 0);
++    MT_ASSERT_TRUE(memcmp(state.after, guard, sizeof(guard)) == 0);
++}
++
+ /* Requirement: oversized strings are rejected without buffer overflow.
+  * Category: boundary. Input: email length equals its array capacity.
+  * Expected: US_ERR_RANGE and the authentication store is unchanged. */
+@@ -2401,6 +2424,7 @@ int main(void) {
+     MT_RUN_UNIT(test_auth_username_case_normalization);
+     MT_RUN_UNIT(test_auth_register_rejects_full_store);
+     MT_RUN_UNIT(test_auth_register_rejects_oversized_username);
++    MT_RUN_UNIT(test_auth_register_accepts_maximum_fields);
+     MT_RUN_UNIT(test_auth_register_rejects_oversized_email);
+     MT_RUN_UNIT(test_auth_issue_reset_rejects_small_output);
+     MT_RUN_UNIT(test_auth_reset_token_expiration_boundary);

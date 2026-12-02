@@ -1,0 +1,40 @@
+==213== Memcheck, a memory error detector
+==213== Copyright (C) 2002-2026, and GNU GPL'd, by Julian Seward et al.
+==213== Using Valgrind-3.27.1 and LibVEX; rerun with -h for copyright info
+==213== Command: /scratch/build/unishop_tests
+==213== 
+==213== Conditional jump or move depends on uninitialised value(s)
+==213==    at 0x484F77E: bcmp (vg_replace_strmem.c:1237)
+==213==    by 0x40415C: test_public_api_remaining_null_arguments (test_main.c:440)
+==213==    by 0x415163: main (test_main.c:2552)
+==213==  Uninitialised value was created by a stack allocation
+==213==    at 0x403F83: test_public_api_remaining_null_arguments (test_main.c:433)
+==213== 
+==213== Conditional jump or move depends on uninitialised value(s)
+==213==    at 0x484F77E: bcmp (vg_replace_strmem.c:1237)
+==213==    by 0x40421B: test_public_api_remaining_null_arguments (test_main.c:442)
+==213==    by 0x415163: main (test_main.c:2552)
+==213==  Uninitialised value was created by a stack allocation
+==213==    at 0x403F83: test_public_api_remaining_null_arguments (test_main.c:433)
+==213== 
+==213== Conditional jump or move depends on uninitialised value(s)
+==213==    at 0x484F77E: bcmp (vg_replace_strmem.c:1237)
+==213==    by 0x404A7D: test_repository_unit_rejects_invalid_count (test_main.c:496)
+==213==    by 0x4151AE: main (test_main.c:2553)
+==213==  Uninitialised value was created by a stack allocation
+==213==    at 0x404853: test_repository_unit_rejects_invalid_count (test_main.c:487)
+==213== 
+/src/tests/test_main.c:897: assertion failed: waited == child && WIFEXITED(child_status) && WEXITSTATUS(child_status) == 0
+[PASS] test_public_api_remaining_null_arguments
+[PASS] test_repository_unit_rejects_invalid_count
+[FAIL] test_repository_save_preserves_file_on_write_failure
+3 tests, 1 failures
+==213== 
+==213== HEAP SUMMARY:
+==213==     in use at exit: 0 bytes in 0 blocks
+==213==   total heap usage: 6 allocs, 6 frees, 13,285 bytes allocated
+==213== 
+==213== All heap blocks were freed -- no leaks are possible
+==213== 
+==213== For lists of detected and suppressed errors, rerun with: -s
+==213== ERROR SUMMARY: 3 errors from 3 contexts (suppressed: 0 from 0)

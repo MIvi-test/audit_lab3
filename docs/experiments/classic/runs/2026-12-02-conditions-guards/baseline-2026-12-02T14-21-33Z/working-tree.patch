@@ -1,0 +1,132 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index cf145ae..e2d22a8 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -195,18 +195,25 @@ static void test_auth_unit_exact_name_and_password_conditions(void) {
+         /* Letters without digits. */ "abcdefghi",
+         /* Digits without letters. */ "123456789"
+     };
+-    us_auth_t auth = {0}, reverse = {0};
++    us_auth_t auth = {0}, reverse = {0}, before;
+     size_t i;
+     MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "Student", "Abcd1234", "a@example.invalid"));
+     MT_ASSERT_STR_EQ("student", auth.users[0].username);
++    before = auth;
+     MT_ASSERT_INT_EQ(US_ERR_STATE, us_auth_register(&auth, "student", "Abcd1234", "b@example.invalid"));
++    MT_ASSERT_TRUE(memcmp(&auth, &before, sizeof(auth)) == 0);
+     MT_ASSERT_INT_EQ(US_ERR_STATE, us_auth_register(&auth, "Student", "Abcd1234", "b@example.invalid"));
++    MT_ASSERT_TRUE(memcmp(&auth, &before, sizeof(auth)) == 0);
+     MT_ASSERT_INT_EQ(US_OK, us_auth_register(&reverse, "student", "Abcd1234", "a@example.invalid"));
++    before = reverse;
+     MT_ASSERT_INT_EQ(US_ERR_STATE, us_auth_register(&reverse, "Student", "Abcd1234", "b@example.invalid"));
++    MT_ASSERT_TRUE(memcmp(&reverse, &before, sizeof(reverse)) == 0);
+     MT_ASSERT_INT_EQ(1, reverse.count);
++    before = auth;
+     for (i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i) {
+         MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_register(&auth, "other", invalid[i], "b@example.invalid"));
+         MT_ASSERT_INT_EQ(1, auth.count);
++        MT_ASSERT_TRUE(memcmp(&auth, &before, sizeof(auth)) == 0);
+     }
+ }
+ 
+@@ -998,26 +1005,76 @@ static void test_auth_register_rejects_full_store(void) {
+  * Category: boundary. Input: username or email at its array capacity.
+  * Expected: US_ERR_RANGE and the entire authentication store is unchanged. */
+ static void test_auth_register_rejects_oversized_username(void) {
+-    us_auth_t auth = {0};
+-    us_auth_t before = auth;
++    struct { unsigned char left[16]; us_auth_t auth; unsigned char right[16]; } state = {0};
++    unsigned char before[sizeof(state)];
+     char username[US_USER_MAX + 1];
++    memset(state.left, 0x5a, sizeof(state.left));
++    memset(state.right, 0x5a, sizeof(state.right));
++    memcpy(before, &state, sizeof(state));
+     memset(username, 'u', sizeof(username) - 1);
+     username[sizeof(username) - 1] = '\0';
+-    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_register(&auth, username, "abc12345", "a@example.invalid"));
+-    MT_ASSERT_TRUE(memcmp(&auth, &before, sizeof(auth)) == 0);
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_register(&state.auth, username, "abc12345", "a@example.invalid"));
++    MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
++}
++
++/* Requirement: maximum fitting authentication fields are accepted safely.
++ * Category: boundary. Input: username and email one byte below array capacity.
++ * Expected: US_OK, exact stored values, one user and unchanged adjacent guards. */
++static void test_auth_register_accepts_maximum_fields(void) {
++    struct { unsigned char before[16]; us_auth_t auth; unsigned char after[16]; } state = {0};
++    unsigned char guard[16];
++    char username[US_USER_MAX];
++    char email[US_EMAIL_MAX];
++    memset(guard, 0x5a, sizeof(guard));
++    memcpy(state.before, guard, sizeof(guard));
++    memcpy(state.after, guard, sizeof(guard));
++    memset(username, 'u', sizeof(username) - 1);
++    username[sizeof(username) - 1] = '\0';
++    memset(email, 'e', sizeof(email) - 1);
++    email[sizeof(email) - 1] = '\0';
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&state.auth, username, "abc12345", email));
++    MT_ASSERT_INT_EQ(1, state.auth.count);
++    MT_ASSERT_TRUE(strcmp(username, state.auth.users[0].username) == 0);
++    MT_ASSERT_TRUE(strcmp(email, state.auth.users[0].email) == 0);
++    MT_ASSERT_TRUE(memcmp(state.before, guard, sizeof(guard)) == 0);
++    MT_ASSERT_TRUE(memcmp(state.after, guard, sizeof(guard)) == 0);
+ }
+ 
+ /* Requirement: oversized strings are rejected without buffer overflow.
+  * Category: boundary. Input: email length equals its array capacity.
+  * Expected: US_ERR_RANGE and the authentication store is unchanged. */
+ static void test_auth_register_rejects_oversized_email(void) {
+-    us_auth_t auth = {0};
+-    us_auth_t before = auth;
++    struct { unsigned char left[16]; us_auth_t auth; unsigned char right[16]; } state = {0};
++    unsigned char before[sizeof(state)];
+     char email[US_EMAIL_MAX + 1];
++    memset(state.left, 0x5a, sizeof(state.left));
++    memset(state.right, 0x5a, sizeof(state.right));
++    memcpy(before, &state, sizeof(state));
+     memset(email, 'e', sizeof(email) - 1);
+     email[sizeof(email) - 1] = '\0';
+-    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_register(&auth, "alice", "abc12345", email));
+-    MT_ASSERT_TRUE(memcmp(&auth, &before, sizeof(auth)) == 0);
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_register(&state.auth, "alice", "abc12345", email));
++    MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
++}
++
++/* Requirement: oversized product strings do not modify destination or guards (C-004).
++ * Category: boundary, table. Inputs: SKU length US_SKU_MAX or name length US_NAME_MAX.
++ * Expected: US_ERR_RANGE and the destination and adjacent guard bytes unchanged. */
++static void test_product_oversized_strings_preserve_guards(void) {
++    struct { unsigned char left[16]; us_product_t product; unsigned char right[16]; } state = {0};
++    unsigned char before[sizeof(state)];
++    char sku[US_SKU_MAX + 1], name[US_NAME_MAX + 1];
++    memset(state.left, 0x5a, sizeof(state.left));
++    memset(state.right, 0x5a, sizeof(state.right));
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&state.product, "A", "Item", 100, 1));
++    memcpy(before, &state, sizeof(state));
++    memset(sku, 'A', sizeof(sku) - 1); sku[sizeof(sku) - 1] = '\0';
++    memset(name, 'N', sizeof(name) - 1); name[sizeof(name) - 1] = '\0';
++    /* SKU at capacity must be rejected. */
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_init(&state.product, sku, "Item", 100, 1));
++    MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
++    /* Name at capacity must be rejected. */
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_init(&state.product, "A", name, 100, 1));
++    MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
+ }
+ 
+ /* Requirement: strings never overflow caller buffers. Category: boundary.
+@@ -2401,6 +2458,7 @@ int main(void) {
+     MT_RUN_UNIT(test_auth_username_case_normalization);
+     MT_RUN_UNIT(test_auth_register_rejects_full_store);
+     MT_RUN_UNIT(test_auth_register_rejects_oversized_username);
++    MT_RUN_UNIT(test_auth_register_accepts_maximum_fields);
+     MT_RUN_UNIT(test_auth_register_rejects_oversized_email);
+     MT_RUN_UNIT(test_auth_issue_reset_rejects_small_output);
+     MT_RUN_UNIT(test_auth_reset_token_expiration_boundary);
+@@ -2432,6 +2490,7 @@ int main(void) {
+     MT_RUN_UNIT(test_product_rejects_empty_sku);
+     MT_RUN_UNIT(test_product_init_price_boundary);
+     MT_RUN_UNIT(test_product_init_string_boundaries);
++    MT_RUN_UNIT(test_product_oversized_strings_preserve_guards);
+     MT_RUN_UNIT(test_product_init_rejects_long_name);
+     MT_RUN(test_regular_cart_subtotal);
+     MT_RUN(test_regular_total);

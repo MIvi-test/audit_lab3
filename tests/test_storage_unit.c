@@ -131,7 +131,7 @@ static void test_storage_unit_rejects_bad_records(void) {
 
 /* Requirement: corrupted stored records never replace the active repository.
  * Category: module/malformed, table. Input: record field changed in a valid
- * file. Expected: US_ERR_FORMAT; original repository count and SKU preserved. */
+ * file. Expected: US_ERR_FORMAT; the entire populated repository is preserved. */
 static void test_storage_unit_rejects_corrupted_fields(void) {
     static const struct { long offset; unsigned char value; } cases[] = {
         /* Wrong record length. */ {6, 0},
@@ -144,7 +144,7 @@ static void test_storage_unit_rejects_corrupted_fields(void) {
         /* Embedded NUL in name. */ {25, 0},
         /* Test double rejects lowercase SKU. */ {22, 's'}
     };
-    us_repository_t source = {0}, loaded = {0};
+    us_repository_t source = {0}, loaded = {0}, before;
     const char *directory = getenv("TMPDIR");
     char path[512];
     size_t i;
@@ -159,6 +159,10 @@ static void test_storage_unit_rejects_corrupted_fields(void) {
     strcpy(source.products[0].name, "Item");
     loaded.count = 1;
     strcpy(loaded.products[0].sku, "KEEP");
+    strcpy(loaded.products[0].name, "Existing item");
+    loaded.products[0].price_cents = 123;
+    loaded.products[0].stock = 7;
+    before = loaded;
     for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
         FILE *file;
         MT_ASSERT_INT_EQ(US_OK, us_repository_save(&source, path));
@@ -168,6 +172,7 @@ static void test_storage_unit_rejects_corrupted_fields(void) {
         MT_ASSERT_TRUE(fputc(cases[i].value, file) != EOF);
         MT_ASSERT_INT_EQ(0, fclose(file));
         MT_ASSERT_INT_EQ(US_ERR_FORMAT, us_repository_load(&loaded, path));
+        MT_ASSERT_TRUE(memcmp(&loaded, &before, sizeof(loaded)) == 0);
         MT_ASSERT_INT_EQ(1, loaded.count);
         MT_ASSERT_STR_EQ("KEEP", loaded.products[0].sku);
     }
@@ -176,8 +181,8 @@ static void test_storage_unit_rejects_corrupted_fields(void) {
 
 /* Requirement: truncated records must not replace the active repository.
  * Category: module/malformed, table. Input: valid record truncated during its
- * length, numeric fields, SKU or name. Expected: US_ERR_IO and unchanged SKU
- * and count in the active repository. */
+ * length, numeric fields, SKU or name. Expected: US_ERR_IO and the entire
+ * populated active repository remains unchanged. */
 static void test_storage_unit_rejects_truncated_record(void) {
     static const off_t sizes[] = {
         /* Missing record length. */ 6,
@@ -192,7 +197,7 @@ static void test_storage_unit_rejects_truncated_record(void) {
         /* Partial SKU. */ 23,
         /* Partial name. */ 26
     };
-    us_repository_t source = {0}, loaded = {0};
+    us_repository_t source = {0}, loaded = {0}, before;
     const char *directory = getenv("TMPDIR");
     char path[512];
     size_t i;
@@ -207,10 +212,15 @@ static void test_storage_unit_rejects_truncated_record(void) {
     strcpy(source.products[0].name, "Item");
     loaded.count = 1;
     strcpy(loaded.products[0].sku, "KEEP");
+    strcpy(loaded.products[0].name, "Existing item");
+    loaded.products[0].price_cents = 123;
+    loaded.products[0].stock = 7;
+    before = loaded;
     for (i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i) {
         MT_ASSERT_INT_EQ(US_OK, us_repository_save(&source, path));
         MT_ASSERT_INT_EQ(0, truncate(path, sizes[i]));
         MT_ASSERT_INT_EQ(US_ERR_IO, us_repository_load(&loaded, path));
+        MT_ASSERT_TRUE(memcmp(&loaded, &before, sizeof(loaded)) == 0);
         MT_ASSERT_INT_EQ(1, loaded.count);
         MT_ASSERT_STR_EQ("KEEP", loaded.products[0].sku);
     }
@@ -261,20 +271,29 @@ static void test_storage_unit_rejects_duplicate_skus_on_load(void) {
  * and destination naming an existing directory. Expected: argument or I/O
  * error; directory remains present after the failed rename. */
 static void test_storage_unit_rejects_unavailable_paths(void) {
-    us_repository_t repo = {0};
+    us_repository_t repo = {0}, before;
     const char *temporary = getenv("TMPDIR");
     char directory[256], missing[300];
     if (!temporary) temporary = "/tmp";
     MT_ASSERT_TRUE(snprintf(directory, sizeof(directory), "%s/storage-dir-XXXXXX", temporary) < (int)sizeof(directory));
     MT_ASSERT_TRUE(mkdtemp(directory) != NULL);
     MT_ASSERT_TRUE(snprintf(missing, sizeof(missing), "%s/missing/file", directory) < (int)sizeof(missing));
+    repo.count = 1;
+    strcpy(repo.products[0].sku, "KEEP");
+    strcpy(repo.products[0].name, "Item");
+    repo.products[0].price_cents = 123;
+    repo.products[0].stock = 4;
+    memcpy(&before, &repo, sizeof(before));
     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_repository_save(NULL, missing));
     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_repository_save(&repo, NULL));
     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_repository_load(NULL, missing));
     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_repository_load(&repo, NULL));
     MT_ASSERT_INT_EQ(US_ERR_IO, us_repository_load(&repo, missing));
+    MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
     MT_ASSERT_INT_EQ(US_ERR_IO, us_repository_save(&repo, missing));
+    MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
     MT_ASSERT_INT_EQ(US_ERR_IO, us_repository_save(&repo, directory));
+    MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
     MT_ASSERT_INT_EQ(0, access(directory, F_OK));
     MT_ASSERT_INT_EQ(0, rmdir(directory));
 }
@@ -294,7 +313,7 @@ static void test_storage_unit_write_and_close_failures(void) {
     if (!temporary) temporary = "/tmp";
     for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
         char directory[256], path[300], contents[5] = {0};
-        us_repository_t repo = {0};
+        us_repository_t repo = {0}, before;
         struct dirent *entry;
         DIR *dir;
         int fd, result, entries = 0;
@@ -310,6 +329,7 @@ static void test_storage_unit_write_and_close_failures(void) {
         strcpy(repo.products[0].name, "Item");
         repo.products[0].price_cents = 123;
         repo.products[0].stock = 4;
+        before = repo;
         storage_fault_calls = 0;
         fail_storage_write = cases[i].write_error;
         fail_storage_close = cases[i].close_error;
@@ -317,6 +337,7 @@ static void test_storage_unit_write_and_close_failures(void) {
         fail_storage_write = fail_storage_close = 0;
         MT_ASSERT_INT_EQ(US_ERR_IO, result);
         MT_ASSERT_INT_EQ(1, storage_fault_calls);
+        MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
         MT_ASSERT_INT_EQ(1, repo.count);
         MT_ASSERT_STR_EQ("SKU", repo.products[0].sku);
         MT_ASSERT_STR_EQ("Item", repo.products[0].name);

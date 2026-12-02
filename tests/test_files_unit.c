@@ -48,6 +48,33 @@ static void test_parser_unit_rejects_bad_inputs(void) {
     MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
 }
 
+/* Requirement: parser rejects empty and oversized records without writing output (C-061).
+ * Category: boundary, table. Input: non-NULL data with lengths 0, 96, 99 and 128.
+ * Expected: US_ERR_FORMAT for zero, US_ERR_RANGE otherwise; no initializer call
+ * and destination and adjacent guards remain unchanged for every case. */
+static void test_parser_unit_size_boundaries_preserve_guards(void) {
+    static const struct { size_t size; int status; } cases[] = {
+        /* Empty record. */ {0, US_ERR_FORMAT},
+        /* Exactly the internal buffer capacity. */ {96, US_ERR_RANGE},
+        /* Slightly above capacity. */ {99, US_ERR_RANGE},
+        /* Larger input. */ {128, US_ERR_RANGE}
+    };
+    struct { unsigned char left[16]; us_product_t product; unsigned char right[16]; } state = {0};
+    unsigned char before[sizeof(state)];
+    uint8_t input[128];
+    size_t i;
+    memset(input, 'A', sizeof(input));
+    memset(state.left, 0x5a, sizeof(state.left));
+    memset(state.right, 0x5a, sizeof(state.right));
+    memcpy(before, &state, sizeof(state));
+    product_init_calls = 0;
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        MT_ASSERT_INT_EQ(cases[i].status, us_parse_product_line(input, cases[i].size, &state.product));
+        MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
+        MT_ASSERT_INT_EQ(0, product_init_calls);
+    }
+}
+
 /* Requirement: negative price and stock are rejected by product validation.
  * Category: module/negative, table. Input: valid syntax with negative values.
  * Expected: US_ERR_ARGUMENT, one call per case and unchanged product. */
@@ -196,6 +223,7 @@ static void test_backup_unit_rejects_unavailable_destination(void) {
 int main(void) {
     MT_RUN_UNIT(test_parser_unit_valid_record);
     MT_RUN_UNIT(test_parser_unit_rejects_bad_inputs);
+    MT_RUN_UNIT(test_parser_unit_size_boundaries_preserve_guards);
     MT_RUN_UNIT(test_parser_unit_propagates_validation_errors);
     MT_RUN_UNIT(test_export_unit_writes_escaped_record);
     MT_RUN_UNIT(test_backup_unit_copies_binary_and_rejects_missing);

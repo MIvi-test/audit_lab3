@@ -1,0 +1,27 @@
+ M README.md
+ M docs/experiments/classic/ai-log.md
+ M docs/experiments/classic/conditions-evidence-2026-12-02.md
+ M docs/experiments/classic/summary.md
+ M docs/experiments/classic/uncovered-paths-2026-12-02.md
+ M docs/plan/README.md
+ M tests/test_files_unit.c
+ M tests/test_main.c
+ M tests/test_storage_unit.c
+?? docs/experiments/classic/annotation-audit-2026-12-02.md
+?? docs/experiments/classic/defect-metadata-audit-2026-12-02.md
+?? docs/experiments/classic/runs/2026-12-02-api-null/
+?? docs/experiments/classic/runs/2026-12-02-auth-field-max/
+?? docs/experiments/classic/runs/2026-12-02-auth-output/
+?? docs/experiments/classic/runs/2026-12-02-conditions-final/
+?? docs/experiments/classic/runs/2026-12-02-conditions-guards/
+?? docs/experiments/classic/runs/2026-12-02-continuation-asan/
+?? docs/experiments/classic/runs/2026-12-02-continuation-validation/
+?? docs/experiments/classic/runs/2026-12-02-coverage-paths/
+?? docs/experiments/classic/runs/2026-12-02-final-continuation/
+?? docs/experiments/classic/runs/2026-12-02-import-quotes/
+?? docs/experiments/classic/runs/2026-12-02-parser-guards/
+?? docs/experiments/classic/runs/2026-12-02-save-state/
+?? docs/experiments/classic/runs/2026-12-02-storage-header-state/
+?? docs/experiments/classic/runs/2026-12-02-storage-state/
+?? docs/experiments/classic/runs/2026-12-02-unavailable-state/
+?? docs/reports/comparison-draft.md

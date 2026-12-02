@@ -1,0 +1,45 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 2e048ac..06b648f 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -431,14 +431,9 @@ static void test_auth_unit_rejects_missing_arguments(void) {
+  * Expected: product operations reject arguments without changing the product;
+  * lookup returns NULL, void initializers return safely, and order actions fail. */
+ static void test_public_api_remaining_null_arguments(void) {
+-    us_product_t product;
++    us_product_t product = {.sku = "KEEP", .name = "Item", .price_cents = 12, .stock = 3};
+     us_product_t before;
+     us_repository_t repo = {0};
+-    memset(&product, 0, sizeof(product));
+-    strcpy(product.sku, "KEEP");
+-    strcpy(product.name, "Item");
+-    product.price_cents = 12;
+-    product.stock = 3;
+     memcpy(&before, &product, sizeof(before));
+     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_init(NULL, "A", "Item", 1, 1));
+     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_init(&product, NULL, "Item", 1, 1));
+@@ -491,13 +486,8 @@ static void test_cart_unit_rejects_subtotal_addition_overflow(void) {
+ static void test_repository_unit_rejects_invalid_count(void) {
+     us_repository_t repo = {0};
+     us_repository_t before;
+-    us_product_t product;
++    us_product_t product = {.sku = "A", .name = "Item", .price_cents = 1, .stock = 1};
+     us_product_t product_before;
+-    memset(&product, 0, sizeof(product));
+-    strcpy(product.sku, "A");
+-    strcpy(product.name, "Item");
+-    product.price_cents = 1;
+-    product.stock = 1;
+     repo.count = US_PRODUCTS_MAX + 1;
+     memcpy(&before, &repo, sizeof(before));
+     memcpy(&product_before, &product, sizeof(product_before));
+@@ -2559,6 +2549,9 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_repository_save_preserves_file_on_write_failure);
++    return MT_RESULT();
++
+ #ifdef UNISHOP_WRAP_CRYPTO
+     MT_RUN_UNIT(test_auth_reset_random_failures_and_retries);
+     MT_RUN_UNIT(test_auth_crypto_creation_failure_preserves_state);

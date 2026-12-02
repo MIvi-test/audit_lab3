@@ -1,0 +1,16 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 2e048ac..e7c2dcb 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -2559,6 +2559,11 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN_UNIT(test_public_api_remaining_null_arguments);
++    MT_RUN_UNIT(test_repository_unit_rejects_invalid_count);
++    MT_RUN(test_repository_save_preserves_file_on_write_failure);
++    return MT_RESULT();
++
+ #ifdef UNISHOP_WRAP_CRYPTO
+     MT_RUN_UNIT(test_auth_reset_random_failures_and_retries);
+     MT_RUN_UNIT(test_auth_crypto_creation_failure_preserves_state);
