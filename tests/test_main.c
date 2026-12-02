@@ -115,7 +115,29 @@ static void test_regular_total(void) {
     MT_ASSERT_INT_EQ(1699, price.total);
 }
 
+/* Requirement: removing a line never reads beyond a full cart.
+ * Category: boundary. Input: full cart, remove its final SKU.
+ * Expected: US_OK, count decreases and all remaining lines stay intact. */
+static void test_cart_remove_last_from_full_cart(void) {
+    us_product_t products[US_CART_MAX] = {{0}};
+    us_cart_t cart = {0};
+    size_t i;
+    char sku[32];
+    for (i = 0; i < US_CART_MAX; ++i) {
+        snprintf(sku, sizeof(sku), "P%zu", i);
+        MT_ASSERT_INT_EQ(US_OK, us_product_init(&products[i], sku, "Item", 100, 5));
+        MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &products[i], 1));
+    }
+    MT_ASSERT_INT_EQ(US_OK, us_cart_remove(&cart, products[US_CART_MAX - 1].sku));
+    MT_ASSERT_INT_EQ(US_CART_MAX - 1, cart.count);
+    for (i = 0; i < cart.count; ++i) {
+        MT_ASSERT_TRUE(cart.lines[i].product == &products[i]);
+        MT_ASSERT_INT_EQ(1, cart.lines[i].quantity);
+    }
+}
+
 int main(void) {
+    MT_RUN(test_cart_remove_last_from_full_cart);
     MT_RUN(test_cart_rejects_new_sku_when_full);
     MT_RUN(test_cart_accumulates_repeated_sku);
     MT_RUN(test_cart_rejects_repeated_quantity_overflow);

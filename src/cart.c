@@ -39,8 +39,10 @@ int us_cart_remove(us_cart_t *cart, const char *sku) {
     }
     for (i = 0; i < cart->count; ++i) {
         if (strcmp(cart->lines[i].product->sku, sku) == 0) {
-            memmove(&cart->lines[i], &cart->lines[i + 1],
-                    (cart->count - i) * sizeof(cart->lines[0]));
+            if (i + 1 < cart->count) {
+                memmove(&cart->lines[i], &cart->lines[i + 1],
+                        (cart->count - i - 1) * sizeof(cart->lines[0]));
+            }
             cart->count--;
             return US_OK;
         }
