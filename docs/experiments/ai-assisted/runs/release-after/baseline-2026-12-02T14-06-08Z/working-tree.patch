@@ -1,0 +1,42 @@
+diff --git a/src/product.c b/src/product.c
+index 521287f..114f334 100644
+--- a/src/product.c
++++ b/src/product.c
+@@ -26,7 +26,7 @@ int us_product_reserve(us_product_t *product, int quantity) {
+ }
+ 
+ int us_product_release(us_product_t *product, int quantity) {
+-    if (!product) {
++    if (!product || quantity < 0) {
+         return US_ERR_ARGUMENT;
+     }
+     product->stock += quantity;
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 3ea4444..6c544e3 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -3,6 +3,16 @@
+ #include "unishop/order.h"
+ #include "unishop/storage.h"
+ 
++/* Requirement: release rejects negative quantities without changing stock.
++ * Category: malformed. Input: stock 5 and quantity -1.
++ * Expected: US_ERR_ARGUMENT and stock remains 5. */
++static void test_release_rejects_negative_quantity(void) {
++    us_product_t product = {0};
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 5));
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_release(&product, -1));
++    MT_ASSERT_INT_EQ(5, product.stock);
++}
++
+ /* Requirement: reserve a nonnegative amount up to the available stock.
+  * Category: boundary. Input: stock 5, quantity 5.
+  * Expected: US_OK and stock becomes 0. */
+@@ -44,6 +54,7 @@ static void test_regular_total(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN(test_release_rejects_negative_quantity);
+     MT_RUN(test_reserve_exact_stock);
+     MT_RUN(test_product_regular_initialization);
+     MT_RUN(test_regular_cart_subtotal);

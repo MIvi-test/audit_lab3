@@ -1,0 +1,13 @@
+REPORT_DIRECTORY=/home/maks/my_space/учеба/лабораторные/языки программирования/курсовая_3_семестр/audit_lab3/.worktrees/ai-assisted/docs/experiments/ai-assisted/runs/reserve-after/baseline-2026-12-02T14-04-45Z
+build-configure: exit=0, 0.214s
+build-build: exit=0, 0.314s
+ctest: exit=0, 0.032s
+unit-tests: exit=0, 0.001s
+cli: exit=0, 0.001s
+valgrind: exit=0, 0.364s
+build-san-configure: exit=0, 0.214s
+build-san-build: exit=0, 0.515s
+sanitizer-tests: exit=0, 0.008s
+sanitizer-cli: exit=0, 0.016s
+preserved fuzz inputs: 0; rejected: 0
+DONE=/home/maks/my_space/учеба/лабораторные/языки программирования/курсовая_3_семестр/audit_lab3/.worktrees/ai-assisted/docs/experiments/ai-assisted/runs/reserve-after/baseline-2026-12-02T14-04-45Z
