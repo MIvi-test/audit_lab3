@@ -107,6 +107,11 @@ int us_backup_file(const char *source, const char *destination) {
             status = US_ERR_IO;
             break;
         }
+        if (ferror(input)) {
+            status = US_ERR_IO;
+            break;
+        }
+        if (feof(input)) break;
     }
     if (ferror(input)) {
         status = US_ERR_IO;
