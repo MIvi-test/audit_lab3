@@ -4,6 +4,31 @@
 #include "unishop/order.h"
 #include "unishop/storage.h"
 
+/* Requirement: cart rejects new SKUs at full capacity without mutation.
+ * Category: boundary. Input: 16 distinct products then a 17th.
+ * Expected: US_ERR_RANGE, unchanged count, entries and adjacent guards. */
+static void test_cart_rejects_new_sku_when_full(void) {
+    struct { unsigned long before; us_cart_t cart; unsigned long after; } state = {0};
+    us_product_t products[US_CART_MAX + 1] = {{0}};
+    size_t i;
+    char sku[US_SKU_MAX];
+    state.before = 123456UL;
+    state.after = 654321UL;
+    for (i = 0; i < US_CART_MAX + 1; ++i) {
+        MT_ASSERT_TRUE(snprintf(sku, sizeof(sku), "P%zu", i) > 0);
+        MT_ASSERT_INT_EQ(US_OK, us_product_init(&products[i], sku, "Item", 100, 5));
+        if (i < US_CART_MAX) MT_ASSERT_INT_EQ(US_OK, us_cart_add(&state.cart, &products[i], 1));
+    }
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_cart_add(&state.cart, &products[US_CART_MAX], 1));
+    MT_ASSERT_INT_EQ(US_CART_MAX, state.cart.count);
+    MT_ASSERT_INT_EQ(123456UL, state.before);
+    MT_ASSERT_INT_EQ(654321UL, state.after);
+    for (i = 0; i < US_CART_MAX; ++i) {
+        MT_ASSERT_TRUE(state.cart.lines[i].product == &products[i]);
+        MT_ASSERT_INT_EQ(1, state.cart.lines[i].quantity);
+    }
+}
+
 /* Requirement: adding the same SKU accumulates its quantity.
  * Category: normal. Input: one product added with quantities 2 then 3.
  * Expected: US_OK for both; one cart line with quantity 5. */
@@ -91,6 +116,7 @@ static void test_regular_total(void) {
 }
 
 int main(void) {
+    MT_RUN(test_cart_rejects_new_sku_when_full);
     MT_RUN(test_cart_accumulates_repeated_sku);
     MT_RUN(test_cart_rejects_repeated_quantity_overflow);
     MT_RUN(test_release_rejects_stock_overflow);
