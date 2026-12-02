@@ -78,3 +78,4 @@ mkdir -p corpus
 - [Начальное состояние, результаты проверок и ограничения](docs/reports/initial-state.md).
 - [План лабораторной работы](docs/plan/README.md).
 - [Размещение результатов трёх экспериментов](docs/experiments/README.md).
+- [Черновик сравнения результатов](docs/reports/comparison-draft.md) — заполняется по мере завершения экспериментов.
