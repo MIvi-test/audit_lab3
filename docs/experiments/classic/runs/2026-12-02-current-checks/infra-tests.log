@@ -1,0 +1,27 @@
+effective_limits: {'memory.max': '1073741824', 'memory.swap.max': '0', 'pids.max': '256'}
+test_rejects_corruption_and_destination_traversal (test_artifact_transfer.ArtifactTransferTests.test_rejects_corruption_and_destination_traversal) ... ok
+test_rejects_special_linked_and_oversized_inputs (test_artifact_transfer.ArtifactTransferTests.test_rejects_special_linked_and_oversized_inputs) ... ok
+test_round_trip_survives_temporary_source_removal (test_artifact_transfer.ArtifactTransferTests.test_round_trip_survives_temporary_source_removal) ... ok
+test_accepts_memory_cap_boundary (test_collect_baseline.BaselineConfigurationTests.test_accepts_memory_cap_boundary) ... ok
+test_default_revision_is_original_commit (test_collect_baseline.BaselineConfigurationTests.test_default_revision_is_original_commit) ... ok
+test_existing_systemd_command_remains_valid (test_collect_baseline.BaselineConfigurationTests.test_existing_systemd_command_remains_valid) ... ok
+test_explicit_revision_and_checks (test_collect_baseline.BaselineConfigurationTests.test_explicit_revision_and_checks) ... ok
+test_full_fuzz_requires_long_checks (test_collect_baseline.BaselineConfigurationTests.test_full_fuzz_requires_long_checks) ... ok
+test_fuzz_seed_generator_is_deterministic (test_collect_baseline.BaselineConfigurationTests.test_fuzz_seed_generator_is_deterministic) ... ok
+test_long_checks_requires_explicit_option (test_collect_baseline.BaselineConfigurationTests.test_long_checks_requires_explicit_option) ... ok
+test_long_log_preserves_start_and_end (test_collect_baseline.BaselineConfigurationTests.test_long_log_preserves_start_and_end) ... ok
+test_package_inventory_handles_absent_managers (test_collect_baseline.BaselineConfigurationTests.test_package_inventory_handles_absent_managers) ... ok
+test_package_inventory_uses_rpm_when_pacman_absent (test_collect_baseline.BaselineConfigurationTests.test_package_inventory_uses_rpm_when_pacman_absent) ... ok
+test_rejects_combined_revision_and_worktree (test_collect_baseline.BaselineConfigurationTests.test_rejects_combined_revision_and_worktree) ... usage: python3 -m unittest [-h] [--revision REVISION | --worktree WORKTREE]
+                           [--output-root OUTPUT_ROOT] [--cgroup-memory]
+                           [--long-checks]
+                           [CHECK ...]
+python3 -m unittest: error: argument --revision: not allowed with argument --worktree
+ok
+test_rejects_unbounded_or_excessive_memory_and_swap (test_collect_baseline.BaselineConfigurationTests.test_rejects_unbounded_or_excessive_memory_and_swap) ... ok
+test_selects_explicit_worktree_snapshot (test_collect_baseline.BaselineConfigurationTests.test_selects_explicit_worktree_snapshot) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.078s
+
+OK

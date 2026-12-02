@@ -1,0 +1,6 @@
+[PASS] test_export_reports_write_and_close_failures
+[PASS] test_backup_reports_write_and_close_failures
+[PASS] test_backup_fstat_failures_close_descriptors
+[PASS] test_backup_stops_after_partial_read_error
+[PASS] test_backup_stops_after_partial_read_at_eof
+5 tests, 0 failures

@@ -13,6 +13,146 @@
 #include "unishop/files.h"
 #include "unishop/auth.h"
 
+#ifdef UNISHOP_WRAP_CRYPTO
+#include <openssl/evp.h>
+#include <errno.h>
+#include <sys/random.h>
+static int random_fault_mode;
+static int random_fault_calls;
+ssize_t __real_getrandom(void *, size_t, unsigned int);
+ssize_t __wrap_getrandom(void *buffer, size_t count, unsigned int flags) {
+    size_t produced;
+    if (!random_fault_mode) return __real_getrandom(buffer, count, flags);
+    ++random_fault_calls;
+    if (random_fault_mode == 1 || (random_fault_mode == 3 && random_fault_calls > 1)) {
+        errno = EIO;
+        return -1;
+    }
+    if (random_fault_mode == 2) return 0;
+    if (random_fault_mode == 4 && random_fault_calls == 1) {
+        errno = EINTR;
+        return -1;
+    }
+    produced = count < 4 ? count : 4;
+    memset(buffer, 0x5a, produced);
+    return (ssize_t)produced;
+}
+static int fail_salt_generation;
+static int fail_password_derivation;
+static int injected_crypto_calls;
+int __real_RAND_bytes(unsigned char *, int);
+int __real_PKCS5_PBKDF2_HMAC(const char *, int, const unsigned char *, int,
+                             int, const EVP_MD *, int, unsigned char *);
+int __wrap_RAND_bytes(unsigned char *buffer, int count) {
+    if (fail_salt_generation) { ++injected_crypto_calls; return 0; }
+    return __real_RAND_bytes(buffer, count);
+}
+int __wrap_PKCS5_PBKDF2_HMAC(const char *password, int password_len,
+                             const unsigned char *salt, int salt_len, int iterations,
+                             const EVP_MD *digest, int key_len, unsigned char *key) {
+    if (fail_password_derivation) { ++injected_crypto_calls; return 0; }
+    return __real_PKCS5_PBKDF2_HMAC(password, password_len, salt, salt_len,
+                                    iterations, digest, key_len, key);
+}
+
+/* Requirement: reset token generation handles interrupted and failed entropy reads.
+ * Category: module/failure injection, table. Input: registered user, dummy
+ * token buffer, then EIO, zero bytes, partial data followed by EIO, or EINTR
+ * followed by several partial reads. Expected: errors preserve store and buffer;
+ * the interrupted case retries and produces the complete token and expiry. */
+static void test_auth_reset_random_failures_and_retries(void) {
+    static const struct { int mode; int expected; int calls; } cases[] = {
+        /* Immediate read error. */ {1, US_ERR_IO, 1},
+        /* No random bytes returned. */ {2, US_ERR_IO, 1},
+        /* Partial data then read error. */ {3, US_ERR_IO, 2},
+        /* EINTR then four short reads to fill the 15-byte token input. */ {4, US_OK, 5}
+    };
+    us_auth_t base, auth;
+    unsigned char before[sizeof(auth)], output_before[US_TOKEN_MAX];
+    char token[US_TOKEN_MAX];
+    size_t i;
+    memset(&base, 0, sizeof(base));
+    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&base, "alice", "abc12345", "a@example.invalid"));
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        int result;
+        memcpy(&auth, &base, sizeof(auth));
+        memcpy(before, &auth, sizeof(auth));
+        memset(token, 0xa5, sizeof(token));
+        memcpy(output_before, token, sizeof(token));
+        random_fault_calls = 0;
+        random_fault_mode = cases[i].mode;
+        result = us_auth_issue_reset(&auth, "alice", 100, token, sizeof(token));
+        random_fault_mode = 0;
+        MT_ASSERT_INT_EQ(cases[i].expected, result);
+        MT_ASSERT_INT_EQ(cases[i].calls, random_fault_calls);
+        if (cases[i].expected == US_OK) {
+            MT_ASSERT_STR_EQ("5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a", token);
+            MT_ASSERT_STR_EQ(token, auth.users[0].reset_token);
+            MT_ASSERT_INT_EQ(1000, auth.users[0].reset_expires);
+        } else {
+            MT_ASSERT_TRUE(memcmp(before, &auth, sizeof(auth)) == 0);
+            MT_ASSERT_TRUE(memcmp(output_before, token, sizeof(token)) == 0);
+        }
+    }
+}
+
+/* Requirement: crypto failures must not partially register or reset an account.
+ * Category: module/failure injection, table. Inputs: valid registration and
+ * reset, with RAND_bytes or PBKDF2 forced to fail on each operation.
+ * Expected: US_ERR_IO and unchanged authentication store for each case. */
+static void test_auth_crypto_creation_failure_preserves_state(void) {
+    static const struct { int reset; int fail_salt; } cases[] = {
+        /* Registration: salt generation fails. */ {0, 1},
+        /* Registration: password derivation fails. */ {0, 0},
+        /* Password reset: salt generation fails. */ {1, 1},
+        /* Password reset: password derivation fails. */ {1, 0}
+    };
+    us_auth_t auth;
+    unsigned char before[sizeof(auth)];
+    size_t i;
+    int result;
+    memset(&auth, 0, sizeof(auth));
+    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
+    strcpy(auth.users[0].reset_token, "dummy-token");
+    auth.users[0].reset_expires = 1000;
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        memcpy(before, &auth, sizeof(auth));
+        injected_crypto_calls = 0;
+        fail_salt_generation = cases[i].fail_salt;
+        fail_password_derivation = !cases[i].fail_salt;
+        if (cases[i].reset)
+            result = us_auth_reset_password(&auth, "alice", "dummy-token", "xyz98765", 100);
+        else
+            result = us_auth_register(&auth, "bob", "abc12345", "b@example.invalid");
+        fail_salt_generation = fail_password_derivation = 0;
+        MT_ASSERT_INT_EQ(US_ERR_IO, result);
+        MT_ASSERT_INT_EQ(1, injected_crypto_calls);
+        MT_ASSERT_TRUE(memcmp(before, &auth, sizeof(auth)) == 0);
+    }
+}
+
+/* Requirement: password verification failures are not failed login attempts.
+ * Category: module/failure injection. Input: registered user with two failed
+ * attempts and valid password; PBKDF2 is forced to fail during verification.
+ * Expected: US_ERR_IO and unchanged authentication store and counter. */
+static void test_auth_crypto_verification_failure_preserves_state(void) {
+    us_auth_t auth;
+    unsigned char before[sizeof(auth)];
+    int result;
+    memset(&auth, 0, sizeof(auth));
+    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
+    auth.users[0].failed_attempts = 2;
+    memcpy(before, &auth, sizeof(auth));
+    injected_crypto_calls = 0;
+    fail_password_derivation = 1;
+    result = us_auth_login(&auth, "alice", "abc12345", 100);
+    fail_password_derivation = 0;
+    MT_ASSERT_INT_EQ(US_ERR_IO, result);
+    MT_ASSERT_INT_EQ(1, injected_crypto_calls);
+    MT_ASSERT_TRUE(memcmp(before, &auth, sizeof(auth)) == 0);
+}
+#endif
+
 /* Requirement: imported records can be exported with formula protection (C-068).
  * Category: integration/security. Input: valid parser record with name =1+1.
  * Expected: parsed product and repository insertion succeed; CSV contains
@@ -2220,6 +2360,11 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
 }
 
 int main(void) {
+#ifdef UNISHOP_WRAP_CRYPTO
+    MT_RUN_UNIT(test_auth_reset_random_failures_and_retries);
+    MT_RUN_UNIT(test_auth_crypto_creation_failure_preserves_state);
+    MT_RUN_UNIT(test_auth_crypto_verification_failure_preserves_state);
+#endif
     MT_RUN(test_integration_import_then_export_formula);
     MT_RUN_UNIT(test_auth_unit_exact_name_and_password_conditions);
     MT_RUN_UNIT(test_auth_unit_token_tiny_output_sizes);

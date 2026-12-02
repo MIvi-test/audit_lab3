@@ -1,0 +1,209 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 89cdcab..9982d99 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -56,6 +56,10 @@ if(BUILD_TESTING)
+     target_link_libraries(unishop_storage_unit_tests PRIVATE unishop)
+     add_test(NAME unishop_storage_unit_tests COMMAND unishop_storage_unit_tests)
+     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
++        target_compile_definitions(unishop_tests PRIVATE UNISHOP_WRAP_CRYPTO)
++        target_link_options(unishop_tests PRIVATE -Wl,--wrap=RAND_bytes -Wl,--wrap=PKCS5_PBKDF2_HMAC)
++        target_compile_definitions(unishop_storage_unit_tests PRIVATE UNISHOP_WRAP_FDOPEN)
++        target_link_options(unishop_storage_unit_tests PRIVATE -Wl,--wrap=fdopen)
+         add_executable(unishop_files_fault_unit_tests tests/test_files_fault_unit.c)
+         target_link_libraries(unishop_files_fault_unit_tests PRIVATE unishop)
+         target_link_options(unishop_files_fault_unit_tests PRIVATE -Wl,--wrap=fread -Wl,--wrap=ferror -Wl,--wrap=feof -Wl,--wrap=fstat -Wl,--wrap=close -Wl,--wrap=fclose)
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 91b5802..5c8efb6 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -13,6 +13,83 @@
+ #include "unishop/files.h"
+ #include "unishop/auth.h"
+ 
++#ifdef UNISHOP_WRAP_CRYPTO
++#include <openssl/evp.h>
++static int fail_salt_generation;
++static int fail_password_derivation;
++static int injected_crypto_calls;
++int __real_RAND_bytes(unsigned char *, int);
++int __real_PKCS5_PBKDF2_HMAC(const char *, int, const unsigned char *, int,
++                             int, const EVP_MD *, int, unsigned char *);
++int __wrap_RAND_bytes(unsigned char *buffer, int count) {
++    if (fail_salt_generation) { ++injected_crypto_calls; return 0; }
++    return __real_RAND_bytes(buffer, count);
++}
++int __wrap_PKCS5_PBKDF2_HMAC(const char *password, int password_len,
++                             const unsigned char *salt, int salt_len, int iterations,
++                             const EVP_MD *digest, int key_len, unsigned char *key) {
++    if (fail_password_derivation) { ++injected_crypto_calls; return 0; }
++    return __real_PKCS5_PBKDF2_HMAC(password, password_len, salt, salt_len,
++                                    iterations, digest, key_len, key);
++}
++
++/* Requirement: crypto failures must not partially register or reset an account.
++ * Category: module/failure injection, table. Inputs: valid registration and
++ * reset, with RAND_bytes or PBKDF2 forced to fail on each operation.
++ * Expected: US_ERR_IO and unchanged authentication store for each case. */
++static void test_auth_crypto_creation_failure_preserves_state(void) {
++    static const struct { int reset; int fail_salt; } cases[] = {
++        /* Registration: salt generation fails. */ {0, 1},
++        /* Registration: password derivation fails. */ {0, 0},
++        /* Password reset: salt generation fails. */ {1, 1},
++        /* Password reset: password derivation fails. */ {1, 0}
++    };
++    us_auth_t auth;
++    unsigned char before[sizeof(auth)];
++    size_t i;
++    int result;
++    memset(&auth, 0, sizeof(auth));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
++    strcpy(auth.users[0].reset_token, "dummy-token");
++    auth.users[0].reset_expires = 1000;
++    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
++        memcpy(before, &auth, sizeof(auth));
++        injected_crypto_calls = 0;
++        fail_salt_generation = cases[i].fail_salt;
++        fail_password_derivation = !cases[i].fail_salt;
++        if (cases[i].reset)
++            result = us_auth_reset_password(&auth, "alice", "dummy-token", "xyz98765", 100);
++        else
++            result = us_auth_register(&auth, "bob", "abc12345", "b@example.invalid");
++        fail_salt_generation = fail_password_derivation = 0;
++        MT_ASSERT_INT_EQ(US_ERR_IO, result);
++        MT_ASSERT_INT_EQ(1, injected_crypto_calls);
++        MT_ASSERT_TRUE(memcmp(before, &auth, sizeof(auth)) == 0);
++    }
++}
++
++/* Requirement: password verification failures are not failed login attempts.
++ * Category: module/failure injection. Input: registered user with two failed
++ * attempts and valid password; PBKDF2 is forced to fail during verification.
++ * Expected: US_ERR_IO and unchanged authentication store and counter. */
++static void test_auth_crypto_verification_failure_preserves_state(void) {
++    us_auth_t auth;
++    unsigned char before[sizeof(auth)];
++    int result;
++    memset(&auth, 0, sizeof(auth));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
++    auth.users[0].failed_attempts = 2;
++    memcpy(before, &auth, sizeof(auth));
++    injected_crypto_calls = 0;
++    fail_password_derivation = 1;
++    result = us_auth_login(&auth, "alice", "abc12345", 100);
++    fail_password_derivation = 0;
++    MT_ASSERT_INT_EQ(US_ERR_IO, result);
++    MT_ASSERT_INT_EQ(1, injected_crypto_calls);
++    MT_ASSERT_TRUE(memcmp(before, &auth, sizeof(auth)) == 0);
++}
++#endif
++
+ /* Requirement: imported records can be exported with formula protection (C-068).
+  * Category: integration/security. Input: valid parser record with name =1+1.
+  * Expected: parsed product and repository insertion succeed; CSV contains
+@@ -2220,6 +2297,10 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++#ifdef UNISHOP_WRAP_CRYPTO
++    MT_RUN_UNIT(test_auth_crypto_creation_failure_preserves_state);
++    MT_RUN_UNIT(test_auth_crypto_verification_failure_preserves_state);
++#endif
+     MT_RUN(test_integration_import_then_export_formula);
+     MT_RUN_UNIT(test_auth_unit_exact_name_and_password_conditions);
+     MT_RUN_UNIT(test_auth_unit_token_tiny_output_sizes);
+diff --git a/tests/test_storage_unit.c b/tests/test_storage_unit.c
+index 7963abd..036374d 100644
+--- a/tests/test_storage_unit.c
++++ b/tests/test_storage_unit.c
+@@ -3,6 +3,19 @@
+ #include "unishop/storage.h"
+ #include <stdlib.h>
+ #include <unistd.h>
++#ifdef UNISHOP_WRAP_FDOPEN
++#include <dirent.h>
++#include <errno.h>
++#include <fcntl.h>
++
++static int fail_fdopen;
++static int failed_fd = -1;
++FILE *__real_fdopen(int, const char *);
++FILE *__wrap_fdopen(int fd, const char *mode) {
++    if (fail_fdopen) { failed_fd = fd; errno = EMFILE; return NULL; }
++    return __real_fdopen(fd, mode);
++}
++#endif
+ 
+ /* Test double: accept nonempty uppercase ASCII SKU and nonnegative values. */
+ int us_product_init(us_product_t *product, const char *sku, const char *name,
+@@ -206,7 +219,70 @@ static void test_storage_unit_rejects_unavailable_paths(void) {
+     MT_ASSERT_INT_EQ(0, rmdir(directory));
+ }
+ 
++#ifdef UNISHOP_WRAP_FDOPEN
++/* Requirement: failed save preserves the existing repository file.
++ * Category: module/failure injection. Input: existing destination containing
++ * KEEP; mkstemp succeeds and fdopen is forced to fail.
++ * Expected: US_ERR_IO, descriptor closed, temporary file removed, original
++ * destination and in-memory repository unchanged. */
++static void test_storage_unit_fdopen_failure_cleans_up(void) {
++    const char *temporary = getenv("TMPDIR");
++    char directory[256], path[300], contents[5] = {0};
++    us_repository_t repo = {0}, before = {0};
++    struct dirent *entry;
++    DIR *dir;
++    int fd, result, entries = 0;
++    if (!temporary) temporary = "/tmp";
++    MT_ASSERT_TRUE(snprintf(directory, sizeof(directory), "%s/storage-fdopen-XXXXXX", temporary) < (int)sizeof(directory));
++    MT_ASSERT_TRUE(mkdtemp(directory) != NULL);
++    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/data", directory) < (int)sizeof(path));
++    fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0600);
++    MT_ASSERT_TRUE(fd >= 0);
++    MT_ASSERT_INT_EQ(4, write(fd, "KEEP", 4));
++    MT_ASSERT_INT_EQ(0, close(fd));
++    repo.count = 1;
++    strcpy(repo.products[0].sku, "SKU");
++    strcpy(repo.products[0].name, "Item");
++    repo.products[0].price_cents = 123;
++    repo.products[0].stock = 4;
++    before = repo;
++    failed_fd = -1;
++    fail_fdopen = 1;
++    result = us_repository_save(&repo, path);
++    fail_fdopen = 0;
++    MT_ASSERT_INT_EQ(US_ERR_IO, result);
++    MT_ASSERT_TRUE(failed_fd >= 0);
++    errno = 0;
++    MT_ASSERT_TRUE(fcntl(failed_fd, F_GETFD) == -1 && errno == EBADF);
++    MT_ASSERT_INT_EQ(before.count, repo.count);
++    MT_ASSERT_STR_EQ(before.products[0].sku, repo.products[0].sku);
++    MT_ASSERT_STR_EQ(before.products[0].name, repo.products[0].name);
++    MT_ASSERT_INT_EQ(before.products[0].price_cents, repo.products[0].price_cents);
++    MT_ASSERT_INT_EQ(before.products[0].stock, repo.products[0].stock);
++    fd = open(path, O_RDONLY);
++    MT_ASSERT_TRUE(fd >= 0);
++    MT_ASSERT_INT_EQ(4, read(fd, contents, sizeof(contents)));
++    MT_ASSERT_TRUE(memcmp(contents, "KEEP", 4) == 0);
++    MT_ASSERT_INT_EQ(0, close(fd));
++    dir = opendir(directory);
++    MT_ASSERT_TRUE(dir != NULL);
++    while ((entry = readdir(dir)) != NULL) {
++        if (strcmp(entry->d_name, ".") && strcmp(entry->d_name, "..")) {
++            ++entries;
++            MT_ASSERT_STR_EQ("data", entry->d_name);
++        }
++    }
++    MT_ASSERT_INT_EQ(0, closedir(dir));
++    MT_ASSERT_INT_EQ(1, entries);
++    MT_ASSERT_INT_EQ(0, unlink(path));
++    MT_ASSERT_INT_EQ(0, rmdir(directory));
++}
++#endif
++
+ int main(void) {
++#ifdef UNISHOP_WRAP_FDOPEN
++    MT_RUN_UNIT(test_storage_unit_fdopen_failure_cleans_up);
++#endif
+     MT_RUN_UNIT(test_storage_unit_two_record_round_trip);
+     MT_RUN_UNIT(test_storage_unit_rejects_bad_records);
+     MT_RUN_UNIT(test_storage_unit_rejects_corrupted_fields);

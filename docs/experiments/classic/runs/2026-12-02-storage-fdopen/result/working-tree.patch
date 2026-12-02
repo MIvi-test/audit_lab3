@@ -1,0 +1,108 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 89cdcab..92fe1ff 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -56,6 +56,8 @@ if(BUILD_TESTING)
+     target_link_libraries(unishop_storage_unit_tests PRIVATE unishop)
+     add_test(NAME unishop_storage_unit_tests COMMAND unishop_storage_unit_tests)
+     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
++        target_compile_definitions(unishop_storage_unit_tests PRIVATE UNISHOP_WRAP_FDOPEN)
++        target_link_options(unishop_storage_unit_tests PRIVATE -Wl,--wrap=fdopen)
+         add_executable(unishop_files_fault_unit_tests tests/test_files_fault_unit.c)
+         target_link_libraries(unishop_files_fault_unit_tests PRIVATE unishop)
+         target_link_options(unishop_files_fault_unit_tests PRIVATE -Wl,--wrap=fread -Wl,--wrap=ferror -Wl,--wrap=feof -Wl,--wrap=fstat -Wl,--wrap=close -Wl,--wrap=fclose)
+diff --git a/tests/test_storage_unit.c b/tests/test_storage_unit.c
+index 7963abd..036374d 100644
+--- a/tests/test_storage_unit.c
++++ b/tests/test_storage_unit.c
+@@ -3,6 +3,19 @@
+ #include "unishop/storage.h"
+ #include <stdlib.h>
+ #include <unistd.h>
++#ifdef UNISHOP_WRAP_FDOPEN
++#include <dirent.h>
++#include <errno.h>
++#include <fcntl.h>
++
++static int fail_fdopen;
++static int failed_fd = -1;
++FILE *__real_fdopen(int, const char *);
++FILE *__wrap_fdopen(int fd, const char *mode) {
++    if (fail_fdopen) { failed_fd = fd; errno = EMFILE; return NULL; }
++    return __real_fdopen(fd, mode);
++}
++#endif
+ 
+ /* Test double: accept nonempty uppercase ASCII SKU and nonnegative values. */
+ int us_product_init(us_product_t *product, const char *sku, const char *name,
+@@ -206,7 +219,70 @@ static void test_storage_unit_rejects_unavailable_paths(void) {
+     MT_ASSERT_INT_EQ(0, rmdir(directory));
+ }
+ 
++#ifdef UNISHOP_WRAP_FDOPEN
++/* Requirement: failed save preserves the existing repository file.
++ * Category: module/failure injection. Input: existing destination containing
++ * KEEP; mkstemp succeeds and fdopen is forced to fail.
++ * Expected: US_ERR_IO, descriptor closed, temporary file removed, original
++ * destination and in-memory repository unchanged. */
++static void test_storage_unit_fdopen_failure_cleans_up(void) {
++    const char *temporary = getenv("TMPDIR");
++    char directory[256], path[300], contents[5] = {0};
++    us_repository_t repo = {0}, before = {0};
++    struct dirent *entry;
++    DIR *dir;
++    int fd, result, entries = 0;
++    if (!temporary) temporary = "/tmp";
++    MT_ASSERT_TRUE(snprintf(directory, sizeof(directory), "%s/storage-fdopen-XXXXXX", temporary) < (int)sizeof(directory));
++    MT_ASSERT_TRUE(mkdtemp(directory) != NULL);
++    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/data", directory) < (int)sizeof(path));
++    fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0600);
++    MT_ASSERT_TRUE(fd >= 0);
++    MT_ASSERT_INT_EQ(4, write(fd, "KEEP", 4));
++    MT_ASSERT_INT_EQ(0, close(fd));
++    repo.count = 1;
++    strcpy(repo.products[0].sku, "SKU");
++    strcpy(repo.products[0].name, "Item");
++    repo.products[0].price_cents = 123;
++    repo.products[0].stock = 4;
++    before = repo;
++    failed_fd = -1;
++    fail_fdopen = 1;
++    result = us_repository_save(&repo, path);
++    fail_fdopen = 0;
++    MT_ASSERT_INT_EQ(US_ERR_IO, result);
++    MT_ASSERT_TRUE(failed_fd >= 0);
++    errno = 0;
++    MT_ASSERT_TRUE(fcntl(failed_fd, F_GETFD) == -1 && errno == EBADF);
++    MT_ASSERT_INT_EQ(before.count, repo.count);
++    MT_ASSERT_STR_EQ(before.products[0].sku, repo.products[0].sku);
++    MT_ASSERT_STR_EQ(before.products[0].name, repo.products[0].name);
++    MT_ASSERT_INT_EQ(before.products[0].price_cents, repo.products[0].price_cents);
++    MT_ASSERT_INT_EQ(before.products[0].stock, repo.products[0].stock);
++    fd = open(path, O_RDONLY);
++    MT_ASSERT_TRUE(fd >= 0);
++    MT_ASSERT_INT_EQ(4, read(fd, contents, sizeof(contents)));
++    MT_ASSERT_TRUE(memcmp(contents, "KEEP", 4) == 0);
++    MT_ASSERT_INT_EQ(0, close(fd));
++    dir = opendir(directory);
++    MT_ASSERT_TRUE(dir != NULL);
++    while ((entry = readdir(dir)) != NULL) {
++        if (strcmp(entry->d_name, ".") && strcmp(entry->d_name, "..")) {
++            ++entries;
++            MT_ASSERT_STR_EQ("data", entry->d_name);
++        }
++    }
++    MT_ASSERT_INT_EQ(0, closedir(dir));
++    MT_ASSERT_INT_EQ(1, entries);
++    MT_ASSERT_INT_EQ(0, unlink(path));
++    MT_ASSERT_INT_EQ(0, rmdir(directory));
++}
++#endif
++
+ int main(void) {
++#ifdef UNISHOP_WRAP_FDOPEN
++    MT_RUN_UNIT(test_storage_unit_fdopen_failure_cleans_up);
++#endif
+     MT_RUN_UNIT(test_storage_unit_two_record_round_trip);
+     MT_RUN_UNIT(test_storage_unit_rejects_bad_records);
+     MT_RUN_UNIT(test_storage_unit_rejects_corrupted_fields);

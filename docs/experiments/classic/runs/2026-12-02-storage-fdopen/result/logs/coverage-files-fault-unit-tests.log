@@ -1,0 +1,4 @@
+[PASS] test_backup_fstat_failures_close_descriptors
+[PASS] test_backup_stops_after_partial_read_error
+[PASS] test_backup_stops_after_partial_read_at_eof
+3 tests, 0 failures

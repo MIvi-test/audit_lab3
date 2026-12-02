@@ -1,0 +1,7 @@
+[PASS] test_pricing_unit_regular_price
+[PASS] test_pricing_unit_coupon_and_shipping_boundaries
+[PASS] test_pricing_unit_vip_and_tax
+[PASS] test_pricing_unit_rejects_bad_inputs
+[PASS] test_pricing_unit_rejects_total_overflow
+[PASS] test_pricing_unit_accepts_maximum_total
+6 tests, 0 failures

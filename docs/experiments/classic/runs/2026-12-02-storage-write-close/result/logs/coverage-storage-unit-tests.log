@@ -1,0 +1,8 @@
+[PASS] test_storage_unit_write_and_close_failures
+[PASS] test_storage_unit_fdopen_failure_cleans_up
+[PASS] test_storage_unit_two_record_round_trip
+[PASS] test_storage_unit_rejects_bad_records
+[PASS] test_storage_unit_rejects_corrupted_fields
+[PASS] test_storage_unit_rejects_truncated_record
+[PASS] test_storage_unit_rejects_unavailable_paths
+7 tests, 0 failures

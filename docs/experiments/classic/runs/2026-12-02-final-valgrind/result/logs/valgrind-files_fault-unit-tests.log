@@ -1,0 +1,18 @@
+==219== Memcheck, a memory error detector
+==219== Copyright (C) 2002-2026, and GNU GPL'd, by Julian Seward et al.
+==219== Using Valgrind-3.27.1 and LibVEX; rerun with -h for copyright info
+==219== Command: /scratch/build/unishop_files_fault_unit_tests
+==219== 
+[PASS] test_backup_fstat_failures_close_descriptors
+[PASS] test_backup_stops_after_partial_read_error
+[PASS] test_backup_stops_after_partial_read_at_eof
+3 tests, 0 failures
+==219== 
+==219== HEAP SUMMARY:
+==219==     in use at exit: 0 bytes in 0 blocks
+==219==   total heap usage: 9 allocs, 9 frees, 15,120 bytes allocated
+==219== 
+==219== All heap blocks were freed -- no leaks are possible
+==219== 
+==219== For lists of detected and suppressed errors, rerun with: -s
+==219== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

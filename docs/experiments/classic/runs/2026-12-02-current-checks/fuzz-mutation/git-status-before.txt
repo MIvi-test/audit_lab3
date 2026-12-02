@@ -1,0 +1,20 @@
+ M CMakeLists.txt
+ M docs/experiments/classic/bugs.md
+ M docs/experiments/classic/conditions-evidence-2026-12-02.md
+ M docs/experiments/classic/summary.md
+ M docs/experiments/classic/uncovered-paths-2026-12-02.md
+ M tests/test_files_fault_unit.c
+ M tests/test_main.c
+ M tests/test_storage_unit.c
+?? docs/experiments/classic/runs/2026-12-02-auth-crypto-fault/
+?? docs/experiments/classic/runs/2026-12-02-backup-setup/
+?? docs/experiments/classic/runs/2026-12-02-backup-write-close/
+?? docs/experiments/classic/runs/2026-12-02-export-fault/
+?? docs/experiments/classic/runs/2026-12-02-final-static/
+?? docs/experiments/classic/runs/2026-12-02-final-valgrind/
+?? docs/experiments/classic/runs/2026-12-02-reset-random/
+?? docs/experiments/classic/runs/2026-12-02-storage-fdopen/
+?? docs/experiments/classic/runs/2026-12-02-storage-load-validation/
+?? docs/experiments/classic/runs/2026-12-02-storage-write-close/
+?? docs/experiments/classic/static-analysis-2026-12-02.md
+?? docs/experiments/classic/valgrind-2026-12-02.md
