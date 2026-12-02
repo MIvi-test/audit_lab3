@@ -1,6 +1,7 @@
 #include "unishop/product.h"
 
 #include <string.h>
+#include <limits.h>
 
 int us_product_init(us_product_t *product, const char *sku, const char *name,
                     int64_t price_cents, int stock) {
@@ -28,6 +29,9 @@ int us_product_reserve(us_product_t *product, int quantity) {
 int us_product_release(us_product_t *product, int quantity) {
     if (!product || quantity < 0) {
         return US_ERR_ARGUMENT;
+    }
+    if (product->stock > INT_MAX - quantity) {
+        return US_ERR_RANGE;
     }
     product->stock += quantity;
     return US_OK;

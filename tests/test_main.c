@@ -1,7 +1,18 @@
 #include "minitest.h"
+#include <limits.h>
 
 #include "unishop/order.h"
 #include "unishop/storage.h"
+
+/* Requirement: stock arithmetic must not exceed the int range.
+ * Category: boundary. Input: stock INT_MAX and release quantity 1.
+ * Expected: US_ERR_RANGE and unchanged stock without signed overflow. */
+static void test_release_rejects_stock_overflow(void) {
+    us_product_t product = {0};
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, INT_MAX));
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_release(&product, 1));
+    MT_ASSERT_INT_EQ(INT_MAX, product.stock);
+}
 
 /* Requirement: release rejects negative quantities without changing stock.
  * Category: malformed. Input: stock 5 and quantity -1.
@@ -54,6 +65,7 @@ static void test_regular_total(void) {
 }
 
 int main(void) {
+    MT_RUN(test_release_rejects_stock_overflow);
     MT_RUN(test_release_rejects_negative_quantity);
     MT_RUN(test_reserve_exact_stock);
     MT_RUN(test_product_regular_initialization);
