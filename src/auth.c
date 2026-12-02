@@ -173,9 +173,16 @@ int us_auth_login(us_auth_t *auth, const char *username, const char *password, t
     verified = verify_password(password, user->password_hash);
     if (verified < 0) return US_ERR_IO;
     if (!verified) {
-        user->failed_attempts++;
-        if (user->failed_attempts >= 5) {
-            user->locked_until = now + 600;
+        if (user->failed_attempts >= 4) {
+            const uintmax_t time_max = UINTMAX_MAX >>
+                ((sizeof(uintmax_t) - sizeof(time_t)) * CHAR_BIT + 1);
+            _Static_assert((time_t)-1 < (time_t)0 && sizeof(time_t) <= sizeof(uintmax_t),
+                           "signed integer time_t required");
+            if (now > 0 && (uintmax_t)now > time_max - 600) return US_ERR_RANGE;
+            user->failed_attempts = 5;
+            user->locked_until = now + (time_t)600;
+        } else {
+            user->failed_attempts++;
         }
         return US_ERR_AUTH;
     }
