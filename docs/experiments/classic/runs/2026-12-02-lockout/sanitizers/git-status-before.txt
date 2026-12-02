@@ -1,0 +1,4 @@
+ M src/auth.c
+ M tests/test_main.c
+?? docs/experiments/classic/runs/2026-12-02-lockout-partial/
+?? docs/reports/continuation-2026-12-02.md

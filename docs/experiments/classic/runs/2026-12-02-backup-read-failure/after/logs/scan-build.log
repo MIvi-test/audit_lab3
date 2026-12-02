@@ -1,0 +1,57 @@
+scan-build: Using '/usr/bin/clang-22' for static analysis
+[  9%] Building C object CMakeFiles/unishop.dir/src/product.c.o
+[  9%] Building C object CMakeFiles/unishop.dir/src/cart.c.o
+[ 13%] Building C object CMakeFiles/unishop.dir/src/pricing.c.o
+[ 18%] Building C object CMakeFiles/unishop.dir/src/auth.c.o
+[ 22%] Building C object CMakeFiles/unishop.dir/src/order.c.o
+[ 27%] Building C object CMakeFiles/unishop.dir/src/storage.c.o
+[ 31%] Building C object CMakeFiles/unishop.dir/src/files.c.o
+[ 36%] Linking C static library libunishop.a
+[ 36%] Built target unishop
+[ 45%] Building C object CMakeFiles/unishop_cli.dir/src/main.c.o
+[ 45%] Building C object CMakeFiles/unishop_tests.dir/tests/test_main.c.o
+[ 50%] Linking C executable unishop_cli
+[ 50%] Built target unishop_cli
+[ 54%] Building C object CMakeFiles/unishop_pricing_unit_tests.dir/tests/test_pricing_unit.c.o
+[ 59%] Linking C executable unishop_pricing_unit_tests
+[ 59%] Built target unishop_pricing_unit_tests
+[ 63%] Building C object CMakeFiles/unishop_files_unit_tests.dir/tests/test_files_unit.c.o
+[ 68%] Linking C executable unishop_files_unit_tests
+[ 68%] Built target unishop_files_unit_tests
+[ 72%] Building C object CMakeFiles/unishop_order_unit_tests.dir/tests/test_order_unit.c.o
+[ 77%] Linking C executable unishop_order_unit_tests
+[ 77%] Built target unishop_order_unit_tests
+[ 81%] Building C object CMakeFiles/unishop_storage_unit_tests.dir/tests/test_storage_unit.c.o
+/src/tests/test_storage_unit.c:91:9: warning: Opened stream never closed. Potential resource leak [unix.Stream]
+   91 |         MT_ASSERT_INT_EQ(4, fread(contents, 1, 4, file));
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/src/tests/minitest.h:20:5: note: expanded from macro 'MT_ASSERT_INT_EQ'
+   20 |     MT_ASSERT_TRUE((long long)(expected) == (long long)(actual))
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/src/tests/minitest.h:13:9: note: expanded from macro 'MT_ASSERT_TRUE'
+   13 |         fprintf(stderr, "%s:%d: assertion failed: %s\n", __FILE__, __LINE__, #expr); \
+      |         ^~~~~~~
+1 warning generated.
+[ 86%] Linking C executable unishop_storage_unit_tests
+/src/tests/test_main.c:93:5: warning: Opened stream never closed. Potential resource leak [unix.Stream]
+   93 |     MT_ASSERT_INT_EQ(sizeof(actual), fread(actual, 1, sizeof(actual), file));
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/src/tests/minitest.h:20:5: note: expanded from macro 'MT_ASSERT_INT_EQ'
+   20 |     MT_ASSERT_TRUE((long long)(expected) == (long long)(actual))
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/src/tests/minitest.h:13:9: note: expanded from macro 'MT_ASSERT_TRUE'
+   13 |         fprintf(stderr, "%s:%d: assertion failed: %s\n", __FILE__, __LINE__, #expr); \
+      |         ^~~~~~~
+/src/tests/test_main.c:765:13: warning: Value of 'errno' was not checked and may be overwritten by function 'fread' [unix.Errno]
+  765 |     count = fread(output, 1, sizeof(output) - 1, capture);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2 warnings generated.
+[ 90%] Linking C executable unishop_tests
+[ 90%] Built target unishop_storage_unit_tests
+[ 95%] Building C object CMakeFiles/unishop_files_fault_unit_tests.dir/tests/test_files_fault_unit.c.o
+[ 95%] Built target unishop_tests
+[100%] Linking C executable unishop_files_fault_unit_tests
+[100%] Built target unishop_files_fault_unit_tests
+scan-build: Analysis run complete.
+scan-build: 3 bugs found.
+scan-build: Run 'scan-view /scratch/scan-reports/2026-12-02-072212-547-1' to examine bug reports.

@@ -1,5 +1,6 @@
 #include "minitest.h"
 #include "unishop/pricing.h"
+#include <stdlib.h>
 
 /* Test double: pricing is exercised without the cart implementation. */
 static int64_t supplied_subtotal;
@@ -72,10 +73,37 @@ static void test_pricing_unit_rejects_total_overflow(void) {
     MT_ASSERT_TRUE(memcmp(&price, &before, sizeof(price)) == 0);
 }
 
+/* Requirement: a representable total at the int64_t limit is accepted.
+ * Category: module/boundary. Input: subtotal INT64_MAX, no coupon or tax.
+ * Expected: US_OK, zero tax and shipping, and total INT64_MAX. */
+static void test_pricing_unit_accepts_maximum_total(void) {
+    us_cart_t cart = {0};
+    us_price_t price = {0};
+    supplied_subtotal = INT64_MAX;
+    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, NULL, 0, 0, &price));
+    MT_ASSERT_TRUE(price.subtotal == INT64_MAX && price.discount == 0);
+    MT_ASSERT_TRUE(price.tax == 0 && price.shipping == 0 && price.total == INT64_MAX);
+}
+
+/* Requirement: an ordinary order without coupon has the quoted subtotal.
+ * Category: module/normal. Input: subtotal 10000, no discount or tax.
+ * Expected: US_OK and 10000 cents total. This deliberately small starting
+ * suite is also used to measure the effect of the boundary tests below. */
+static void test_pricing_unit_regular_price(void) {
+    us_cart_t cart = {0};
+    us_price_t price = {0};
+    supplied_subtotal = 10000;
+    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, NULL, 0, 0, &price));
+    MT_ASSERT_INT_EQ(10000, price.total);
+}
+
 int main(void) {
+    MT_RUN_UNIT(test_pricing_unit_regular_price);
+    if (getenv("UNISHOP_MUTATION_BASELINE")) return MT_RESULT();
     MT_RUN_UNIT(test_pricing_unit_coupon_and_shipping_boundaries);
     MT_RUN_UNIT(test_pricing_unit_vip_and_tax);
     MT_RUN_UNIT(test_pricing_unit_rejects_bad_inputs);
     MT_RUN_UNIT(test_pricing_unit_rejects_total_overflow);
+    MT_RUN_UNIT(test_pricing_unit_accepts_maximum_total);
     return MT_RESULT();
 }

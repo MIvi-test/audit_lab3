@@ -1,0 +1,8 @@
+ M docs/experiments/classic/test-design.md
+ M src/auth.c
+ M tests/test_files_unit.c
+ M tests/test_main.c
+?? docs/experiments/classic/runs/2026-12-02-files-unit/
+?? docs/experiments/classic/runs/2026-12-02-lockout-partial/
+?? docs/experiments/classic/runs/2026-12-02-lockout/
+?? docs/reports/continuation-2026-12-02.md

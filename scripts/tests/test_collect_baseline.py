@@ -24,6 +24,32 @@ SPEC.loader.exec_module(collector)
 
 
 class BaselineConfigurationTests(unittest.TestCase):
+    # Requirement: reproducible initial parser seeds. Category: infrastructure.
+    # Input: two empty directories. Expected: identical names and content,
+    # including maximum-size boundary inputs and a valid product record.
+    def test_fuzz_seed_generator_is_deterministic(self):
+        generator = Path(__file__).resolve().parents[2] / 'fuzz/generate_corpus.py'
+        with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
+            for directory in (first, second):
+                subprocess.run([sys.executable, str(generator), directory],
+                               check=True, capture_output=True)
+            left = {p.name: p.read_bytes() for p in Path(first).iterdir()}
+            right = {p.name: p.read_bytes() for p in Path(second).iterdir()}
+        self.assertEqual(left, right)
+        self.assertIn(b'A,Keyboard,1000,5\n', left.values())
+        self.assertIn(b'X' * 95, left.values())
+        self.assertIn(b'X' * 96, left.values())
+
+    # Requirement: a million-input fuzz run needs the extended budget.
+    # Category: configuration. Input: fuzz-full with and without --long-checks.
+    # Expected: reject the short budget and accept the explicit long budget.
+    def test_full_fuzz_requires_long_checks(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                collector.parse_options(['fuzz-full'])
+        self.assertEqual(collector.parse_options(['--long-checks', 'fuzz-full']).checks,
+                         ['fuzz-full'])
+
     # Requirement: oversized tool logs retain both first output and final summary.
     # Category: infrastructure boundary. Input: a command writing more than
     # the configured byte limit. Expected: head, tail and truncation marker.

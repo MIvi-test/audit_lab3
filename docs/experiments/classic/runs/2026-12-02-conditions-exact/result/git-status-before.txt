@@ -1,0 +1,36 @@
+ M CMakeLists.txt
+ M docs/experiments/classic/bugs.md
+ M docs/experiments/classic/test-design.md
+ M fuzz/fuzz_import.c
+ M scripts/collect_baseline.py
+ M scripts/tests/test_collect_baseline.py
+ M src/auth.c
+ M src/files.c
+ M tests/test_files_unit.c
+ M tests/test_main.c
+ M tests/test_pricing_unit.c
+?? docs/experiments/classic/conditions-evidence-2026-12-02.md
+?? docs/experiments/classic/fuzzing-2026-12-02.md
+?? docs/experiments/classic/mutation-pricing-2026-12-02.md
+?? docs/experiments/classic/runs/2026-12-02-backup-read-failure/
+?? docs/experiments/classic/runs/2026-12-02-coverage-expanded/
+?? docs/experiments/classic/runs/2026-12-02-expiry-boundary/
+?? docs/experiments/classic/runs/2026-12-02-files-unit/
+?? docs/experiments/classic/runs/2026-12-02-fuzz-million/
+?? docs/experiments/classic/runs/2026-12-02-lockout-partial/
+?? docs/experiments/classic/runs/2026-12-02-lockout/
+?? docs/experiments/classic/runs/2026-12-02-mutation-pricing/
+?? docs/experiments/classic/runs/2026-12-02-order-snapshot/
+?? docs/experiments/classic/runs/2026-12-02-order-unit/
+?? docs/experiments/classic/runs/2026-12-02-storage-failures/
+?? docs/experiments/classic/runs/2026-12-02-storage-isolated/
+?? docs/experiments/classic/runs/2026-12-02-storage-unit/
+?? docs/experiments/classic/runs/2026-12-02-valgrind-after-backup/
+?? docs/experiments/classic/runs/2026-12-02-valgrind-all/
+?? docs/experiments/classic/test-inventory-2026-12-02.md
+?? docs/experiments/classic/uncovered-paths-2026-12-02.md
+?? docs/reports/continuation-2026-12-02.md
+?? fuzz/generate_corpus.py
+?? tests/test_files_fault_unit.c
+?? tests/test_order_unit.c
+?? tests/test_storage_unit.c

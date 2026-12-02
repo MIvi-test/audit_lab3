@@ -1,0 +1,9 @@
+REPORT_DIRECTORY=/tmp/unishop-lockout-durable/baseline-2026-12-02T06-28-57Z
+build-configure: exit=0, 0.866s
+build-build: exit=0, 1.421s
+ctest: exit=0, 5.826s
+unit-tests: exit=0, 5.478s
+cli: exit=0, 0.009s
+valgrind: exit=0, 686.499s
+preserved fuzz inputs: 0; rejected: 0
+DONE=/tmp/unishop-lockout-durable/baseline-2026-12-02T06-28-57Z

@@ -1,0 +1,14 @@
+REPORT_DIRECTORY=/tmp/unishop-final-after-backup-2026-12-02/baseline-2026-12-02T07-56-21Z
+build-configure: exit=0, 0.465s
+build-build: exit=0, 0.815s
+ctest: exit=0, 4.683s
+unit-tests: exit=0, 4.622s
+cli: exit=0, 0.004s
+valgrind: exit=0, 636.938s
+valgrind-pricing-unit-tests: exit=0, 0.415s
+valgrind-files-unit-tests: exit=0, 0.415s
+valgrind-order-unit-tests: exit=0, 0.415s
+valgrind-storage-unit-tests: exit=0, 0.415s
+valgrind-files_fault-unit-tests: exit=0, 0.415s
+preserved fuzz inputs: 0; rejected: 0
+DONE=/tmp/unishop-final-after-backup-2026-12-02/baseline-2026-12-02T07-56-21Z

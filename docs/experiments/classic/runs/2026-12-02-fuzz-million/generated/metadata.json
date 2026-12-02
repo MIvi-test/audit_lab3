@@ -1,0 +1,617 @@
+{
+  "time_utc": "2026-12-02T06-59-12Z",
+  "revision": "626b2fee5d555bcc1f3750ea37722293a7377669",
+  "requested_revision": "HEAD",
+  "working_status": " M CMakeLists.txt\n M docs/experiments/classic/bugs.md\n M docs/experiments/classic/test-design.md\n M fuzz/fuzz_import.c\n M scripts/collect_baseline.py\n M scripts/tests/test_collect_baseline.py\n M src/auth.c\n M tests/test_files_unit.c\n M tests/test_main.c\n?? docs/experiments/classic/runs/2026-12-02-coverage-expanded/\n?? docs/experiments/classic/runs/2026-12-02-files-unit/\n?? docs/experiments/classic/runs/2026-12-02-fuzz-million/\n?? docs/experiments/classic/runs/2026-12-02-lockout-partial/\n?? docs/experiments/classic/runs/2026-12-02-lockout/\n?? docs/experiments/classic/runs/2026-12-02-order-unit/\n?? docs/experiments/classic/runs/2026-12-02-storage-failures/\n?? docs/experiments/classic/runs/2026-12-02-storage-isolated/\n?? docs/experiments/classic/runs/2026-12-02-storage-unit/\n?? docs/experiments/classic/uncovered-paths-2026-12-02.md\n?? docs/reports/continuation-2026-12-02.md\n?? fuzz/generate_corpus.py\n?? tests/test_order_unit.c\n?? tests/test_storage_unit.c\n",
+  "checks": [
+    "fuzz-full"
+  ],
+  "scope": "AI-operated isolated checks; completeness assessed in experiment journal",
+  "collector_command": [
+    "/usr/bin/python3",
+    "/home/maks/my_space/\u0443\u0447\u0435\u0431\u0430/\u043b\u0430\u0431\u043e\u0440\u0430\u0442\u043e\u0440\u043d\u044b\u0435/\u044f\u0437\u044b\u043a\u0438 \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u044f/\u043a\u0443\u0440\u0441\u043e\u0432\u0430\u044f_3_\u0441\u0435\u043c\u0435\u0441\u0442\u0440/audit_lab3/scripts/collect_baseline.py",
+    "--long-checks",
+    "--worktree",
+    "/home/maks/my_space/\u0443\u0447\u0435\u0431\u0430/\u043b\u0430\u0431\u043e\u0440\u0430\u0442\u043e\u0440\u043d\u044b\u0435/\u044f\u0437\u044b\u043a\u0438 \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u044f/\u043a\u0443\u0440\u0441\u043e\u0432\u0430\u044f_3_\u0441\u0435\u043c\u0435\u0441\u0442\u0440/audit_lab3",
+    "--output-root",
+    "/tmp/unishop-fuzz-generated-2026-12-02",
+    "fuzz-full"
+  ],
+  "source_used_for_execution": "isolated read-only snapshot of selected worktree",
+  "source_worktree": "/home/maks/my_space/\u0443\u0447\u0435\u0431\u0430/\u043b\u0430\u0431\u043e\u0440\u0430\u0442\u043e\u0440\u043d\u044b\u0435/\u044f\u0437\u044b\u043a\u0438 \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u044f/\u043a\u0443\u0440\u0441\u043e\u0432\u0430\u044f_3_\u0441\u0435\u043c\u0435\u0441\u0442\u0440/audit_lab3",
+  "manifest": [
+    {
+      "path": "fuzz/generate_corpus.py",
+      "executed_sha256": "bdc48dc6e1fdac4488811a7ac3e2596f597cd0895d15621c51860eae38585a48",
+      "revision_sha256": null,
+      "working_sha256": "bdc48dc6e1fdac4488811a7ac3e2596f597cd0895d15621c51860eae38585a48",
+      "working_matches_revision": false
+    },
+    {
+      "path": "tests/test_order_unit.c",
+      "executed_sha256": "78a79d24b3cad76b0678535c0149c5bd186af12e022941a5fbd4c5ad0fb0272d",
+      "revision_sha256": null,
+      "working_sha256": "78a79d24b3cad76b0678535c0149c5bd186af12e022941a5fbd4c5ad0fb0272d",
+      "working_matches_revision": false
+    },
+    {
+      "path": "tests/test_storage_unit.c",
+      "executed_sha256": "08d4f35a87595d224adb766536484f0c9373454bd873878d51f7bf093c19610a",
+      "revision_sha256": null,
+      "working_sha256": "08d4f35a87595d224adb766536484f0c9373454bd873878d51f7bf093c19610a",
+      "working_matches_revision": false
+    },
+    {
+      "path": "CMakeLists.txt",
+      "executed_sha256": "72c1193e33461cdc2e2d4a34fc8281c845f5e7b9243e3da08ebc01af769dc036",
+      "revision_sha256": "dbe123d4b68247e5710f44e0bdf84569b7b25b69c29af3cd018cc305bb358c61",
+      "working_sha256": "72c1193e33461cdc2e2d4a34fc8281c845f5e7b9243e3da08ebc01af769dc036",
+      "working_matches_revision": false
+    },
+    {
+      "path": "README.md",
+      "executed_sha256": "175618b1753827642d50a67a35180ca6b9833ce22c9b1a3e16b31d93f98e2144",
+      "revision_sha256": "175618b1753827642d50a67a35180ca6b9833ce22c9b1a3e16b31d93f98e2144",
+      "working_sha256": "175618b1753827642d50a67a35180ca6b9833ce22c9b1a3e16b31d93f98e2144",
+      "working_matches_revision": true
+    },
+    {
+      "path": "fuzz/fuzz_import.c",
+      "executed_sha256": "2b2b0c2f724bb5ae40b142cfe2b339b91d803d950bb945d909016b23a5358d62",
+      "revision_sha256": "701aca9aebdb449b34d83bbf26dab3d6be7eaa34ece414eaaa8740303cf95fcc",
+      "working_sha256": "2b2b0c2f724bb5ae40b142cfe2b339b91d803d950bb945d909016b23a5358d62",
+      "working_matches_revision": false
+    },
+    {
+      "path": "include/unishop/auth.h",
+      "executed_sha256": "ddc021a19c2f5566e207a9810360e56b9e238cd647d5d19280aae4ac96e7e499",
+      "revision_sha256": "ddc021a19c2f5566e207a9810360e56b9e238cd647d5d19280aae4ac96e7e499",
+      "working_sha256": "ddc021a19c2f5566e207a9810360e56b9e238cd647d5d19280aae4ac96e7e499",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/cart.h",
+      "executed_sha256": "3614e905dd541c4df9fda21ec846e8db71afdc7bbee3e1ac832009ee536e587c",
+      "revision_sha256": "3614e905dd541c4df9fda21ec846e8db71afdc7bbee3e1ac832009ee536e587c",
+      "working_sha256": "3614e905dd541c4df9fda21ec846e8db71afdc7bbee3e1ac832009ee536e587c",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/common.h",
+      "executed_sha256": "78e9393d36b915f5bd359b5ea18c77afd8f04ef20d7baa4c11be81f4af62636d",
+      "revision_sha256": "78e9393d36b915f5bd359b5ea18c77afd8f04ef20d7baa4c11be81f4af62636d",
+      "working_sha256": "78e9393d36b915f5bd359b5ea18c77afd8f04ef20d7baa4c11be81f4af62636d",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/files.h",
+      "executed_sha256": "2115b764553ccc70fa54ae531d289522e42fd2ba1d146d1f0c4a3cfb5aa4dfae",
+      "revision_sha256": "2115b764553ccc70fa54ae531d289522e42fd2ba1d146d1f0c4a3cfb5aa4dfae",
+      "working_sha256": "2115b764553ccc70fa54ae531d289522e42fd2ba1d146d1f0c4a3cfb5aa4dfae",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/order.h",
+      "executed_sha256": "01f39c01c72a1214d5c071e5ff1de756ed072577eaf8efe59867b5842d5eaf30",
+      "revision_sha256": "01f39c01c72a1214d5c071e5ff1de756ed072577eaf8efe59867b5842d5eaf30",
+      "working_sha256": "01f39c01c72a1214d5c071e5ff1de756ed072577eaf8efe59867b5842d5eaf30",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/pricing.h",
+      "executed_sha256": "bfd02fc7c203ee36b28ba7458a1e2f6f08ab976b408c691025f1a005d22d54dc",
+      "revision_sha256": "bfd02fc7c203ee36b28ba7458a1e2f6f08ab976b408c691025f1a005d22d54dc",
+      "working_sha256": "bfd02fc7c203ee36b28ba7458a1e2f6f08ab976b408c691025f1a005d22d54dc",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/product.h",
+      "executed_sha256": "14365581bc8c6c903504f93ee15e78d4433ce1d59b7fb299af045a73922a65d6",
+      "revision_sha256": "14365581bc8c6c903504f93ee15e78d4433ce1d59b7fb299af045a73922a65d6",
+      "working_sha256": "14365581bc8c6c903504f93ee15e78d4433ce1d59b7fb299af045a73922a65d6",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/storage.h",
+      "executed_sha256": "99bc60fda658db77ef7ed9f6e2aa91e98531a9e37f0e3cc32924198418cafc78",
+      "revision_sha256": "99bc60fda658db77ef7ed9f6e2aa91e98531a9e37f0e3cc32924198418cafc78",
+      "working_sha256": "99bc60fda658db77ef7ed9f6e2aa91e98531a9e37f0e3cc32924198418cafc78",
+      "working_matches_revision": true
+    },
+    {
+      "path": "src/auth.c",
+      "executed_sha256": "e8d77d828cc0cd69aa1ab8879e0f34e857648e2cce6c01a4c3ecdfc95147b415",
+      "revision_sha256": "6d5e80e3631cdc8b22c6153fc71a1cb7b3ae25f5a471295af9949d2d4d5ba247",
+      "working_sha256": "e8d77d828cc0cd69aa1ab8879e0f34e857648e2cce6c01a4c3ecdfc95147b415",
+      "working_matches_revision": false
+    },
+    {
+      "path": "src/cart.c",
+      "executed_sha256": "49f91863d1815090339bbf360eae4ec11b6e089b51aad6de59f96d1389a8c4bc",
+      "revision_sha256": "49f91863d1815090339bbf360eae4ec11b6e089b51aad6de59f96d1389a8c4bc",
+      "working_sha256": "49f91863d1815090339bbf360eae4ec11b6e089b51aad6de59f96d1389a8c4bc",
+      "working_matches_revision": true
+    },
+    {
+      "path": "src/files.c",
+      "executed_sha256": "ebb22402752de5355c5ef43327a095a5125fbcf5279f63d4e2447d281f337fc8",
+      "revision_sha256": "ebb22402752de5355c5ef43327a095a5125fbcf5279f63d4e2447d281f337fc8",
+      "working_sha256": "ebb22402752de5355c5ef43327a095a5125fbcf5279f63d4e2447d281f337fc8",
+      "working_matches_revision": true
+    },
+    {
+      "path": "src/main.c",
+      "executed_sha256": "fa9dd9f3aaf0c241a654348721e5b1709440ed40099b15c01e01349f795d9388",
+      "revision_sha256": "fa9dd9f3aaf0c241a654348721e5b1709440ed40099b15c01e01349f795d9388",
+      "working_sha256": "fa9dd9f3aaf0c241a654348721e5b1709440ed40099b15c01e01349f795d9388",
+      "working_matches_revision": true
+    },
+    {
+      "path": "src/order.c",
+      "executed_sha256": "9b41aa6a32275fe44800695d2302a3fcb3b30c2677e4450929d3d72cf46beea5",
+      "revision_sha256": "9b41aa6a32275fe44800695d2302a3fcb3b30c2677e4450929d3d72cf46beea5",
+      "working_sha256": "9b41aa6a32275fe44800695d2302a3fcb3b30c2677e4450929d3d72cf46beea5",
+      "working_matches_revision": true
+    },
+    {
+      "path": "src/pricing.c",
+      "executed_sha256": "52aada7f7b6cd0f52d0ca03faced49263a6af22741dcedd70a11396ec3ddcbe5",
+      "revision_sha256": "52aada7f7b6cd0f52d0ca03faced49263a6af22741dcedd70a11396ec3ddcbe5",
+      "working_sha256": "52aada7f7b6cd0f52d0ca03faced49263a6af22741dcedd70a11396ec3ddcbe5",
+      "working_matches_revision": true
+    },
+    {
+      "path": "src/product.c",
+      "executed_sha256": "b42193e2bd537530f8107a018b1c9572c1210ec407b756f7a95a9b9669222676",
+      "revision_sha256": "b42193e2bd537530f8107a018b1c9572c1210ec407b756f7a95a9b9669222676",
+      "working_sha256": "b42193e2bd537530f8107a018b1c9572c1210ec407b756f7a95a9b9669222676",
+      "working_matches_revision": true
+    },
+    {
+      "path": "src/storage.c",
+      "executed_sha256": "fb49fce73dcbe7ebddb68e4e32b5e1092c29ace75780921dcae90084ab00501e",
+      "revision_sha256": "fb49fce73dcbe7ebddb68e4e32b5e1092c29ace75780921dcae90084ab00501e",
+      "working_sha256": "fb49fce73dcbe7ebddb68e4e32b5e1092c29ace75780921dcae90084ab00501e",
+      "working_matches_revision": true
+    },
+    {
+      "path": "tests/minitest.h",
+      "executed_sha256": "4d1527ef22a800a8d3e14cd58ee24b40f8e158271edb62b4cbdaabf8eacbb0c5",
+      "revision_sha256": "4d1527ef22a800a8d3e14cd58ee24b40f8e158271edb62b4cbdaabf8eacbb0c5",
+      "working_sha256": "4d1527ef22a800a8d3e14cd58ee24b40f8e158271edb62b4cbdaabf8eacbb0c5",
+      "working_matches_revision": true
+    },
+    {
+      "path": "tests/test_files_unit.c",
+      "executed_sha256": "22c3faf768740d0125b6d7705174a3fec283222d422d90db419cf532478d7aac",
+      "revision_sha256": "47f98332ca41209974557815cce724c9a311831d7d16fa9a8901d23c19e71947",
+      "working_sha256": "22c3faf768740d0125b6d7705174a3fec283222d422d90db419cf532478d7aac",
+      "working_matches_revision": false
+    },
+    {
+      "path": "tests/test_main.c",
+      "executed_sha256": "d7ca601aba4a7757ce0246d7c3d8de4245b0d0b7c9ed14ddf0e2f4839fce8da5",
+      "revision_sha256": "b8afdb033ebfb377698a1407ea42593c50bfc294dd79c98fc064ce0328a23826",
+      "working_sha256": "d7ca601aba4a7757ce0246d7c3d8de4245b0d0b7c9ed14ddf0e2f4839fce8da5",
+      "working_matches_revision": false
+    },
+    {
+      "path": "tests/test_pricing_unit.c",
+      "executed_sha256": "ac05abfa977ac2b087307fee77a5dff43167adffcfde99bc4a946189717d581e",
+      "revision_sha256": "ac05abfa977ac2b087307fee77a5dff43167adffcfde99bc4a946189717d581e",
+      "working_sha256": "ac05abfa977ac2b087307fee77a5dff43167adffcfde99bc4a946189717d581e",
+      "working_matches_revision": true
+    }
+  ],
+  "commands": [
+    {
+      "name": "build-fuzz-configure",
+      "command": [
+        "cmake",
+        "-S",
+        "/src",
+        "-B",
+        "/scratch/build-fuzz",
+        "-DCMAKE_BUILD_TYPE=Debug",
+        "-DCMAKE_C_COMPILER=clang",
+        "-DBUILD_TESTING=OFF",
+        "-DBUILD_FUZZERS=ON",
+        "-DENABLE_SANITIZERS=ON",
+        "-DCMAKE_C_FLAGS=-fsanitize=fuzzer-no-link"
+      ],
+      "extra_env": {},
+      "exit_code": 0,
+      "seconds": 0.565,
+      "log": "logs/build-fuzz-configure.log"
+    },
+    {
+      "name": "build-fuzz-build",
+      "command": [
+        "cmake",
+        "--build",
+        "/scratch/build-fuzz",
+        "--parallel",
+        "2"
+      ],
+      "extra_env": {},
+      "exit_code": 0,
+      "seconds": 0.765,
+      "log": "logs/build-fuzz-build.log"
+    },
+    {
+      "name": "fuzz-generate-corpus",
+      "command": [
+        "/usr/bin/python3",
+        "/src/fuzz/generate_corpus.py",
+        "/scratch/corpus"
+      ],
+      "extra_env": {},
+      "exit_code": 0,
+      "seconds": 0.032,
+      "log": "logs/fuzz-generate-corpus.log"
+    },
+    {
+      "name": "fuzz-full",
+      "command": [
+        "/scratch/build-fuzz/fuzz_import",
+        "/scratch/corpus",
+        "-seed=1",
+        "-runs=1000000",
+        "-max_len=256",
+        "-rss_limit_mb=256",
+        "-timeout=2",
+        "-artifact_prefix=/scratch/artifacts/"
+      ],
+      "extra_env": {},
+      "exit_code": 0,
+      "seconds": 5.073,
+      "log": "logs/fuzz-full.log"
+    }
+  ],
+  "sandbox_exit_code": 0,
+  "artifacts": [
+    {
+      "path": "fuzz/corpus/069608f71d9e9ac2c281ff8e60b20cf064abe3a2",
+      "size": 11,
+      "sha256": "8f39eb88604cba597f906ac4f34609aade3968577896b5cc9103c2bb4627d83b"
+    },
+    {
+      "path": "fuzz/corpus/09584bc1344650361ee769611ae7fe61e3a869b4",
+      "size": 12,
+      "sha256": "ab8d1c1ceb2a1a036c425028d7c9d4823fa8a96a46093f74c7ea93e763994a9a"
+    },
+    {
+      "path": "fuzz/corpus/0a308c26ef007e2ca8dd00e3784b29ec05a3688a",
+      "size": 31,
+      "sha256": "d43240b3a3479eb0cc4840ae1eea2def35e89332586c90b304c41a226626f89f"
+    },
+    {
+      "path": "fuzz/corpus/0e6bcbd6314463a44d5d66a33bf27fb0d194110d",
+      "size": 13,
+      "sha256": "a5ab49842f595f766b613849bccfb048cab084798ecdd6d44cc6c37b44fae5a2"
+    },
+    {
+      "path": "fuzz/corpus/1ea6e5657db40e68fcb4c9b398ff55d343ff1c6f",
+      "size": 39,
+      "sha256": "c22ef61591c69fa4190d964939974e48d2f9e6784a204422af78eefe1e87a48d"
+    },
+    {
+      "path": "fuzz/corpus/1fee1c77e86f11025293e41f9a42628a27f7320b",
+      "size": 14,
+      "sha256": "b34fbc7bda8b44f3585fdeb28e15717684daa3cb196442caf5872c9301ec407c"
+    },
+    {
+      "path": "fuzz/corpus/20026dc165c030fe3a5d9609a6e61ab26210cbc1",
+      "size": 2,
+      "sha256": "ecc76c19c9f3c5108773d6c3a18a6c25c9bf1131c4e250b71213274e3b2b5d08"
+    },
+    {
+      "path": "fuzz/corpus/2096fd751e1383ee89ce53014405dad8270d7249",
+      "size": 13,
+      "sha256": "9d52ccf1f95a5b0bfa91a18f5329665ac818efd2409672d586ec4068000a965f"
+    },
+    {
+      "path": "fuzz/corpus/23c703a59e40c9155a1c5a9bff7d5363c0306ed8",
+      "size": 27,
+      "sha256": "c24e62dcb659f6ec8d29119da921ca680e31a48848ed23ceff9bc478138b34ca"
+    },
+    {
+      "path": "fuzz/corpus/2ca899be4ff8d2e5d6e856c824b52c921f66484d",
+      "size": 8,
+      "sha256": "79282486caa09ac2e0eee2fc4c5036b39a8a4f4bdf6e5cf42456ffa4db62a35f"
+    },
+    {
+      "path": "fuzz/corpus/2f5d77d75327822096aaa4cfa5ab1dd6bcd65294",
+      "size": 16,
+      "sha256": "ef604a10d1b5fed8361d597fdebe94dfc51308067a505e12440f0829cfab61ba"
+    },
+    {
+      "path": "fuzz/corpus/3098b544f8d167ff2331a5486b8912bf88e38e87",
+      "size": 9,
+      "sha256": "4ad6938638ea6f41993d92bef30d49cecefe666a73f81ed0abfb16427247962e"
+    },
+    {
+      "path": "fuzz/corpus/37522bacf680d4c84e699ec965e4a5ccc16aa129",
+      "size": 15,
+      "sha256": "6003ca5d7fec585d465e0bafbedd5462f7bfc7c13ea1724862cafdcb31ffd044"
+    },
+    {
+      "path": "fuzz/corpus/3ec45b46fc185a9167b82ea00733d2de142024e3",
+      "size": 8,
+      "sha256": "d7cc6c380aad45864ce14a34167ebd56afe9c54020ada083014b3870601485ef"
+    },
+    {
+      "path": "fuzz/corpus/426332e811173fe5fd4ce228e22772cae50391c0",
+      "size": 10,
+      "sha256": "06218731ca89708d0ef1687f46c9b9f13ab52cdb15cf0d6bccbb156a037de323"
+    },
+    {
+      "path": "fuzz/corpus/466c9566facc7d3b3be8b2567e105aaf6b6232b1",
+      "size": 9,
+      "sha256": "b6388fa8ff90667f9a8a3d03b5be37620121840dd92f2f2172eaee74a5eb0851"
+    },
+    {
+      "path": "fuzz/corpus/5230b07988c438299620cd8027a08f749bddda88",
+      "size": 13,
+      "sha256": "65059528aa5d8addf604e2931cf9ddb7ef6f8e2ac042a178227822c44b7e52ea"
+    },
+    {
+      "path": "fuzz/corpus/54474052e2620b1f8fa4db0a496555af792c4d4e",
+      "size": 12,
+      "sha256": "05768a1e9679b65f68d55d0d6316def3d06fd6ccc65c4cc35e4aac8433dfe2e3"
+    },
+    {
+      "path": "fuzz/corpus/5601d588906b7268840db1594df4d994498e2d9e",
+      "size": 42,
+      "sha256": "e0a2f5985dc6e829e94c044ce6192a15e0b3f205fd6848064214f9b6e24a0b3c"
+    },
+    {
+      "path": "fuzz/corpus/59b9ee448c37d7972b5f0b3cd844f430b5d64ba1",
+      "size": 12,
+      "sha256": "7e6043f36e0a14fd939803617695409261baba23f6a46376cd701f8e213b5239"
+    },
+    {
+      "path": "fuzz/corpus/60f0e911c889048a0d4e5b78c03680718c838c73",
+      "size": 14,
+      "sha256": "24fdbf75bf21bb9a164f8e080a63970e5e8d7035de5da4e1a55e08e33c5a79ef"
+    },
+    {
+      "path": "fuzz/corpus/62cd3a9ba7495e063d820e3fd018bac0cfe2e111",
+      "size": 11,
+      "sha256": "3a544e8b8e7420cd05c4edbfcf6a8f703d4e580622440d4696ab8990863efb06"
+    },
+    {
+      "path": "fuzz/corpus/62e4457d9268ba6ceb7b38cfad82ac433db84f4b",
+      "size": 14,
+      "sha256": "8389c6a7fae0f431b6f410a219d5ff61fb4f4cd7497c6b6cc601f6ec752b6ce1"
+    },
+    {
+      "path": "fuzz/corpus/6ab14df9cadd7037b5fd56696856288f1add367a",
+      "size": 15,
+      "sha256": "5ba0b57a9077331623a5f9a3c7aa1f5e89489d00af4b336bbf700ec847a157ce"
+    },
+    {
+      "path": "fuzz/corpus/6c8506cef9a6b840e6aded207fdd127e6bcc03e0",
+      "size": 8,
+      "sha256": "762b8ccb503b1bdb9f52071161c3579ee54d35d40861abba683cb3f736f47606"
+    },
+    {
+      "path": "fuzz/corpus/6ef3659f070d201b96384277e71d02e108602025",
+      "size": 9,
+      "sha256": "2fac80d95a2cb49c4825bb2dd9143cc47ba8e672c9bfe5b32cce5be8677d94ee"
+    },
+    {
+      "path": "fuzz/corpus/75746a7118a8a3ab0fa5b3cebb0bc74ae8918c8c",
+      "size": 8,
+      "sha256": "b4e31394d9dc1bdb063d63f7673dca7ccfccfa6fb73e1749595a28fef4c7c37e"
+    },
+    {
+      "path": "fuzz/corpus/7606799f580f38c494963ca875c793ce1d1d46f1",
+      "size": 14,
+      "sha256": "02466d9687fde09c9b390f52ff62a638c0a8b5a7b5e55d75c39e60e37fee33bc"
+    },
+    {
+      "path": "fuzz/corpus/7791154190724b6409bb6bd1edf03e033c5c807b",
+      "size": 9,
+      "sha256": "41b262f1e66dfeac24bbf817ff3c704ea3ae42e7c862c3dbc2b04106d922092d"
+    },
+    {
+      "path": "fuzz/corpus/7d3efb0c22404aee299e208293197dbbebfa451c",
+      "size": 96,
+      "sha256": "2c1576ee6adb79a600ca7ae124ba184c26cc25eaae6ef0d0f7d742bc01fc3d52"
+    },
+    {
+      "path": "fuzz/corpus/81341b6fc7a0f5b3f0a0fec4a6884f11fc902a43",
+      "size": 7,
+      "sha256": "ccc16799405ce530166619525714e4b81011bfab7afbebe16c7bd8445be81ca0"
+    },
+    {
+      "path": "fuzz/corpus/8186157cd731e888396c53c5ff8d5231f62bba44",
+      "size": 10,
+      "sha256": "c060c53eac14d9b11bffd5c59e90de3739526ec391605dd6e55a0b31b1806d7f"
+    },
+    {
+      "path": "fuzz/corpus/839a95cf35b68f869615bcce6396bdf5c222a2d9",
+      "size": 18,
+      "sha256": "775a5d55b4be750d104b48b7120881a4a92c2f0b3f359b114a07d2af0f3dc9a5"
+    },
+    {
+      "path": "fuzz/corpus/8c0040919d61912333fe476d294bf57ecff5376a",
+      "size": 14,
+      "sha256": "407997e68f8d0a1934afcec15e56f08e4049ef3b774f96648b08837c990bd3d0"
+    },
+    {
+      "path": "fuzz/corpus/8ecd0b21b864877d94375008d8e3b2c77403f8e6",
+      "size": 14,
+      "sha256": "6d6f6eff29dc9a507679da946fc58ea4c8fc68e269a3b609595443babadee8dd"
+    },
+    {
+      "path": "fuzz/corpus/8f4296d9a5dc401e21182a121418b1bf50dfc903",
+      "size": 14,
+      "sha256": "618653532bc963ec119d676bb10dd718f8f87e16c2601cf3028e9622a08b6a83"
+    },
+    {
+      "path": "fuzz/corpus/8fedfc254d591224420ea33b45d217e58c0e1656",
+      "size": 9,
+      "sha256": "dff80f3c8b7d44008321116832e02f5cd6a366c13352f48eed901e232ff93126"
+    },
+    {
+      "path": "fuzz/corpus/960116aca27a19940523659e17952e6f02e4571a",
+      "size": 8,
+      "sha256": "98642d8afb94bdaca5412b8ff50b780a4fcead3addb54c73c1b469f0763b186b"
+    },
+    {
+      "path": "fuzz/corpus/96045bb8fa7f00381cecc648280afe3c10f73073",
+      "size": 19,
+      "sha256": "0a1dd1614cb7593e8194b811f237284266a678c2d2be2630cd7cf942482b73c6"
+    },
+    {
+      "path": "fuzz/corpus/97106cf42107d389359a8b9f97fcf60453ac33f1",
+      "size": 95,
+      "sha256": "22da6faafec3fd5443d03eaf6687d7bcb04d40dade29f995aaf0c3e0ef340634"
+    },
+    {
+      "path": "fuzz/corpus/97ee512f5e47c1940e16cb53d73ebff4c49fe7cc",
+      "size": 15,
+      "sha256": "2de6b4a3bba7bf8d01e1b8236acadf25d407e7049cfbb806cdf5c74c7d004b72"
+    },
+    {
+      "path": "fuzz/corpus/9a61008444d60633302ef3be8cb265f518a626e0",
+      "size": 22,
+      "sha256": "fae52fd9c3a14d7eb806844b3e8e5a9d65abfea451e815b1a306f910f6c36077"
+    },
+    {
+      "path": "fuzz/corpus/9e5ce07999f82729481339a495ac049ad4e331cf",
+      "size": 14,
+      "sha256": "8d6f6bb315c76cc469ec1d68476cca3540888c01d597e71ee5c357855c47e55d"
+    },
+    {
+      "path": "fuzz/corpus/ae0de27e620e73f0fb9b1dbed8b96106cfdd86a6",
+      "size": 7,
+      "sha256": "a6c54f84a5251185741df231bc3b8ffe66964a4a32b58a743382b3df2a288df2"
+    },
+    {
+      "path": "fuzz/corpus/c032adc1ff629c9b66f22749ad667e6beadf144b",
+      "size": 1,
+      "sha256": "4b68ab3847feda7d6c62c1fbcbeebfa35eab7351ed5e78f4ddadea5df64b8015"
+    },
+    {
+      "path": "fuzz/corpus/c85c4c98b23c72ca4f89930695db9ad39500e707",
+      "size": 21,
+      "sha256": "e14c799905a62a0eed05cc8eb3f724c00f2033fc928f167b4761ba9d49d97d9a"
+    },
+    {
+      "path": "fuzz/corpus/c9a2e394bfa6baf84749b10671930d355eb0d54e",
+      "size": 13,
+      "sha256": "0a2fc19211c37744ef955846c138dfa7c0be301485297dbca79f993f04d4a823"
+    },
+    {
+      "path": "fuzz/corpus/cc23aec80c2e928c97253ab5e93f3f3737c426c7",
+      "size": 11,
+      "sha256": "40a9a741ac59538a5587d2d8690f3c716c64c7915c69003d0c6a51904da2494e"
+    },
+    {
+      "path": "fuzz/corpus/d080daa9f24805def51e5d5d22ceda2d998573dd",
+      "size": 8,
+      "sha256": "f8c608e3da7d1140b2f1cbd802c0e2faf9b3a1530896060c7bf084b8d2c5ab13"
+    },
+    {
+      "path": "fuzz/corpus/d577cf022bd1786edff1ff7b2699601f44f80d6e",
+      "size": 19,
+      "sha256": "0d0799a2d60e4a8ec9cf4ea5537e61a856e4e1c5d9b6e1a53f7246d2c600b866"
+    },
+    {
+      "path": "fuzz/corpus/d907da01a2ce3ab4e02a734a7a57583181a1ad4c",
+      "size": 14,
+      "sha256": "ed85dd8b7e6692641af1f5cd2048a49163e6d3fb33417f006686e233deadc4c7"
+    },
+    {
+      "path": "fuzz/corpus/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "fuzz/corpus/dac6397f19a0fb1d64c21117ef0b997bb5d0cfc3",
+      "size": 8,
+      "sha256": "391e0ee72a9fb3d5ce35254cf667abbf7405ba3a8c0456614b22478daba56214"
+    },
+    {
+      "path": "fuzz/corpus/debd4a9545490991f877f80d278a31c55005ea63",
+      "size": 9,
+      "sha256": "f4faa9460bfb46a4e2ef1878a7209cf292557b9ff719919f1744c73c8140b8cb"
+    },
+    {
+      "path": "fuzz/corpus/df8c99cdcce665f46350d0a5f54a75d9b1c139ec",
+      "size": 10,
+      "sha256": "d63ceaac5fe33d76f888a0183b8f56f377fe940f9a486c0a27abedf96162db8e"
+    },
+    {
+      "path": "fuzz/corpus/e557d0ba2ea6e25a8d73136328b3b4a06f4e3bc8",
+      "size": 26,
+      "sha256": "6894ff344b928bbc5edafb14e49d99a41a69b066cc910d2eb0779b80ec1a1c24"
+    },
+    {
+      "path": "fuzz/corpus/eaf5298bf342be5bd7bd71d56893b00c7fc2fad7",
+      "size": 10,
+      "sha256": "b47f295cae3c3616e2815727e0ef07134ee2d23996318ac80557ad694f21d657"
+    },
+    {
+      "path": "fuzz/corpus/ed276c7ad29a4c71ed722043c40ce640aeea8a6f",
+      "size": 39,
+      "sha256": "21bb609aa9d1789786e9fea579fb09842143d08fc6e5703d2ee7b83d4d02a978"
+    },
+    {
+      "path": "fuzz/corpus/f959f4689af0707219c3c489f07434b9435ac649",
+      "size": 10,
+      "sha256": "98f2ab6822c13a0b813e46ebd784928ae2fc35afded7493c318b1b6f648363dc"
+    },
+    {
+      "path": "fuzz/corpus/fbafedfd2b4f097684ae05f399bfcba9961513fd",
+      "size": 7,
+      "sha256": "beb029f7505148958bdd3d153415019f2620e8511f4d623ce887194e7763a3f6"
+    },
+    {
+      "path": "fuzz/corpus/fc29aaf2c38894b2e26ec6b0d46c782d9f352811",
+      "size": 10,
+      "sha256": "576e84d5feaa1aa94107c2aee94d7e7ac74fb40a45d56ee0b79b817dd5939fa3"
+    },
+    {
+      "path": "fuzz/corpus/fd17221faa02f51d9aea3c64087241c7d0a1a00b",
+      "size": 11,
+      "sha256": "6ecba909d5ea1001b288e8b1bbd0da23c0ef1fc8c2bc4513f291a4fdf644ccee"
+    },
+    {
+      "path": "fuzz/corpus/ff65d344c661f8bca7fe989107edbb003e3232b8",
+      "size": 18,
+      "sha256": "f6fdaf3a2c8a68f11e6c12637dacfcafc39a020916f4aa3595f2a617a25c2edf"
+    }
+  ],
+  "artifact_rejections": [],
+  "sandbox": {
+    "network": "separate empty network namespace",
+    "source_and_toolchain": "read-only",
+    "writable": "ephemeral /scratch tmpfs; private /dev and /proc",
+    "tmpfs_bytes": 268435456,
+    "data_limit_bytes": null,
+    "cgroup_memory": {
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/run-p117327-i128610.service",
+      "memory_max_bytes": 1073741824,
+      "memory_swap_max_bytes": 0,
+      "tasks_max": 256
+    },
+    "cpu_seconds_per_process": 900,
+    "process_limit": 256,
+    "file_size_limit_bytes": 16777216,
+    "open_files_limit": 128,
+    "wall_seconds_total": 1200,
+    "wall_seconds_per_command": 900,
+    "environment_allowlist": {
+      "PATH": "/usr/bin",
+      "LANG": "C.UTF-8",
+      "LC_ALL": "C.UTF-8",
+      "TZ": "UTC",
+      "HOME": "/scratch/home",
+      "TMPDIR": "/scratch/tmp"
+    }
+  }
+}

@@ -1,0 +1,77 @@
+diff --git a/src/auth.c b/src/auth.c
+index 4bf9b6a..ca80d1b 100644
+--- a/src/auth.c
++++ b/src/auth.c
+@@ -173,9 +173,16 @@ int us_auth_login(us_auth_t *auth, const char *username, const char *password, t
+     verified = verify_password(password, user->password_hash);
+     if (verified < 0) return US_ERR_IO;
+     if (!verified) {
+-        user->failed_attempts++;
+-        if (user->failed_attempts >= 5) {
+-            user->locked_until = now + 600;
++        if (user->failed_attempts >= 4) {
++            const uintmax_t time_max = UINTMAX_MAX >>
++                ((sizeof(uintmax_t) - sizeof(time_t)) * CHAR_BIT + 1);
++            _Static_assert((time_t)-1 < (time_t)0 && sizeof(time_t) <= sizeof(uintmax_t),
++                           "signed integer time_t required");
++            if (now > 0 && (uintmax_t)now > time_max - 600) return US_ERR_RANGE;
++            user->failed_attempts = 5;
++            user->locked_until = now + (time_t)600;
++        } else {
++            user->failed_attempts++;
+         }
+         return US_ERR_AUTH;
+     }
+diff --git a/tests/test_main.c b/tests/test_main.c
+index a9b300f..f217fa0 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -13,6 +13,25 @@
+ #include "unishop/files.h"
+ #include "unishop/auth.h"
+ 
++/* Requirement: lockout arithmetic must not overflow time_t.
++ * Category: boundary. Input: fifth failed login at the largest signed time_t.
++ * Expected: US_ERR_RANGE and unchanged user state. */
++static void test_auth_lockout_rejects_time_overflow(void) {
++    us_auth_t auth = {0};
++    us_user_t before;
++    time_t now = (time_t)(UINTMAX_MAX >>
++        ((sizeof(uintmax_t) - sizeof(time_t)) * CHAR_BIT + 1));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
++    auth.users[0].failed_attempts = 4;
++    before = auth.users[0];
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_login(&auth, "alice", "wrong123", now));
++    MT_ASSERT_TRUE(memcmp(&auth.users[0], &before, sizeof(before)) == 0);
++    /* Boundary: the latest representable lock expiry is accepted. */
++    MT_ASSERT_INT_EQ(US_ERR_AUTH, us_auth_login(&auth, "alice", "wrong123", now - (time_t)600));
++    MT_ASSERT_INT_EQ(5, auth.users[0].failed_attempts);
++    MT_ASSERT_TRUE(auth.users[0].locked_until == now);
++}
++
+ /* Requirement: adding the same SKU accumulates quantity; removal preserves
+  * unrelated entries. Category: module/normal and negative. Input: direct
+  * records for two SKUs and a missing SKU. Expected: accumulated quantity,
+@@ -113,7 +132,13 @@ static void test_repository_unit_put_update_and_capacity(void) {
+     repo.count = US_PRODUCTS_MAX;
+     before = repo;
+     MT_ASSERT_INT_EQ(US_ERR_RANGE, us_repository_put(&repo, &extra));
+-    MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
++    MT_ASSERT_INT_EQ(before.count, repo.count);
++    for (i = 0; i < US_PRODUCTS_MAX; ++i) {
++        MT_ASSERT_TRUE(strcmp(before.products[i].sku, repo.products[i].sku) == 0);
++        MT_ASSERT_TRUE(strcmp(before.products[i].name, repo.products[i].name) == 0);
++        MT_ASSERT_INT_EQ(before.products[i].price_cents, repo.products[i].price_cents);
++        MT_ASSERT_INT_EQ(before.products[i].stock, repo.products[i].stock);
++    }
+     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_repository_put(NULL, &first));
+     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_repository_put(&repo, NULL));
+ }
+@@ -1792,6 +1817,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN_UNIT(test_auth_lockout_rejects_time_overflow);
+     MT_RUN_UNIT(test_cart_unit_add_and_missing_remove);
+     MT_RUN_UNIT(test_order_unit_empty_state_transitions);
+     MT_RUN_UNIT(test_export_unit_rejects_invalid_filenames);

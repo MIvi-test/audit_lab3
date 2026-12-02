@@ -1,0 +1,8 @@
+/src/tests/test_files_unit.c:80: assertion failed: mkdtemp(directory) != NULL
+/src/tests/test_files_unit.c:109: assertion failed: mkdtemp(directory) != NULL
+[PASS] test_parser_unit_valid_record
+[PASS] test_parser_unit_rejects_bad_inputs
+[PASS] test_parser_unit_propagates_validation_errors
+[FAIL] test_export_unit_writes_escaped_record
+[FAIL] test_backup_unit_copies_binary_and_rejects_missing
+5 tests, 2 failures

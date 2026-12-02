@@ -1,0 +1,147 @@
+#define _POSIX_C_SOURCE 200809L
+#include "minitest.h"
+#include "unishop/storage.h"
+#include <stdlib.h>
+#include <unistd.h>
+
+/* Test double: accept nonempty uppercase ASCII SKU and nonnegative values. */
+int us_product_init(us_product_t *product, const char *sku, const char *name,
+                    int64_t price_cents, int stock) {
+    size_t i;
+    if (!product || !sku || !name || !*sku || price_cents < 0 || stock < 0 ||
+        strlen(sku) >= sizeof(product->sku) || strlen(name) >= sizeof(product->name))
+        return US_ERR_ARGUMENT;
+    for (i = 0; sku[i]; ++i)
+        if (sku[i] >= 'a' && sku[i] <= 'z') return US_ERR_ARGUMENT;
+    strcpy(product->sku, sku);
+    strcpy(product->name, name);
+    product->price_cents = price_cents;
+    product->stock = stock;
+    return US_OK;
+}
+
+/* Requirement: storage saves and loads versioned records without data loss.
+ * Category: module/normal and boundary. Input: two directly populated records.
+ * Expected: US_OK and exactly preserved SKU, name, price, stock and count. */
+static void test_storage_unit_two_record_round_trip(void) {
+    us_repository_t source = {0}, loaded = {0};
+    const char *directory = getenv("TMPDIR");
+    char path[512];
+    int fd;
+    if (!directory) directory = ".";
+    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/storage-unit-XXXXXX", directory) < (int)sizeof(path));
+    fd = mkstemp(path);
+    MT_ASSERT_TRUE(fd >= 0);
+    MT_ASSERT_INT_EQ(0, close(fd));
+    source.count = 2;
+    strcpy(source.products[0].sku, "FIRST");
+    strcpy(source.products[0].name, "First");
+    source.products[0].price_cents = 123;
+    source.products[0].stock = 4;
+    strcpy(source.products[1].sku, "SECOND");
+    strcpy(source.products[1].name, "Second");
+    source.products[1].price_cents = INT64_MAX;
+    source.products[1].stock = 0;
+    MT_ASSERT_INT_EQ(US_OK, us_repository_save(&source, path));
+    MT_ASSERT_INT_EQ(US_OK, us_repository_load(&loaded, path));
+    MT_ASSERT_INT_EQ(2, loaded.count);
+    MT_ASSERT_STR_EQ("FIRST", loaded.products[0].sku);
+    MT_ASSERT_STR_EQ("First", loaded.products[0].name);
+    MT_ASSERT_INT_EQ(123, loaded.products[0].price_cents);
+    MT_ASSERT_INT_EQ(4, loaded.products[0].stock);
+    MT_ASSERT_STR_EQ("SECOND", loaded.products[1].sku);
+    MT_ASSERT_STR_EQ("Second", loaded.products[1].name);
+    MT_ASSERT_TRUE(loaded.products[1].price_cents == INT64_MAX);
+    MT_ASSERT_INT_EQ(0, loaded.products[1].stock);
+    MT_ASSERT_INT_EQ(0, unlink(path));
+}
+
+/* Requirement: invalid or duplicate records are rejected before writing.
+ * Category: module/negative, table. Input: lowercase SKU, negative price,
+ * missing terminator, duplicate SKU and an excessive count. Expected: error
+ * and unchanged destination file for every case. */
+static void test_storage_unit_rejects_bad_records(void) {
+    const char *directory = getenv("TMPDIR");
+    char path[512], contents[5] = {0};
+    size_t i;
+    int fd;
+    if (!directory) directory = ".";
+    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/storage-bad-XXXXXX", directory) < (int)sizeof(path));
+    fd = mkstemp(path);
+    MT_ASSERT_TRUE(fd >= 0);
+    MT_ASSERT_INT_EQ(4, write(fd, "KEEP", 4));
+    MT_ASSERT_INT_EQ(0, close(fd));
+    for (i = 0; i < 5; ++i) {
+        us_repository_t repo = {0};
+        FILE *file;
+        int expected = US_ERR_FORMAT;
+        repo.count = 1;
+        strcpy(repo.products[0].sku, "SKU");
+        strcpy(repo.products[0].name, "Item");
+        /* Cases 0–4: lowercase, negative price, unterminated SKU, duplicate,
+         * excessive count respectively; the last expects US_ERR_RANGE. */
+        if (i == 0) strcpy(repo.products[0].sku, "sku");
+        if (i == 1) repo.products[0].price_cents = -1;
+        if (i == 2) memset(repo.products[0].sku, 'X', sizeof(repo.products[0].sku));
+        if (i == 3) { repo.products[1] = repo.products[0]; repo.count = 2; }
+        if (i == 4) { repo.count = US_PRODUCTS_MAX + 1; expected = US_ERR_RANGE; }
+        MT_ASSERT_INT_EQ(expected, us_repository_save(&repo, path));
+        file = fopen(path, "rb");
+        MT_ASSERT_TRUE(file != NULL);
+        MT_ASSERT_INT_EQ(4, fread(contents, 1, 4, file));
+        MT_ASSERT_INT_EQ(EOF, fgetc(file));
+        MT_ASSERT_INT_EQ(0, fclose(file));
+        MT_ASSERT_TRUE(memcmp(contents, "KEEP", 4) == 0);
+    }
+    MT_ASSERT_INT_EQ(0, unlink(path));
+}
+
+/* Requirement: corrupted stored records never replace the active repository.
+ * Category: module/malformed, table. Input: record field changed in a valid
+ * file. Expected: US_ERR_FORMAT; original repository count and SKU preserved. */
+static void test_storage_unit_rejects_corrupted_fields(void) {
+    static const struct { long offset; unsigned char value; } cases[] = {
+        /* Wrong record length. */ {6, 0},
+        /* SKU length exceeds buffer. */ {8, US_SKU_MAX},
+        /* Name length exceeds buffer. */ {9, US_NAME_MAX},
+        /* Price exceeds signed range. */ {17, 0x80},
+        /* Stock exceeds signed range. */ {21, 0x80},
+        /* Embedded NUL in SKU. */ {22, 0},
+        /* Test double rejects lowercase SKU. */ {22, 's'}
+    };
+    us_repository_t source = {0}, loaded = {0};
+    const char *directory = getenv("TMPDIR");
+    char path[512];
+    size_t i;
+    int fd;
+    if (!directory) directory = ".";
+    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/storage-corrupt-XXXXXX", directory) < (int)sizeof(path));
+    fd = mkstemp(path);
+    MT_ASSERT_TRUE(fd >= 0);
+    MT_ASSERT_INT_EQ(0, close(fd));
+    source.count = 1;
+    strcpy(source.products[0].sku, "SKU");
+    strcpy(source.products[0].name, "Item");
+    loaded.count = 1;
+    strcpy(loaded.products[0].sku, "KEEP");
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        FILE *file;
+        MT_ASSERT_INT_EQ(US_OK, us_repository_save(&source, path));
+        file = fopen(path, "r+b");
+        MT_ASSERT_TRUE(file != NULL);
+        MT_ASSERT_INT_EQ(0, fseek(file, cases[i].offset, SEEK_SET));
+        MT_ASSERT_TRUE(fputc(cases[i].value, file) != EOF);
+        MT_ASSERT_INT_EQ(0, fclose(file));
+        MT_ASSERT_INT_EQ(US_ERR_FORMAT, us_repository_load(&loaded, path));
+        MT_ASSERT_INT_EQ(1, loaded.count);
+        MT_ASSERT_STR_EQ("KEEP", loaded.products[0].sku);
+    }
+    MT_ASSERT_INT_EQ(0, unlink(path));
+}
+
+int main(void) {
+    MT_RUN_UNIT(test_storage_unit_two_record_round_trip);
+    MT_RUN_UNIT(test_storage_unit_rejects_bad_records);
+    MT_RUN_UNIT(test_storage_unit_rejects_corrupted_fields);
+    return MT_RESULT();
+}

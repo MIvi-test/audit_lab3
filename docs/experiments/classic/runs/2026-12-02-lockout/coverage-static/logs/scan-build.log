@@ -1,0 +1,36 @@
+scan-build: Using '/usr/bin/clang-22' for static analysis
+[ 12%] Building C object CMakeFiles/unishop.dir/src/product.c.o
+[ 12%] Building C object CMakeFiles/unishop.dir/src/cart.c.o
+[ 18%] Building C object CMakeFiles/unishop.dir/src/pricing.c.o
+[ 25%] Building C object CMakeFiles/unishop.dir/src/auth.c.o
+[ 31%] Building C object CMakeFiles/unishop.dir/src/order.c.o
+[ 37%] Building C object CMakeFiles/unishop.dir/src/storage.c.o
+[ 43%] Building C object CMakeFiles/unishop.dir/src/files.c.o
+/src/src/files.c:105:21: warning: File position of the stream might be 'indeterminate' after a failed operation. Can cause undefined behavior [unix.Stream]
+  105 |     while ((count = fread(buffer, 1, sizeof(buffer), input)) > 0) {
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/src/src/files.c:105:21: warning: Read function called when stream is in EOF state. Function has no effect [unix.Stream]
+  105 |     while ((count = fread(buffer, 1, sizeof(buffer), input)) > 0) {
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2 warnings generated.
+[ 50%] Linking C static library libunishop.a
+[ 50%] Built target unishop
+[ 62%] Building C object CMakeFiles/unishop_tests.dir/tests/test_main.c.o
+[ 62%] Building C object CMakeFiles/unishop_cli.dir/src/main.c.o
+[ 68%] Linking C executable unishop_cli
+[ 68%] Built target unishop_cli
+[ 75%] Building C object CMakeFiles/unishop_pricing_unit_tests.dir/tests/test_pricing_unit.c.o
+[ 81%] Linking C executable unishop_pricing_unit_tests
+[ 81%] Built target unishop_pricing_unit_tests
+[ 87%] Building C object CMakeFiles/unishop_files_unit_tests.dir/tests/test_files_unit.c.o
+[ 93%] Linking C executable unishop_files_unit_tests
+[ 93%] Built target unishop_files_unit_tests
+/src/tests/test_main.c:645:13: warning: Value of 'errno' was not checked and may be overwritten by function 'fread' [unix.Errno]
+  645 |     count = fread(output, 1, sizeof(output) - 1, capture);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+1 warning generated.
+[100%] Linking C executable unishop_tests
+[100%] Built target unishop_tests
+scan-build: Analysis run complete.
+scan-build: 3 bugs found.
+scan-build: Run 'scan-view /scratch/scan-reports/2026-12-02-061409-313-1' to examine bug reports.

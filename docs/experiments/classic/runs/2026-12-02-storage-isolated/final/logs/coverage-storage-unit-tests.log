@@ -1,0 +1,4 @@
+[PASS] test_storage_unit_two_record_round_trip
+[PASS] test_storage_unit_rejects_bad_records
+[PASS] test_storage_unit_rejects_corrupted_fields
+3 tests, 0 failures

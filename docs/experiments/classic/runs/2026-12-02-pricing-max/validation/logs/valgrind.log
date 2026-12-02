@@ -1,0 +1,5 @@
+==213== Memcheck, a memory error detector
+==213== Copyright (C) 2002-2026, and GNU GPL'd, by Julian Seward et al.
+==213== Using Valgrind-3.27.1 and LibVEX; rerun with -h for copyright info
+==213== Command: /scratch/build/unishop_tests
+==213== 

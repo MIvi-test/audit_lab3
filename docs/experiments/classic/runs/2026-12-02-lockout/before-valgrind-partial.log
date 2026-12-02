@@ -1,0 +1,13 @@
+==171== Memcheck, a memory error detector
+==171== Copyright (C) 2002-2026, and GNU GPL'd, by Julian Seward et al.
+==171== Using Valgrind-3.27.1 and LibVEX; rerun with -h for copyright info
+==171== Command: /scratch/build/unishop_tests
+==171== 
+/src/tests/test_main.c:27: assertion failed: (long long)(US_ERR_RANGE) == (long long)(us_auth_login(&auth, "alice", "wrong123", now))
+==171== Conditional jump or move depends on uninitialised value(s)
+==171==    at 0x484F77E: bcmp (vg_replace_strmem.c:1237)
+==171==    by 0x40167C: test_repository_unit_put_update_and_capacity (test_main.c:131)
+==171==    by 0x40E711: main (test_main.c:1814)
+==171==  Uninitialised value was created by a stack allocation
+==171==    at 0x401229: test_repository_unit_put_update_and_capacity (test_main.c:118)
+==171== 

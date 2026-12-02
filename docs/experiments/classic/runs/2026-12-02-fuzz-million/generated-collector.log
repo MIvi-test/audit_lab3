@@ -1,0 +1,7 @@
+REPORT_DIRECTORY=/tmp/unishop-fuzz-generated-2026-12-02/baseline-2026-12-02T06-59-12Z
+build-fuzz-configure: exit=0, 0.565s
+build-fuzz-build: exit=0, 0.765s
+fuzz-generate-corpus: exit=0, 0.032s
+fuzz-full: exit=0, 5.073s
+preserved fuzz inputs: 63; rejected: 0
+DONE=/tmp/unishop-fuzz-generated-2026-12-02/baseline-2026-12-02T06-59-12Z

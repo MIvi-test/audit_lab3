@@ -109,6 +109,12 @@ if checks & {'all', 'unit'} and build('build', ['-DCMAKE_C_COMPILER=gcc']):
     run('valgrind', ['valgrind', '--leak-check=full', '--show-leak-kinds=all',
                     '--track-origins=yes', '--error-exitcode=99',
                     '/scratch/build/unishop_tests'])
+    for module in ('pricing', 'files', 'order', 'storage', 'files_fault'):
+        binary = '/scratch/build/unishop_' + module + '_unit_tests'
+        if Path(binary).is_file():
+            run('valgrind-' + module + '-unit-tests',
+                ['valgrind', '--leak-check=full', '--show-leak-kinds=all',
+                 '--track-origins=yes', '--error-exitcode=99', binary])
 
 if 'all' in checks and build('build-clang', ['-DCMAKE_C_COMPILER=clang']):
     run('clang-unit-tests', ['/scratch/build-clang/unishop_tests'])
@@ -120,6 +126,12 @@ if checks & {'all', 'sanitizers'} and build('build-san', ['-DCMAKE_C_COMPILER=cl
         run('sanitizer-pricing-unit-tests', ['/scratch/build-san/unishop_pricing_unit_tests'], extra_env=sanitizer_env)
     if Path('/scratch/build-san/unishop_files_unit_tests').is_file():
         run('sanitizer-files-unit-tests', ['/scratch/build-san/unishop_files_unit_tests'], extra_env=sanitizer_env)
+    if Path('/scratch/build-san/unishop_order_unit_tests').is_file():
+        run('sanitizer-order-unit-tests', ['/scratch/build-san/unishop_order_unit_tests'], extra_env=sanitizer_env)
+    if Path('/scratch/build-san/unishop_storage_unit_tests').is_file():
+        run('sanitizer-storage-unit-tests', ['/scratch/build-san/unishop_storage_unit_tests'], extra_env=sanitizer_env)
+    if Path('/scratch/build-san/unishop_files_fault_unit_tests').is_file():
+        run('sanitizer-files-fault-unit-tests', ['/scratch/build-san/unishop_files_fault_unit_tests'], extra_env=sanitizer_env)
     run('sanitizer-cli', ['/scratch/build-san/unishop_cli'], extra_env=sanitizer_env)
 
 if checks & {'all', 'coverage'} and build('build-cov', ['-DCMAKE_C_COMPILER=gcc', '-DENABLE_COVERAGE=ON']):
@@ -130,6 +142,12 @@ if checks & {'all', 'coverage'} and build('build-cov', ['-DCMAKE_C_COMPILER=gcc'
         run('coverage-pricing-unit-tests', ['/scratch/build-cov/unishop_pricing_unit_tests'])
         if Path('/scratch/build-cov/unishop_files_unit_tests').is_file():
             run('coverage-files-unit-tests', ['/scratch/build-cov/unishop_files_unit_tests'])
+        if Path('/scratch/build-cov/unishop_order_unit_tests').is_file():
+            run('coverage-order-unit-tests', ['/scratch/build-cov/unishop_order_unit_tests'])
+        if Path('/scratch/build-cov/unishop_storage_unit_tests').is_file():
+            run('coverage-storage-unit-tests', ['/scratch/build-cov/unishop_storage_unit_tests'])
+        if Path('/scratch/build-cov/unishop_files_fault_unit_tests').is_file():
+            run('coverage-files-fault-unit-tests', ['/scratch/build-cov/unishop_files_fault_unit_tests'])
     else:
         run('coverage-mixed-tests', ['/scratch/build-cov/unishop_tests'])
     options = ['gcovr', '--root', '/src', '/scratch/build-cov', '--filter', '/src/src/',
@@ -163,17 +181,29 @@ if checks & {'all', 'static'} and run('scan-configure', ['scan-build', '--use-cc
                       '-o', '/scratch/scan-reports', 'cmake', '--build',
                       '/scratch/build-scan', '--clean-first', '--parallel', '2'])
 
-if checks & {'all', 'fuzz'} and build('build-fuzz', ['-DCMAKE_C_COMPILER=clang', '-DBUILD_TESTING=OFF',
+if checks & {'all', 'fuzz', 'fuzz-full'} and build('build-fuzz', ['-DCMAKE_C_COMPILER=clang', '-DBUILD_TESTING=OFF',
                       '-DBUILD_FUZZERS=ON', '-DENABLE_SANITIZERS=ON',
                       '-DCMAKE_C_FLAGS=-fsanitize=fuzzer-no-link']):
     Path('/scratch/corpus').mkdir()
     Path('/scratch/artifacts').mkdir()
-    Path('/scratch/corpus/valid').write_bytes(b'A,Keyboard,1000,5\n')
-    Path('/scratch/corpus/malformed').write_bytes(b'not,a,product\n')
-    run('fuzz-smoke', ['/scratch/build-fuzz/fuzz_import', '/scratch/corpus',
-                       '-seed=1', '-max_total_time=10', '-max_len=256',
-                       '-rss_limit_mb=256', '-timeout=2',
-                       '-artifact_prefix=/scratch/artifacts/'], timeout=25)
+    # Older revisions have no generator; preserve their original smoke seeds.
+    if Path('/src/fuzz/generate_corpus.py').is_file():
+        corpus_ready = run('fuzz-generate-corpus', ['/usr/bin/python3',
+                           '/src/fuzz/generate_corpus.py', '/scratch/corpus']) == 0
+    else:
+        Path('/scratch/corpus/valid').write_bytes(b'A,Keyboard,1000,5\n')
+        Path('/scratch/corpus/malformed').write_bytes(b'not,a,product\n')
+        corpus_ready = True
+    if 'fuzz-full' in checks and corpus_ready:
+        run('fuzz-full', ['/scratch/build-fuzz/fuzz_import', '/scratch/corpus',
+                          '-seed=1', '-runs=1000000', '-max_len=256',
+                          '-rss_limit_mb=256', '-timeout=2',
+                          '-artifact_prefix=/scratch/artifacts/'], timeout=900)
+    elif corpus_ready:
+        run('fuzz-smoke', ['/scratch/build-fuzz/fuzz_import', '/scratch/corpus',
+                           '-seed=1', '-max_total_time=10', '-max_len=256',
+                           '-rss_limit_mb=256', '-timeout=2',
+                           '-artifact_prefix=/scratch/artifacts/'], timeout=25)
 
 if 'ubsan' in checks and build('build-ubsan', ['-DCMAKE_C_COMPILER=clang',
         '-DCMAKE_C_FLAGS=-O1 -g -fno-omit-frame-pointer -fsanitize=undefined']):
@@ -211,9 +241,10 @@ if 'parser-repro' in checks:
 
 local_mull = Path('/opt/unishop-mull')
 mull_prefix = str(local_mull) if local_mull.is_dir() else '/usr'
-if 'mutation' in checks:
+if checks & {'mutation', 'mutation-pricing'}:
     # Mutating the test runner itself inflates the score and invalidates results.
-    Path('/scratch/mull.yml').write_text('includePaths:\n  - ^/src/src/.*\n')
+    pattern = '^/src/src/pricing[.]c$' if 'mutation-pricing' in checks else '^/src/src/.*'
+    Path('/scratch/mull.yml').write_text('includePaths:\n  - ' + pattern + '\n')
     os.environ['MULL_CONFIG'] = '/scratch/mull.yml'
 if 'mutation' in checks and build('build-mull', [
         '-DCMAKE_C_COMPILER=/usr/bin/clang',
@@ -223,6 +254,20 @@ if 'mutation' in checks and build('build-mull', [
     run('mutation', [mull_prefix + '/bin/mull-runner', '--workers', '1', '--timeout', '1000',
                      '--no-cache', '--reporters', 'IDE', '--ide-reporter-show-killed',
                      '--allow-surviving', '/scratch/build-mull/unishop_tests'])
+
+if 'mutation-pricing' in checks and build('build-mull-pricing', [
+        '-DCMAKE_C_COMPILER=/usr/bin/clang',
+        '-DCMAKE_C_FLAGS=-g -grecord-command-line -fpass-plugin=' + mull_prefix + '/lib/mull-ir-frontend-22']):
+    binary = '/scratch/build-mull-pricing/unishop_pricing_unit_tests'
+    if Path(binary).is_file():
+        baseline_env = {'UNISHOP_MUTATION_BASELINE': '1'}
+        run('mutation-pricing-baseline-tests', [binary], extra_env=baseline_env)
+        run('mutation-pricing-expanded-tests', [binary])
+        mull = [mull_prefix + '/bin/mull-runner', '--workers', '1', '--timeout', '5000',
+                '--no-cache', '--reporters', 'IDE', '--ide-reporter-show-killed',
+                '--allow-surviving', binary]
+        run('mutation-pricing-baseline', mull, extra_env=baseline_env)
+        run('mutation-pricing-expanded', mull)
 
 # Export bounded fuzz inputs before the private tmpfs disappears. The host
 # independently validates every payload; its report directory is never mounted.
@@ -248,9 +293,11 @@ def parse_options(argv=None):
     options = parser.parse_args(argv)
     options.checks = options.checks or ['all']
     allowed = {'all', 'unit', 'sanitizers', 'static', 'coverage', 'ubsan', 'fuzz',
-               'fuzz-ubsan', 'parser-repro', 'mutation'}
+               'fuzz-ubsan', 'fuzz-full', 'parser-repro', 'mutation', 'mutation-pricing'}
     if not set(options.checks) <= allowed:
         parser.error('Checks: ' + ', '.join(sorted(allowed)))
+    if 'fuzz-full' in options.checks and not options.long_checks:
+        parser.error('fuzz-full requires --long-checks')
     return options
 
 
@@ -391,7 +438,7 @@ def main():
         if 'parser-repro' in checks:
             args.extend(['--ro-bind', str(ROOT / 'docs/repro/parser_bounds.c'), '/repro.c'])
         local_mull = ROOT / '.tools/mull22/usr'
-        if 'mutation' in checks and local_mull.is_dir():
+        if set(checks) & {'mutation', 'mutation-pricing'} and local_mull.is_dir():
             args.extend(['--ro-bind', str(local_mull), '/opt/unishop-mull'])
         sandbox_env = dict(SAFE_ENV, HOME='/scratch/home', TMPDIR='/scratch/tmp')
         for key, value in sandbox_env.items():

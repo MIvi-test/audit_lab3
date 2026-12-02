@@ -1,0 +1,161 @@
+diff --git a/src/auth.c b/src/auth.c
+index 4bf9b6a..ca80d1b 100644
+--- a/src/auth.c
++++ b/src/auth.c
+@@ -173,9 +173,16 @@ int us_auth_login(us_auth_t *auth, const char *username, const char *password, t
+     verified = verify_password(password, user->password_hash);
+     if (verified < 0) return US_ERR_IO;
+     if (!verified) {
+-        user->failed_attempts++;
+-        if (user->failed_attempts >= 5) {
+-            user->locked_until = now + 600;
++        if (user->failed_attempts >= 4) {
++            const uintmax_t time_max = UINTMAX_MAX >>
++                ((sizeof(uintmax_t) - sizeof(time_t)) * CHAR_BIT + 1);
++            _Static_assert((time_t)-1 < (time_t)0 && sizeof(time_t) <= sizeof(uintmax_t),
++                           "signed integer time_t required");
++            if (now > 0 && (uintmax_t)now > time_max - 600) return US_ERR_RANGE;
++            user->failed_attempts = 5;
++            user->locked_until = now + (time_t)600;
++        } else {
++            user->failed_attempts++;
+         }
+         return US_ERR_AUTH;
+     }
+diff --git a/tests/test_files_unit.c b/tests/test_files_unit.c
+index c210c86..434a6e9 100644
+--- a/tests/test_files_unit.c
++++ b/tests/test_files_unit.c
+@@ -1,5 +1,8 @@
++#define _POSIX_C_SOURCE 200809L
+ #include "minitest.h"
+ #include "unishop/files.h"
++#include <stdlib.h>
++#include <unistd.h>
+ 
+ /* Test double: exercise the parser independently of the product module. */
+ static unsigned int product_init_calls;
+@@ -64,9 +67,70 @@ static void test_parser_unit_propagates_validation_errors(void) {
+     MT_ASSERT_INT_EQ(2, product_init_calls);
+ }
+ 
++/* Requirement: export produces CSV with quoted fields and formula protection.
++ * Category: module/normal and security. Input: one directly populated product.
++ * Expected: US_OK and the exact header and escaped record in the file. */
++static void test_export_unit_writes_escaped_record(void) {
++    char directory[] = "/tmp/unishop-export-XXXXXX";
++    char path[128], actual[256] = {0};
++    const char expected[] = "sku,name,price_cents,stock\nSKU,\"'=x,\"\"quoted\"\"\",123,4\n";
++    us_repository_t repo = {0};
++    FILE *file;
++    size_t count;
++    MT_ASSERT_TRUE(mkdtemp(directory) != NULL);
++    MT_ASSERT_TRUE(snprintf(path, sizeof(path), "%s/out.csv", directory) > 0);
++    repo.count = 1;
++    strcpy(repo.products[0].sku, "SKU");
++    strcpy(repo.products[0].name, "=x,\"quoted\"");
++    repo.products[0].price_cents = 123;
++    repo.products[0].stock = 4;
++    MT_ASSERT_INT_EQ(US_OK, us_export_csv(&repo, directory, "out.csv"));
++    file = fopen(path, "rb");
++    MT_ASSERT_TRUE(file != NULL);
++    count = fread(actual, 1, sizeof(actual), file);
++    MT_ASSERT_INT_EQ(0, ferror(file));
++    MT_ASSERT_INT_EQ(0, fclose(file));
++    MT_ASSERT_INT_EQ(sizeof(expected) - 1, count);
++    MT_ASSERT_TRUE(memcmp(actual, expected, count) == 0);
++    MT_ASSERT_INT_EQ(0, unlink(path));
++    MT_ASSERT_INT_EQ(0, rmdir(directory));
++}
++
++/* Requirement: backup copies file bytes and rejects a missing source.
++ * Category: module/normal and negative. Input: temporary binary source and
++ * destination, followed by a missing source. Expected: identical copied bytes;
++ * US_ERR_IO for the missing source, with existing destination unchanged. */
++static void test_backup_unit_copies_binary_and_rejects_missing(void) {
++    char directory[] = "/tmp/unishop-backup-XXXXXX";
++    char source[128], destination[128];
++    static const unsigned char expected[] = {0, 1, 255, 10, 0};
++    unsigned char actual[sizeof(expected)] = {0};
++    FILE *file;
++    MT_ASSERT_TRUE(mkdtemp(directory) != NULL);
++    MT_ASSERT_TRUE(snprintf(source, sizeof(source), "%s/source", directory) > 0);
++    MT_ASSERT_TRUE(snprintf(destination, sizeof(destination), "%s/destination", directory) > 0);
++    file = fopen(source, "wb");
++    MT_ASSERT_TRUE(file != NULL);
++    MT_ASSERT_INT_EQ(sizeof(expected), fwrite(expected, 1, sizeof(expected), file));
++    MT_ASSERT_INT_EQ(0, fclose(file));
++    MT_ASSERT_INT_EQ(US_OK, us_backup_file(source, destination));
++    MT_ASSERT_INT_EQ(0, unlink(source));
++    MT_ASSERT_INT_EQ(US_ERR_IO, us_backup_file(source, destination));
++    file = fopen(destination, "rb");
++    MT_ASSERT_TRUE(file != NULL);
++    MT_ASSERT_INT_EQ(sizeof(actual), fread(actual, 1, sizeof(actual), file));
++    MT_ASSERT_INT_EQ(EOF, fgetc(file));
++    MT_ASSERT_INT_EQ(0, fclose(file));
++    MT_ASSERT_TRUE(memcmp(expected, actual, sizeof(actual)) == 0);
++    MT_ASSERT_INT_EQ(0, unlink(destination));
++    MT_ASSERT_INT_EQ(0, rmdir(directory));
++}
++
+ int main(void) {
+     MT_RUN_UNIT(test_parser_unit_valid_record);
+     MT_RUN_UNIT(test_parser_unit_rejects_bad_inputs);
+     MT_RUN_UNIT(test_parser_unit_propagates_validation_errors);
++    MT_RUN_UNIT(test_export_unit_writes_escaped_record);
++    MT_RUN_UNIT(test_backup_unit_copies_binary_and_rejects_missing);
+     return MT_RESULT();
+ }
+diff --git a/tests/test_main.c b/tests/test_main.c
+index a9b300f..f217fa0 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -13,6 +13,25 @@
+ #include "unishop/files.h"
+ #include "unishop/auth.h"
+ 
++/* Requirement: lockout arithmetic must not overflow time_t.
++ * Category: boundary. Input: fifth failed login at the largest signed time_t.
++ * Expected: US_ERR_RANGE and unchanged user state. */
++static void test_auth_lockout_rejects_time_overflow(void) {
++    us_auth_t auth = {0};
++    us_user_t before;
++    time_t now = (time_t)(UINTMAX_MAX >>
++        ((sizeof(uintmax_t) - sizeof(time_t)) * CHAR_BIT + 1));
++    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "alice", "abc12345", "a@example.invalid"));
++    auth.users[0].failed_attempts = 4;
++    before = auth.users[0];
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_login(&auth, "alice", "wrong123", now));
++    MT_ASSERT_TRUE(memcmp(&auth.users[0], &before, sizeof(before)) == 0);
++    /* Boundary: the latest representable lock expiry is accepted. */
++    MT_ASSERT_INT_EQ(US_ERR_AUTH, us_auth_login(&auth, "alice", "wrong123", now - (time_t)600));
++    MT_ASSERT_INT_EQ(5, auth.users[0].failed_attempts);
++    MT_ASSERT_TRUE(auth.users[0].locked_until == now);
++}
++
+ /* Requirement: adding the same SKU accumulates quantity; removal preserves
+  * unrelated entries. Category: module/normal and negative. Input: direct
+  * records for two SKUs and a missing SKU. Expected: accumulated quantity,
+@@ -113,7 +132,13 @@ static void test_repository_unit_put_update_and_capacity(void) {
+     repo.count = US_PRODUCTS_MAX;
+     before = repo;
+     MT_ASSERT_INT_EQ(US_ERR_RANGE, us_repository_put(&repo, &extra));
+-    MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
++    MT_ASSERT_INT_EQ(before.count, repo.count);
++    for (i = 0; i < US_PRODUCTS_MAX; ++i) {
++        MT_ASSERT_TRUE(strcmp(before.products[i].sku, repo.products[i].sku) == 0);
++        MT_ASSERT_TRUE(strcmp(before.products[i].name, repo.products[i].name) == 0);
++        MT_ASSERT_INT_EQ(before.products[i].price_cents, repo.products[i].price_cents);
++        MT_ASSERT_INT_EQ(before.products[i].stock, repo.products[i].stock);
++    }
+     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_repository_put(NULL, &first));
+     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_repository_put(&repo, NULL));
+ }
+@@ -1792,6 +1817,7 @@ static void test_cart_subtotal_rejects_addition_overflow(void) {
+ }
+ 
+ int main(void) {
++    MT_RUN_UNIT(test_auth_lockout_rejects_time_overflow);
+     MT_RUN_UNIT(test_cart_unit_add_and_missing_remove);
+     MT_RUN_UNIT(test_order_unit_empty_state_transitions);
+     MT_RUN_UNIT(test_export_unit_rejects_invalid_filenames);

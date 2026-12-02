@@ -1,0 +1,6 @@
+[PASS] test_parser_unit_valid_record
+[PASS] test_parser_unit_rejects_bad_inputs
+[PASS] test_parser_unit_propagates_validation_errors
+[PASS] test_export_unit_writes_escaped_record
+[PASS] test_backup_unit_copies_binary_and_rejects_missing
+5 tests, 0 failures

@@ -1,0 +1,9 @@
+REPORT_DIRECTORY=/tmp/unishop-mutation-pricing-2026-12-02/baseline-2026-12-02T07-09-56Z
+build-mull-pricing-configure: exit=0, 0.565s
+build-mull-pricing-build: exit=0, 1.066s
+mutation-pricing-baseline-tests: exit=0, 0.004s
+mutation-pricing-expanded-tests: exit=0, 0.003s
+mutation-pricing-baseline: exit=0, 0.164s
+mutation-pricing-expanded: exit=0, 0.164s
+preserved fuzz inputs: 0; rejected: 0
+DONE=/tmp/unishop-mutation-pricing-2026-12-02/baseline-2026-12-02T07-09-56Z
