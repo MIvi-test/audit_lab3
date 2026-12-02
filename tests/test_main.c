@@ -4,6 +4,32 @@
 #include "unishop/order.h"
 #include "unishop/storage.h"
 
+/* Requirement: adding the same SKU accumulates its quantity.
+ * Category: normal. Input: one product added with quantities 2 then 3.
+ * Expected: US_OK for both; one cart line with quantity 5. */
+static void test_cart_accumulates_repeated_sku(void) {
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 5));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 2));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 3));
+    MT_ASSERT_INT_EQ(1, cart.count);
+    MT_ASSERT_INT_EQ(5, cart.lines[0].quantity);
+}
+
+/* Requirement: accumulated quantity must fit in int.
+ * Category: boundary. Input: existing quantity INT_MAX and addition 1.
+ * Expected: US_ERR_RANGE; the existing cart line is unchanged. */
+static void test_cart_rejects_repeated_quantity_overflow(void) {
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 5));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, INT_MAX));
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_cart_add(&cart, &product, 1));
+    MT_ASSERT_INT_EQ(1, cart.count);
+    MT_ASSERT_INT_EQ(INT_MAX, cart.lines[0].quantity);
+}
+
 /* Requirement: stock arithmetic must not exceed the int range.
  * Category: boundary. Input: stock INT_MAX and release quantity 1.
  * Expected: US_ERR_RANGE and unchanged stock without signed overflow. */
@@ -65,6 +91,8 @@ static void test_regular_total(void) {
 }
 
 int main(void) {
+    MT_RUN(test_cart_accumulates_repeated_sku);
+    MT_RUN(test_cart_rejects_repeated_quantity_overflow);
     MT_RUN(test_release_rejects_stock_overflow);
     MT_RUN(test_release_rejects_negative_quantity);
     MT_RUN(test_reserve_exact_stock);
