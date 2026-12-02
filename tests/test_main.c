@@ -3,6 +3,16 @@
 #include "unishop/order.h"
 #include "unishop/storage.h"
 
+/* Requirement: reserve a nonnegative amount up to the available stock.
+ * Category: boundary. Input: stock 5, quantity 5.
+ * Expected: US_OK and stock becomes 0. */
+static void test_reserve_exact_stock(void) {
+    us_product_t product = {0};
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 100, 5));
+    MT_ASSERT_INT_EQ(US_OK, us_product_reserve(&product, 5));
+    MT_ASSERT_INT_EQ(0, product.stock);
+}
+
 static void test_product_regular_initialization(void) {
     us_product_t product;
     MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A-1", "Keyboard", 2000, 5));
@@ -34,6 +44,7 @@ static void test_regular_total(void) {
 }
 
 int main(void) {
+    MT_RUN(test_reserve_exact_stock);
     MT_RUN(test_product_regular_initialization);
     MT_RUN(test_regular_cart_subtotal);
     MT_RUN(test_regular_total);
