@@ -64,10 +64,25 @@ static void test_reserve_quantity_boundary(void) {
     }
 }
 
+/* Requirement: a repeated SKU accumulates rather than replacing quantity.
+ * Category: normal. Input: two additions of the same product at 100 cents.
+ * Expected: US_OK, one line with 5 units and a 500-cent subtotal. */
+static void test_cart_accumulates_same_product(void) {
+    us_product_t product = {.sku = "BOOK", .price_cents = 100, .stock = 10};
+    us_cart_t cart = {0};
+
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 2));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 3));
+    MT_ASSERT_INT_EQ(1, cart.count);
+    MT_ASSERT_INT_EQ(5, cart.lines[0].quantity);
+    MT_ASSERT_INT_EQ(500, us_cart_subtotal(&cart));
+}
+
 int main(void) {
     MT_RUN(test_product_normalizes_sku);
     MT_RUN(test_product_rejects_blank_sku);
     MT_RUN(test_product_rejects_negative_price);
     MT_RUN(test_reserve_quantity_boundary);
+    MT_RUN(test_cart_accumulates_same_product);
     return MT_RESULT();
 }
