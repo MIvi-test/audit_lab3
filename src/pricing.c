@@ -13,7 +13,7 @@ int us_calculate_total(const us_cart_t *cart, const char *coupon, int vip,
     if (coupon && strcmp(coupon, "SAVE10") == 0 && out->subtotal >= 10000) {
         out->discount += out->subtotal / 10;
     } else if (coupon && strcmp(coupon, "FIXED5") == 0) {
-        out->discount += 500;
+        out->discount += out->subtotal < 500 ? out->subtotal : 500;
     }
     if (vip) {
         out->discount += out->subtotal / 20;
