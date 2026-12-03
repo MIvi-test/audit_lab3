@@ -1,6 +1,7 @@
 #include "minitest.h"
 #include <limits.h>
 
+#include "unishop/auth.h"
 #include "unishop/order.h"
 #include "unishop/storage.h"
 
@@ -85,6 +86,8 @@ static void test_reserve_exact_stock(void) {
     MT_ASSERT_INT_EQ(0, product.stock);
 }
 
+/* Requirement: initialize a valid product. Category: normal.
+ * Input: SKU A-1, price 2000, stock 5. Expected: US_OK and the given fields. */
 static void test_product_regular_initialization(void) {
     us_product_t product;
     MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A-1", "Keyboard", 2000, 5));
@@ -92,6 +95,8 @@ static void test_product_regular_initialization(void) {
     MT_ASSERT_INT_EQ(2000, product.price_cents);
 }
 
+/* Requirement: subtotal adds unit price times quantity. Category: normal.
+ * Input: 2 at 1000 cents and 1 at 500 cents. Expected: 2500 cents. */
 static void test_regular_cart_subtotal(void) {
     us_product_t a;
     us_product_t b;
@@ -104,6 +109,9 @@ static void test_regular_cart_subtotal(void) {
     MT_ASSERT_INT_EQ(2500, us_cart_subtotal(&cart));
 }
 
+/* Requirement: tax and delivery are included in the total. Category: normal.
+ * Input: subtotal 1000 cents, 2000 basis points, no discount.
+ * Expected: US_OK and a total of 1699 cents. */
 static void test_regular_total(void) {
     us_product_t product;
     us_cart_t cart;
@@ -324,7 +332,106 @@ static void test_price_rejects_final_total_overflow(void) {
     MT_ASSERT_INT_EQ(5, price.total);
 }
 
+/* Requirement: a user can register and sign in with valid credentials.
+ * Category: normal. Input: one dummy user, then repeat registration.
+ * Expected: US_OK on registration and login, US_ERR_STATE on a duplicate. */
+static void test_auth_registers_and_signs_in(void) {
+    us_auth_t auth = {0};
+    us_auth_init(&auth);
+    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "student", "example123", "sample@example.test"));
+    MT_ASSERT_INT_EQ(US_ERR_STATE,
+                     us_auth_register(&auth, "student", "different123", "other@example.test"));
+    MT_ASSERT_INT_EQ(1, auth.count);
+    MT_ASSERT_INT_EQ(US_OK, us_auth_login(&auth, "student", "example123", 10));
+}
+
+/* Requirement: a valid reset can update a password. Category: normal.
+ * Input: dummy account and its issued token during the validity period.
+ * Expected: US_OK from issue, reset and login with the new password. */
+static void test_auth_resets_registered_password(void) {
+    us_auth_t auth = {0};
+    char token[US_TOKEN_MAX] = {0};
+
+    MT_ASSERT_INT_EQ(US_OK, us_auth_register(&auth, "student", "example123", "sample@example.test"));
+    MT_ASSERT_INT_EQ(US_OK, us_auth_issue_reset(&auth, "student", 30, token, sizeof(token)));
+    MT_ASSERT_INT_EQ(US_OK, us_auth_reset_password(&auth, "student", token, "updated123", 31));
+    MT_ASSERT_INT_EQ(US_OK, us_auth_login(&auth, "student", "updated123", 32));
+}
+
+/* Requirement: unknown users cannot sign in or request a reset.
+ * Category: negative. Input: empty auth store and a dummy username.
+ * Expected: US_ERR_AUTH or US_ERR_NOT_FOUND and no account or token change. */
+static void test_auth_rejects_unknown_user(void) {
+    us_auth_t auth = {0};
+    char token[US_TOKEN_MAX] = "unchanged";
+
+    MT_ASSERT_INT_EQ(US_ERR_AUTH, us_auth_login(&auth, "unknown", "example123", 10));
+    MT_ASSERT_INT_EQ(US_ERR_NOT_FOUND,
+                     us_auth_issue_reset(&auth, "unknown", 10, token, sizeof(token)));
+    MT_ASSERT_INT_EQ(US_ERR_AUTH,
+                     us_auth_reset_password(&auth, "unknown", "dummy", "updated123", 11));
+    MT_ASSERT_STR_EQ("unchanged", token);
+    MT_ASSERT_INT_EQ(0, auth.count);
+}
+
+/* Requirement: auth routines validate their mandatory pointers.
+ * Category: negative. Input: one missing argument per call on an empty store.
+ * Expected: US_ERR_ARGUMENT, with the auth store and output token unchanged. */
+static void test_auth_rejects_missing_arguments(void) {
+    us_auth_t auth = {0};
+    char token[US_TOKEN_MAX] = "unchanged";
+
+    us_auth_init(NULL);
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_register(NULL, "user", "dummy1234", "user@example.test"));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_register(&auth, NULL, "dummy1234", "user@example.test"));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_register(&auth, "user", NULL, "user@example.test"));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_register(&auth, "user", "dummy1234", NULL));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_login(NULL, "user", "dummy1234", 10));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_login(&auth, NULL, "dummy1234", 10));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_login(&auth, "user", NULL, 10));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_issue_reset(NULL, "user", 10, token, sizeof(token)));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_issue_reset(&auth, NULL, 10, token, sizeof(token)));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_issue_reset(&auth, "user", 10, NULL, sizeof(token)));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_reset_password(NULL, "user", token, "updated123", 10));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_reset_password(&auth, NULL, token, "updated123", 10));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_reset_password(&auth, "user", NULL, "updated123", 10));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_reset_password(&auth, "user", token, NULL, 10));
+    MT_ASSERT_STR_EQ("unchanged", token);
+    MT_ASSERT_INT_EQ(0, auth.count);
+}
+
+/* Requirement: product and cart reject invalid arguments before changing state.
+ * Category: malformed. Input: a negative stock or quantity and required NULL
+ * arguments. Expected: US_ERR_ARGUMENT or a zero subtotal, unchanged objects. */
+static void test_product_and_cart_reject_invalid_arguments(void) {
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "A", 500, 7));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_init(NULL, "B", "B", 900, 2));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_init(&product, NULL, "B", 900, 2));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_init(&product, "B", NULL, 900, 2));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_init(&product, "B", "B", 900, -1));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_reserve(NULL, 1));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_reserve(&product, -1));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_product_release(NULL, 1));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_cart_add(NULL, &product, 1));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_cart_add(&cart, NULL, 1));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_cart_add(&cart, &product, -1));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_cart_remove(NULL, "A"));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_cart_remove(&cart, NULL));
+    MT_ASSERT_INT_EQ(0, us_cart_subtotal(NULL));
+    MT_ASSERT_INT_EQ(0, cart.count);
+    MT_ASSERT_INT_EQ(7, product.stock);
+    MT_ASSERT_STR_EQ("A", product.sku);
+}
+
 int main(void) {
+    MT_RUN(test_auth_registers_and_signs_in);
+    MT_RUN(test_auth_resets_registered_password);
+    MT_RUN(test_auth_rejects_unknown_user);
+    MT_RUN(test_auth_rejects_missing_arguments);
+    MT_RUN(test_product_and_cart_reject_invalid_arguments);
     MT_RUN(test_price_rejects_final_total_overflow);
     MT_RUN(test_price_rejects_subtotal_overflow);
     MT_RUN(test_cart_subtotal_exceeds_int_range);

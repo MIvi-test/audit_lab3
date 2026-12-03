@@ -54,7 +54,83 @@ static void test_checkout_rolls_back_reservations(void) {
     }
 }
 
+/* Requirement: supported order operations advance the order state.
+ * Category: state transition. Input: every documented legal transition.
+ * Expected: US_OK and the corresponding next state. */
+static void test_order_allows_documented_transitions(void) {
+    static const struct {
+        int (*operation)(us_order_t *);
+        us_order_status_t initial;
+        us_order_status_t expected;
+    } cases[] = {
+        /* Pay a new order; it becomes PAID. */
+        {us_order_pay, US_ORDER_NEW, US_ORDER_PAID},
+        /* Ship a paid order; it becomes SHIPPED. */
+        {us_order_ship, US_ORDER_PAID, US_ORDER_SHIPPED},
+        /* Cancel a new order; it becomes CANCELLED. */
+        {us_order_cancel, US_ORDER_NEW, US_ORDER_CANCELLED},
+    };
+
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        us_order_t order = {.status = cases[i].initial};
+        MT_ASSERT_INT_EQ(US_OK, cases[i].operation(&order));
+        MT_ASSERT_INT_EQ(cases[i].expected, order.status);
+    }
+}
+
+/* Requirement: rejected operations preserve the current order state.
+ * Category: state transition. Input: cancelled order for shipping and paid
+ * order for cancellation. Expected: US_ERR_STATE and unchanged states. */
+static void test_order_preserves_state_on_rejected_operations(void) {
+    us_order_t cancelled = {.status = US_ORDER_CANCELLED};
+    us_order_t paid = {.status = US_ORDER_PAID};
+
+    MT_ASSERT_INT_EQ(US_ERR_STATE, us_order_ship(&cancelled));
+    MT_ASSERT_INT_EQ(US_ORDER_CANCELLED, cancelled.status);
+    MT_ASSERT_INT_EQ(US_ERR_STATE, us_order_cancel(&paid));
+    MT_ASSERT_INT_EQ(US_ORDER_PAID, paid.status);
+}
+
+/* Requirement: checkout validates mandatory arguments. Category: negative.
+ * Input: missing order, username or cart. Expected: US_ERR_ARGUMENT and
+ * unchanged caller order and cart. */
+static void test_order_rejects_missing_checkout_arguments(void) {
+    us_cart_t cart = {0};
+    us_order_t order = {.id = 17};
+
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_order_create(NULL, 1, "student", &cart, NULL, 0, 0));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_order_create(&order, 1, NULL, &cart, NULL, 0, 0));
+    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_order_create(&order, 1, "student", NULL, NULL, 0, 0));
+    MT_ASSERT_INT_EQ(17, order.id);
+    MT_ASSERT_INT_EQ(0, cart.count);
+}
+
+/* Requirement: successful checkout saves the new order and clears its source cart.
+ * Category: normal. Input: a one-line cart and valid buyer.
+ * Expected: US_OK, NEW order, 699-cent total and reserved inventory. */
+static void test_order_create_saves_confirmed_checkout(void) {
+    us_product_t product = {0};
+    us_cart_t cart = {0};
+    us_order_t order = {0};
+
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "A", 100, 4));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 2));
+    MT_ASSERT_INT_EQ(US_OK, us_order_create(&order, 44, "student", &cart, NULL, 0, 0));
+    MT_ASSERT_INT_EQ(44, order.id);
+    MT_ASSERT_STR_EQ("student", order.username);
+    MT_ASSERT_INT_EQ(US_ORDER_NEW, order.status);
+    MT_ASSERT_INT_EQ(1, order.cart.count);
+    MT_ASSERT_INT_EQ(2, order.cart.lines[0].quantity);
+    MT_ASSERT_INT_EQ(699, order.price.total);
+    MT_ASSERT_INT_EQ(2, product.stock);
+    MT_ASSERT_INT_EQ(0, cart.count);
+}
+
 int main(void) {
     MT_RUN(test_checkout_rolls_back_reservations);
+    MT_RUN(test_order_allows_documented_transitions);
+    MT_RUN(test_order_preserves_state_on_rejected_operations);
+    MT_RUN(test_order_rejects_missing_checkout_arguments);
+    MT_RUN(test_order_create_saves_confirmed_checkout);
     return MT_RESULT();
 }
