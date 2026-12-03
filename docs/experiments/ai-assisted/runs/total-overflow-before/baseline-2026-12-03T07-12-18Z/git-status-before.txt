@@ -1,0 +1,9 @@
+ M docs/experiments/ai-assisted/ai-log.md
+ M tests/test_main.c
+?? docs/experiments/ai-assisted/runs/rounding-after/
+?? docs/experiments/ai-assisted/runs/rounding-before/
+?? docs/experiments/ai-assisted/runs/subtotal-overflow-after/
+?? docs/experiments/ai-assisted/runs/subtotal-overflow-before/
+?? docs/experiments/ai-assisted/runs/subtotal-overflow-expanded/
+?? docs/experiments/ai-assisted/runs/subtotal-width-after/
+?? docs/experiments/ai-assisted/runs/subtotal-width-before/

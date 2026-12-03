@@ -1,0 +1,34 @@
+Test project /scratch/build
+    Start 1: unishop_tests
+1/1 Test #1: unishop_tests ....................***Failed    0.00 sec
+/src/tests/test_main.c:294: assertion failed: (long long)(US_ERR_RANGE) == (long long)(us_calculate_total(&cart, ((void *)0), 0, 0, &price))
+[FAIL] test_price_rejects_subtotal_overflow
+[PASS] test_cart_subtotal_exceeds_int_range
+[PASS] test_percentage_half_up_rounding
+[PASS] test_tax_is_calculated_after_coupon
+[PASS] test_vip_discount_after_coupon
+[PASS] test_free_shipping_inclusive_threshold
+[PASS] test_negative_tax_rate_rejected
+[PASS] test_fixed5_clamps_discount_to_subtotal
+[PASS] test_save10_inclusive_threshold
+[PASS] test_cart_remove_is_idempotent
+[PASS] test_cart_remove_last_from_full_cart
+[PASS] test_cart_rejects_new_sku_when_full
+[PASS] test_cart_accumulates_repeated_sku
+[PASS] test_cart_rejects_repeated_quantity_overflow
+[PASS] test_release_rejects_stock_overflow
+[PASS] test_release_rejects_negative_quantity
+[PASS] test_reserve_exact_stock
+[PASS] test_product_regular_initialization
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+20 tests, 1 failures
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.00 sec
+
+The following tests FAILED:
+	  1 - unishop_tests (Failed)
+Errors while running CTest
