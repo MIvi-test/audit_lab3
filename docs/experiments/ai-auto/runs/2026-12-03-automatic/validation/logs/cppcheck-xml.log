@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<results version="2">
+    <cppcheck version="2.22.0"/>
+    <errors>
+Checking /src/src/auth.c ...
+1/8 files checked 24% done
+Checking /src/src/cart.c ...
+2/8 files checked 37% done
+Checking /src/src/files.c ...
+3/8 files checked 49% done
+Checking /src/src/main.c ...
+4/8 files checked 53% done
+Checking /src/src/order.c ...
+5/8 files checked 65% done
+Checking /src/src/pricing.c ...
+6/8 files checked 73% done
+Checking /src/src/product.c ...
+        <error id="knownConditionTrueFalse" severity="style" msg="Condition &apos;length==0&apos; is always true" verbose="Condition &apos;length==0&apos; is always true" cwe="571" hash="11218488547002847297" file0="/src/src/product.c">
+            <location file="/src/src/product.c" line="19" column="16" info="Condition &apos;length==0&apos; is always true"/>
+            <location file="/src/src/product.c" line="18" column="27" info="Assignment &apos;length=(unsigned long)(end-sku)&apos;, assigned value is less than 1"/>
+            <location file="/src/src/product.c" line="15" column="16" info="Assuming that condition &apos;end&gt;sku&apos; is not redundant"/>
+        </error>
+7/8 files checked 84% done
+Checking /src/src/storage.c ...
+8/8 files checked 100% done
+    </errors>
+</results>

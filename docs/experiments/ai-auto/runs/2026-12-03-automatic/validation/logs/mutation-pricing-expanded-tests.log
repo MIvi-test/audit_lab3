@@ -1,0 +1,7 @@
+[PASS] test_product_normalizes_sku
+[PASS] test_product_rejects_blank_sku
+[PASS] test_product_rejects_negative_price
+[PASS] test_reserve_quantity_boundary
+[PASS] test_cart_accumulates_same_product
+[PASS] test_tax_uses_discounted_base_and_rounds_half_up
+6 tests, 0 failures

@@ -1,0 +1,22 @@
+scan-build: Using '/usr/bin/clang-23' for static analysis
+[ 14%] Building C object CMakeFiles/unishop.dir/src/cart.c.o
+[ 14%] Building C object CMakeFiles/unishop.dir/src/product.c.o
+[ 21%] Building C object CMakeFiles/unishop.dir/src/pricing.c.o
+[ 28%] Building C object CMakeFiles/unishop.dir/src/auth.c.o
+[ 35%] Building C object CMakeFiles/unishop.dir/src/order.c.o
+[ 42%] Building C object CMakeFiles/unishop.dir/src/storage.c.o
+[ 50%] Building C object CMakeFiles/unishop.dir/src/files.c.o
+[ 57%] Linking C static library libunishop.a
+[ 57%] Built target unishop
+[ 64%] Building C object CMakeFiles/unishop_cli.dir/src/main.c.o
+[ 71%] Building C object CMakeFiles/unishop_tests.dir/tests/test_main.c.o
+[ 78%] Linking C executable unishop_cli
+[ 85%] Linking C executable unishop_tests
+[ 85%] Built target unishop_cli
+[ 85%] Built target unishop_tests
+[ 92%] Building C object CMakeFiles/unishop_automatic_tests.dir/tests/test_automatic.c.o
+[100%] Linking C executable unishop_automatic_tests
+[100%] Built target unishop_automatic_tests
+scan-build: Analysis run complete.
+scan-build: Removing directory '/scratch/scan-reports/2026-12-03-121951-449-1' because it contains no reports.
+scan-build: No bugs found.

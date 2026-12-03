@@ -1,0 +1,104 @@
+{
+  "os_release": "NAME=\"CachyOS Linux\"\nPRETTY_NAME=\"CachyOS\"\nID=cachyos\nID_LIKE=arch\nBUILD_ID=rolling\nANSI_COLOR=\"38;2;23;147;209\"\nHOME_URL=\"https://cachyos.org/\"\nDOCUMENTATION_URL=\"https://wiki.cachyos.org/\"\nSUPPORT_URL=\"https://discuss.cachyos.org/\"\nBUG_REPORT_URL=\"https://github.com/cachyos\"\nPRIVACY_POLICY_URL=\"https://terms.archlinux.org/docs/privacy-policy/\"\nLOGO=cachyos\n",
+  "kernel": "Linux 7.3.6-1-cachyos-rt-bore x86_64 GNU/Linux",
+  "tools": {
+    "gcc": {
+      "path": "/usr/bin/gcc",
+      "version": [
+        "gcc (GCC) 16.2.1 20261122",
+        "Copyright (C) 2026 Free Software Foundation, Inc.",
+        "This is free software; see the source for copying conditions.  There is NO"
+      ]
+    },
+    "clang": {
+      "path": "/usr/bin/clang",
+      "version": [
+        "clang version 23.1.5",
+        "Target: x86_64-pc-linux-gnu",
+        "Thread model: posix"
+      ]
+    },
+    "llvm-config": {
+      "path": "/usr/bin/llvm-config",
+      "version": [
+        "23.1.5"
+      ]
+    },
+    "cmake": {
+      "path": "/usr/bin/cmake",
+      "version": [
+        "cmake version 4.5.1",
+        "",
+        "CMake suite maintained and supported by Kitware (kitware.com/cmake)."
+      ]
+    },
+    "make": {
+      "path": "/usr/bin/make",
+      "version": [
+        "GNU Make 4.4.1",
+        "Built for x86_64-pc-linux-gnu",
+        "Copyright (C) 1988-2023 Free Software Foundation, Inc."
+      ]
+    },
+    "git": {
+      "path": "/usr/bin/git",
+      "version": [
+        "git version 2.56.1"
+      ]
+    },
+    "python3": {
+      "path": "/usr/bin/python3",
+      "version": [
+        "Python 3.14.10"
+      ]
+    },
+    "gcovr": {
+      "path": "/usr/bin/gcovr",
+      "version": [
+        "gcovr 8.8.post1.dev0+g6e49f2f4d.d20261031",
+        "",
+        "Copyright (c) 2013-2026 the gcovr authors"
+      ]
+    },
+    "cppcheck": {
+      "path": "/usr/bin/cppcheck",
+      "version": [
+        "Cppcheck 2.22.0"
+      ]
+    },
+    "valgrind": {
+      "path": "/usr/bin/valgrind",
+      "version": [
+        "valgrind-3.25.1"
+      ]
+    },
+    "bwrap": {
+      "path": "/usr/bin/bwrap",
+      "version": [
+        "bubblewrap 0.13.1"
+      ]
+    },
+    "scan-build": {
+      "path": "/usr/bin/scan-build",
+      "version": [
+        "USAGE: scan-build [options] <build command> [build options]",
+        "",
+        "OPTIONS:"
+      ]
+    },
+    "mull-runner": {
+      "path": "/usr/bin/mull-runner",
+      "version": [
+        "mull-runner 0.39.1",
+        "",
+        "Mull: Practical mutation testing and fault injection for C and C++"
+      ]
+    }
+  },
+  "environment_allowlist": {
+    "PATH": "/usr/bin",
+    "LANG": "C.UTF-8",
+    "LC_ALL": "C.UTF-8",
+    "TZ": "UTC"
+  }
+}

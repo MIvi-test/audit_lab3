@@ -1,0 +1,13 @@
+/src/tests/test_automatic.c:12: assertion failed: strcmp(("AB-9"), (product.sku)) == 0
+/src/tests/test_automatic.c:24: assertion failed: (long long)(US_ERR_ARGUMENT) == (long long)(us_product_init(&product, " \t ", "New", 200, 1))
+/src/tests/test_automatic.c:37: assertion failed: (long long)(US_ERR_ARGUMENT) == (long long)(us_product_init(&product, "NEW", "New", -1, 1))
+/src/tests/test_automatic.c:62: assertion failed: (long long)(cases[i].expected_result) == (long long)(us_product_reserve(&product, cases[i].quantity))
+/src/tests/test_automatic.c:77: assertion failed: (long long)(5) == (long long)(cart.lines[0].quantity)
+/src/tests/test_automatic.c:113: assertion failed: (long long)(cases[i].expected_tax) == (long long)(observed_tax[i])
+[FAIL] test_product_normalizes_sku
+[FAIL] test_product_rejects_blank_sku
+[FAIL] test_product_rejects_negative_price
+[FAIL] test_reserve_quantity_boundary
+[FAIL] test_cart_accumulates_same_product
+[FAIL] test_tax_uses_discounted_base_and_rounds_half_up
+6 tests, 6 failures
