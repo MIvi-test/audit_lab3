@@ -4,24 +4,33 @@
 
 int us_order_create(us_order_t *order, unsigned id, const char *username,
                     us_cart_t *cart, const char *coupon, int vip, int tax_basis_points) {
-    size_t i;
-    int rc;
+    size_t reserved = 0;
+    int rc = US_OK;
     if (!order || !username || !cart) {
         return US_ERR_ARGUMENT;
     }
-    for (i = 0; i < cart->count; ++i) {
-        rc = us_product_reserve(cart->lines[i].product, cart->lines[i].quantity);
+    for (; reserved < cart->count; ++reserved) {
+        const us_cart_line_t *line = &cart->lines[reserved];
+        rc = us_product_reserve(line->product, line->quantity);
         if (rc != US_OK) {
-            return rc;
+            break;
         }
     }
-    rc = us_calculate_total(cart, coupon, vip, tax_basis_points, &order->price);
+    us_price_t price;
+    if (rc == US_OK) {
+        rc = us_calculate_total(cart, coupon, vip, tax_basis_points, &price);
+    }
     if (rc != US_OK) {
+        while (reserved > 0) {
+            const us_cart_line_t *line = &cart->lines[--reserved];
+            us_product_release(line->product, line->quantity);
+        }
         return rc;
     }
     order->id = id;
     strcpy(order->username, username);
     order->cart = *cart;
+    order->price = price;
     order->status = US_ORDER_NEW;
     us_cart_clear(cart);
     return US_OK;
