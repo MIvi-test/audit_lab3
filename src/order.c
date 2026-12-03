@@ -40,12 +40,15 @@ int us_order_pay(us_order_t *order) {
     if (!order) {
         return US_ERR_ARGUMENT;
     }
+    if (order->status != US_ORDER_NEW) {
+        return US_ERR_STATE;
+    }
     order->status = US_ORDER_PAID;
     return US_OK;
 }
 
 int us_order_ship(us_order_t *order) {
-    if (!order || order->status == US_ORDER_CANCELLED) {
+    if (!order || order->status != US_ORDER_PAID) {
         return US_ERR_STATE;
     }
     order->status = US_ORDER_SHIPPED;
@@ -54,7 +57,7 @@ int us_order_ship(us_order_t *order) {
 
 int us_order_cancel(us_order_t *order) {
     size_t i;
-    if (!order || order->status == US_ORDER_PAID) {
+    if (!order || order->status != US_ORDER_NEW) {
         return US_ERR_STATE;
     }
     for (i = 0; i < order->cart.count; ++i) {
