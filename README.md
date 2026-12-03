@@ -76,6 +76,7 @@ mkdir -p corpus
 ## Материалы исследования
 
 - [Начальное состояние, результаты проверок и ограничения](docs/reports/initial-state.md).
-- [План лабораторной работы](docs/plan/README.md).
+- [План и статус курсовой работы](docs/plan/README.md).
 - [Размещение результатов трёх экспериментов](docs/experiments/README.md).
-- [Черновик сравнения результатов](docs/reports/comparison-draft.md) — заполняется по мере завершения экспериментов.
+- [Итоговый отчёт и сравнение трёх подходов](docs/reports/coursework-final.md).
+- [Реестр подтверждённых дефектов](docs/reports/defect-register.md).
