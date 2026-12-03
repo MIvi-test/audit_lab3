@@ -41,6 +41,10 @@ if(BUILD_TESTING)
     add_executable(unishop_tests tests/test_main.c)
     target_link_libraries(unishop_tests PRIVATE unishop)
     add_test(NAME unishop_tests COMMAND unishop_tests)
+
+    add_executable(unishop_automatic_tests tests/test_automatic.c)
+    target_link_libraries(unishop_automatic_tests PRIVATE unishop)
+    add_test(NAME unishop_automatic_tests COMMAND unishop_automatic_tests)
 endif()
 
 if(BUILD_FUZZERS)
