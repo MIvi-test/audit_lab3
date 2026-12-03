@@ -1,0 +1,15 @@
+[PASS] test_negative_tax_rate_rejected
+[PASS] test_fixed5_clamps_discount_to_subtotal
+[PASS] test_save10_inclusive_threshold
+[PASS] test_cart_remove_is_idempotent
+[PASS] test_cart_remove_last_from_full_cart
+[PASS] test_cart_rejects_new_sku_when_full
+[PASS] test_cart_accumulates_repeated_sku
+[PASS] test_cart_rejects_repeated_quantity_overflow
+[PASS] test_release_rejects_stock_overflow
+[PASS] test_release_rejects_negative_quantity
+[PASS] test_reserve_exact_stock
+[PASS] test_product_regular_initialization
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+14 tests, 0 failures

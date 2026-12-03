@@ -1,0 +1,10 @@
+ M include/unishop/cart.h
+ M src/cart.c
+ M src/pricing.c
+ M tests/test_main.c
+?? docs/experiments/ai-assisted/runs/rounding-after/
+?? docs/experiments/ai-assisted/runs/rounding-before/
+?? docs/experiments/ai-assisted/runs/subtotal-overflow-after/
+?? docs/experiments/ai-assisted/runs/subtotal-overflow-before/
+?? docs/experiments/ai-assisted/runs/subtotal-width-after/
+?? docs/experiments/ai-assisted/runs/subtotal-width-before/

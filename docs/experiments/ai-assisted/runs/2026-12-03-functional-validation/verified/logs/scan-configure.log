@@ -1,0 +1,13 @@
+scan-build: Using '/usr/bin/clang-23' for static analysis
+-- The C compiler identification is Clang 23.1.5
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/lib/clang/ccc-analyzer - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Configuring done (0.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: /scratch/build-scan
+scan-build: Analysis run complete.
+scan-build: Removing directory '/scratch/scan-reports/2026-12-03-115848-607-1' because it contains no reports.
+scan-build: No bugs found.

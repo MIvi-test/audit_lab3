@@ -1,0 +1,4 @@
+[PASS] test_product_regular_initialization
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+3 tests, 0 failures

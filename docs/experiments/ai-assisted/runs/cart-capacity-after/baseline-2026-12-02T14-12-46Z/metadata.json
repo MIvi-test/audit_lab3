@@ -1,0 +1,338 @@
+{
+  "time_utc": "2026-12-02T14-12-46Z",
+  "revision": "3241b074dc898f8df003e5ab3404e11dfb0c6916",
+  "requested_revision": "HEAD",
+  "working_status": " M src/cart.c\n M tests/test_main.c\n?? docs/\n",
+  "checks": [
+    "unit",
+    "ubsan"
+  ],
+  "scope": "AI-operated isolated checks; completeness assessed in experiment journal",
+  "collector_command": [
+    "/usr/bin/python3",
+    "/home/maks/my_space/\u0443\u0447\u0435\u0431\u0430/\u043b\u0430\u0431\u043e\u0440\u0430\u0442\u043e\u0440\u043d\u044b\u0435/\u044f\u0437\u044b\u043a\u0438 \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u044f/\u043a\u0443\u0440\u0441\u043e\u0432\u0430\u044f_3_\u0441\u0435\u043c\u0435\u0441\u0442\u0440/audit_lab3/scripts/collect_baseline.py",
+    "--worktree",
+    "/home/maks/my_space/\u0443\u0447\u0435\u0431\u0430/\u043b\u0430\u0431\u043e\u0440\u0430\u0442\u043e\u0440\u043d\u044b\u0435/\u044f\u0437\u044b\u043a\u0438 \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u044f/\u043a\u0443\u0440\u0441\u043e\u0432\u0430\u044f_3_\u0441\u0435\u043c\u0435\u0441\u0442\u0440/audit_lab3/.worktrees/ai-assisted",
+    "--output-root",
+    "/home/maks/my_space/\u0443\u0447\u0435\u0431\u0430/\u043b\u0430\u0431\u043e\u0440\u0430\u0442\u043e\u0440\u043d\u044b\u0435/\u044f\u0437\u044b\u043a\u0438 \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u044f/\u043a\u0443\u0440\u0441\u043e\u0432\u0430\u044f_3_\u0441\u0435\u043c\u0435\u0441\u0442\u0440/audit_lab3/.worktrees/ai-assisted/docs/experiments/ai-assisted/runs/cart-capacity-after",
+    "--cgroup-memory",
+    "unit",
+    "ubsan"
+  ],
+  "source_used_for_execution": "isolated read-only snapshot of selected worktree",
+  "source_worktree": "/home/maks/my_space/\u0443\u0447\u0435\u0431\u0430/\u043b\u0430\u0431\u043e\u0440\u0430\u0442\u043e\u0440\u043d\u044b\u0435/\u044f\u0437\u044b\u043a\u0438 \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u044f/\u043a\u0443\u0440\u0441\u043e\u0432\u0430\u044f_3_\u0441\u0435\u043c\u0435\u0441\u0442\u0440/audit_lab3/.worktrees/ai-assisted",
+  "manifest": [
+    {
+      "path": "CMakeLists.txt",
+      "executed_sha256": "0b062f872204266187977d41e6ecb7e1352e06d81c848e4d1f4893bea121052b",
+      "revision_sha256": "0b062f872204266187977d41e6ecb7e1352e06d81c848e4d1f4893bea121052b",
+      "working_sha256": "0b062f872204266187977d41e6ecb7e1352e06d81c848e4d1f4893bea121052b",
+      "working_matches_revision": true
+    },
+    {
+      "path": "README.md",
+      "executed_sha256": "bf05ddd7541d4d39fc7e4d679c8e42090eebfac815f12c2a0a799fea30446e66",
+      "revision_sha256": "bf05ddd7541d4d39fc7e4d679c8e42090eebfac815f12c2a0a799fea30446e66",
+      "working_sha256": "bf05ddd7541d4d39fc7e4d679c8e42090eebfac815f12c2a0a799fea30446e66",
+      "working_matches_revision": true
+    },
+    {
+      "path": "fuzz/fuzz_import.c",
+      "executed_sha256": "701aca9aebdb449b34d83bbf26dab3d6be7eaa34ece414eaaa8740303cf95fcc",
+      "revision_sha256": "701aca9aebdb449b34d83bbf26dab3d6be7eaa34ece414eaaa8740303cf95fcc",
+      "working_sha256": "701aca9aebdb449b34d83bbf26dab3d6be7eaa34ece414eaaa8740303cf95fcc",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/auth.h",
+      "executed_sha256": "876edfcd703038fce08eb1343277f8c43b52323ce69889e8b8ef9760bcd0eb6b",
+      "revision_sha256": "876edfcd703038fce08eb1343277f8c43b52323ce69889e8b8ef9760bcd0eb6b",
+      "working_sha256": "876edfcd703038fce08eb1343277f8c43b52323ce69889e8b8ef9760bcd0eb6b",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/cart.h",
+      "executed_sha256": "becaf296675bfac2450646cbd53c1e54faedddb1b9d8fc72c1ac7a321ac50889",
+      "revision_sha256": "becaf296675bfac2450646cbd53c1e54faedddb1b9d8fc72c1ac7a321ac50889",
+      "working_sha256": "becaf296675bfac2450646cbd53c1e54faedddb1b9d8fc72c1ac7a321ac50889",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/common.h",
+      "executed_sha256": "78e9393d36b915f5bd359b5ea18c77afd8f04ef20d7baa4c11be81f4af62636d",
+      "revision_sha256": "78e9393d36b915f5bd359b5ea18c77afd8f04ef20d7baa4c11be81f4af62636d",
+      "working_sha256": "78e9393d36b915f5bd359b5ea18c77afd8f04ef20d7baa4c11be81f4af62636d",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/files.h",
+      "executed_sha256": "2115b764553ccc70fa54ae531d289522e42fd2ba1d146d1f0c4a3cfb5aa4dfae",
+      "revision_sha256": "2115b764553ccc70fa54ae531d289522e42fd2ba1d146d1f0c4a3cfb5aa4dfae",
+      "working_sha256": "2115b764553ccc70fa54ae531d289522e42fd2ba1d146d1f0c4a3cfb5aa4dfae",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/order.h",
+      "executed_sha256": "01f39c01c72a1214d5c071e5ff1de756ed072577eaf8efe59867b5842d5eaf30",
+      "revision_sha256": "01f39c01c72a1214d5c071e5ff1de756ed072577eaf8efe59867b5842d5eaf30",
+      "working_sha256": "01f39c01c72a1214d5c071e5ff1de756ed072577eaf8efe59867b5842d5eaf30",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/pricing.h",
+      "executed_sha256": "bfd02fc7c203ee36b28ba7458a1e2f6f08ab976b408c691025f1a005d22d54dc",
+      "revision_sha256": "bfd02fc7c203ee36b28ba7458a1e2f6f08ab976b408c691025f1a005d22d54dc",
+      "working_sha256": "bfd02fc7c203ee36b28ba7458a1e2f6f08ab976b408c691025f1a005d22d54dc",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/product.h",
+      "executed_sha256": "14365581bc8c6c903504f93ee15e78d4433ce1d59b7fb299af045a73922a65d6",
+      "revision_sha256": "14365581bc8c6c903504f93ee15e78d4433ce1d59b7fb299af045a73922a65d6",
+      "working_sha256": "14365581bc8c6c903504f93ee15e78d4433ce1d59b7fb299af045a73922a65d6",
+      "working_matches_revision": true
+    },
+    {
+      "path": "include/unishop/storage.h",
+      "executed_sha256": "bfeb1c6ef33f229d2958a2ff74506050616e6549ec5ff54ef986d643b008007b",
+      "revision_sha256": "bfeb1c6ef33f229d2958a2ff74506050616e6549ec5ff54ef986d643b008007b",
+      "working_sha256": "bfeb1c6ef33f229d2958a2ff74506050616e6549ec5ff54ef986d643b008007b",
+      "working_matches_revision": true
+    },
+    {
+      "path": "src/auth.c",
+      "executed_sha256": "39f3e46605dfc2455e74428b2cede1065f51c4cc0ebab280ade04bb6f8d3e2d3",
+      "revision_sha256": "39f3e46605dfc2455e74428b2cede1065f51c4cc0ebab280ade04bb6f8d3e2d3",
+      "working_sha256": "39f3e46605dfc2455e74428b2cede1065f51c4cc0ebab280ade04bb6f8d3e2d3",
+      "working_matches_revision": true
+    },
+    {
+      "path": "src/cart.c",
+      "executed_sha256": "13acdee2f75d8ef0d34b58dcb3b377c1e0220f7565253b8c5084baf8de0c3f6d",
+      "revision_sha256": "bb188b5255458dda5a6e061afdf415b437fa308bf36becb0a164de4460342175",
+      "working_sha256": "13acdee2f75d8ef0d34b58dcb3b377c1e0220f7565253b8c5084baf8de0c3f6d",
+      "working_matches_revision": false
+    },
+    {
+      "path": "src/files.c",
+      "executed_sha256": "94e979faf5626b23b42b1843c91607923fb3357ff54018f418e37516466d15ed",
+      "revision_sha256": "94e979faf5626b23b42b1843c91607923fb3357ff54018f418e37516466d15ed",
+      "working_sha256": "94e979faf5626b23b42b1843c91607923fb3357ff54018f418e37516466d15ed",
+      "working_matches_revision": true
+    },
+    {
+      "path": "src/main.c",
+      "executed_sha256": "fa9dd9f3aaf0c241a654348721e5b1709440ed40099b15c01e01349f795d9388",
+      "revision_sha256": "fa9dd9f3aaf0c241a654348721e5b1709440ed40099b15c01e01349f795d9388",
+      "working_sha256": "fa9dd9f3aaf0c241a654348721e5b1709440ed40099b15c01e01349f795d9388",
+      "working_matches_revision": true
+    },
+    {
+      "path": "src/order.c",
+      "executed_sha256": "39f1dae75c9a4e5e0650392df2b3f9cf31f0f6b74a8d08a9e5c1fbee8624a2f7",
+      "revision_sha256": "39f1dae75c9a4e5e0650392df2b3f9cf31f0f6b74a8d08a9e5c1fbee8624a2f7",
+      "working_sha256": "39f1dae75c9a4e5e0650392df2b3f9cf31f0f6b74a8d08a9e5c1fbee8624a2f7",
+      "working_matches_revision": true
+    },
+    {
+      "path": "src/pricing.c",
+      "executed_sha256": "91da1029224c74f5c1a7978c40292c20b34ee72f9bf35daf23a4b442182e28d9",
+      "revision_sha256": "91da1029224c74f5c1a7978c40292c20b34ee72f9bf35daf23a4b442182e28d9",
+      "working_sha256": "91da1029224c74f5c1a7978c40292c20b34ee72f9bf35daf23a4b442182e28d9",
+      "working_matches_revision": true
+    },
+    {
+      "path": "src/product.c",
+      "executed_sha256": "0195d37a5874bb79397e17603ac2e2930d4bc9742f6c6d981589530a0dc7ce17",
+      "revision_sha256": "0195d37a5874bb79397e17603ac2e2930d4bc9742f6c6d981589530a0dc7ce17",
+      "working_sha256": "0195d37a5874bb79397e17603ac2e2930d4bc9742f6c6d981589530a0dc7ce17",
+      "working_matches_revision": true
+    },
+    {
+      "path": "src/storage.c",
+      "executed_sha256": "669442d25ebb7de718a6b75c737f4ea00f3994dc0941a86dd5a10896f10a2167",
+      "revision_sha256": "669442d25ebb7de718a6b75c737f4ea00f3994dc0941a86dd5a10896f10a2167",
+      "working_sha256": "669442d25ebb7de718a6b75c737f4ea00f3994dc0941a86dd5a10896f10a2167",
+      "working_matches_revision": true
+    },
+    {
+      "path": "tests/minitest.h",
+      "executed_sha256": "2a72fcb2b531009439daf959c7cc56a223bcec18c90e7aa3d429093d9ac3b9b5",
+      "revision_sha256": "2a72fcb2b531009439daf959c7cc56a223bcec18c90e7aa3d429093d9ac3b9b5",
+      "working_sha256": "2a72fcb2b531009439daf959c7cc56a223bcec18c90e7aa3d429093d9ac3b9b5",
+      "working_matches_revision": true
+    },
+    {
+      "path": "tests/test_main.c",
+      "executed_sha256": "747bbdbdc11b02730159dee3360f353ca93728de8227baa935f62ac868d07a3a",
+      "revision_sha256": "2a2cfe7bf74fcb72e3772649278d26d838ef2d1eda4d3458fc399d9880277a14",
+      "working_sha256": "747bbdbdc11b02730159dee3360f353ca93728de8227baa935f62ac868d07a3a",
+      "working_matches_revision": false
+    }
+  ],
+  "commands": [
+    {
+      "name": "build-configure",
+      "command": [
+        "cmake",
+        "-S",
+        "/src",
+        "-B",
+        "/scratch/build",
+        "-DCMAKE_BUILD_TYPE=Debug",
+        "-DCMAKE_C_COMPILER=gcc"
+      ],
+      "extra_env": {},
+      "exit_code": 0,
+      "seconds": 0.214,
+      "log": "logs/build-configure.log"
+    },
+    {
+      "name": "build-build",
+      "command": [
+        "cmake",
+        "--build",
+        "/scratch/build",
+        "--parallel",
+        "2"
+      ],
+      "extra_env": {},
+      "exit_code": 0,
+      "seconds": 0.365,
+      "log": "logs/build-build.log"
+    },
+    {
+      "name": "ctest",
+      "command": [
+        "ctest",
+        "--test-dir",
+        "/scratch/build",
+        "--output-on-failure"
+      ],
+      "extra_env": {},
+      "exit_code": 0,
+      "seconds": 0.016,
+      "log": "logs/ctest.log"
+    },
+    {
+      "name": "unit-tests",
+      "command": [
+        "/scratch/build/unishop_tests"
+      ],
+      "extra_env": {},
+      "exit_code": 0,
+      "seconds": 0.001,
+      "log": "logs/unit-tests.log"
+    },
+    {
+      "name": "cli",
+      "command": [
+        "/scratch/build/unishop_cli"
+      ],
+      "extra_env": {},
+      "exit_code": 0,
+      "seconds": 0.001,
+      "log": "logs/cli.log"
+    },
+    {
+      "name": "valgrind",
+      "command": [
+        "valgrind",
+        "--leak-check=full",
+        "--show-leak-kinds=all",
+        "--track-origins=yes",
+        "--error-exitcode=99",
+        "/scratch/build/unishop_tests"
+      ],
+      "extra_env": {},
+      "exit_code": 0,
+      "seconds": 0.365,
+      "log": "logs/valgrind.log"
+    },
+    {
+      "name": "build-ubsan-configure",
+      "command": [
+        "cmake",
+        "-S",
+        "/src",
+        "-B",
+        "/scratch/build-ubsan",
+        "-DCMAKE_BUILD_TYPE=Debug",
+        "-DCMAKE_C_COMPILER=clang",
+        "-DCMAKE_C_FLAGS=-O1 -g -fno-omit-frame-pointer -fsanitize=undefined"
+      ],
+      "extra_env": {},
+      "exit_code": 0,
+      "seconds": 0.314,
+      "log": "logs/build-ubsan-configure.log"
+    },
+    {
+      "name": "build-ubsan-build",
+      "command": [
+        "cmake",
+        "--build",
+        "/scratch/build-ubsan",
+        "--parallel",
+        "2"
+      ],
+      "extra_env": {},
+      "exit_code": 0,
+      "seconds": 0.465,
+      "log": "logs/build-ubsan-build.log"
+    },
+    {
+      "name": "ubsan-tests",
+      "command": [
+        "/scratch/build-ubsan/unishop_tests"
+      ],
+      "extra_env": {
+        "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+      },
+      "exit_code": 0,
+      "seconds": 0.004,
+      "log": "logs/ubsan-tests.log"
+    },
+    {
+      "name": "ubsan-cli",
+      "command": [
+        "/scratch/build-ubsan/unishop_cli"
+      ],
+      "extra_env": {
+        "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+      },
+      "exit_code": 0,
+      "seconds": 0.003,
+      "log": "logs/ubsan-cli.log"
+    }
+  ],
+  "sandbox_exit_code": 0,
+  "artifacts": [],
+  "artifact_rejections": [],
+  "sandbox": {
+    "network": "separate empty network namespace",
+    "source_and_toolchain": "read-only",
+    "writable": "ephemeral /scratch tmpfs; private /dev and /proc",
+    "tmpfs_bytes": 268435456,
+    "data_limit_bytes": null,
+    "cgroup_memory": {
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/run-p66076-i86703.service",
+      "memory_max_bytes": 1073741824,
+      "memory_swap_max_bytes": 0,
+      "tasks_max": 256
+    },
+    "cpu_seconds_per_process": 180,
+    "process_limit": 256,
+    "file_size_limit_bytes": 16777216,
+    "open_files_limit": 128,
+    "wall_seconds_total": 360,
+    "wall_seconds_per_command": 90,
+    "environment_allowlist": {
+      "PATH": "/usr/bin",
+      "LANG": "C.UTF-8",
+      "LC_ALL": "C.UTF-8",
+      "TZ": "UTC",
+      "HOME": "/scratch/home",
+      "TMPDIR": "/scratch/tmp"
+    }
+  }
+}

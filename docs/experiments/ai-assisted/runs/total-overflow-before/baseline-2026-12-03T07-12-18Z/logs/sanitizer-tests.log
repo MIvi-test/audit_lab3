@@ -1,0 +1,2 @@
+/src/src/pricing.c:35:29: runtime error: signed integer overflow: 9223372036854775807 + 9223372036854775807 cannot be represented in type 'int64_t' (aka 'long')
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior /src/src/pricing.c:35:29 

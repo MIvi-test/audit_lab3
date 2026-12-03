@@ -1,0 +1,5 @@
+[PASS] test_reserve_exact_stock
+[PASS] test_product_regular_initialization
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+4 tests, 0 failures

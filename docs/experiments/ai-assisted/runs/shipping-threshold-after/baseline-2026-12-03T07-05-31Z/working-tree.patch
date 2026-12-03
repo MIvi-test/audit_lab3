@@ -1,0 +1,40 @@
+diff --git a/src/pricing.c b/src/pricing.c
+index 252dc1d..4711f18 100644
+--- a/src/pricing.c
++++ b/src/pricing.c
+@@ -20,7 +20,7 @@ int us_calculate_total(const us_cart_t *cart, const char *coupon, int vip,
+     }
+     discounted = out->subtotal - out->discount;
+     out->tax = out->subtotal * tax_basis_points / 10000;
+-    out->shipping = discounted > 5000 ? 0 : 499;
++    out->shipping = discounted >= 5000 ? 0 : 499;
+     out->total = discounted + out->tax + out->shipping;
+     return US_OK;
+ }
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 50751c0..003e220 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -205,7 +205,22 @@ static void test_negative_tax_rate_rejected(void) {
+     MT_ASSERT_INT_EQ(5, price.total);
+ }
+ 
++/* Requirement: delivery is free from 5000 cents after discounts inclusive.
++ * Category: boundary. Input: subtotal 5000, no discounts or tax.
++ * Expected: US_OK, shipping 0 and total 5000. */
++static void test_free_shipping_inclusive_threshold(void) {
++    us_product_t product;
++    us_cart_t cart = {0};
++    us_price_t price;
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 5000, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, NULL, 0, 0, &price));
++    MT_ASSERT_INT_EQ(0, price.shipping);
++    MT_ASSERT_INT_EQ(5000, price.total);
++}
++
+ int main(void) {
++    MT_RUN(test_free_shipping_inclusive_threshold);
+     MT_RUN(test_negative_tax_rate_rejected);
+     MT_RUN(test_fixed5_clamps_discount_to_subtotal);
+     MT_RUN(test_save10_inclusive_threshold);

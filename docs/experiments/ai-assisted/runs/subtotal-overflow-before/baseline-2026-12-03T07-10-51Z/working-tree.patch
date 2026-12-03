@@ -1,0 +1,30 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index f234f07..834ab80 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -282,7 +282,25 @@ static void test_cart_subtotal_exceeds_int_range(void) {
+     MT_ASSERT_INT_EQ(INT64_C(3000000000), us_cart_subtotal(&cart));
+ }
+ 
++/* Requirement: intermediate price arithmetic does not overflow int64_t.
++ * Category: boundary. Input: price INT64_MAX and quantity 2.
++ * Expected: US_ERR_RANGE, with no change to the output price. */
++static void test_price_rejects_subtotal_overflow(void) {
++    us_product_t product;
++    us_cart_t cart = {0};
++    us_price_t price = {1, 2, 3, 4, 5};
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", INT64_MAX, 2));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 2));
++    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_calculate_total(&cart, NULL, 0, 0, &price));
++    MT_ASSERT_INT_EQ(1, price.subtotal);
++    MT_ASSERT_INT_EQ(2, price.discount);
++    MT_ASSERT_INT_EQ(3, price.tax);
++    MT_ASSERT_INT_EQ(4, price.shipping);
++    MT_ASSERT_INT_EQ(5, price.total);
++}
++
+ int main(void) {
++    MT_RUN(test_price_rejects_subtotal_overflow);
+     MT_RUN(test_cart_subtotal_exceeds_int_range);
+     MT_RUN(test_percentage_half_up_rounding);
+     MT_RUN(test_tax_is_calculated_after_coupon);

@@ -1,0 +1,11 @@
+/src/tests/test_main.c:17: assertion failed: (long long)(5) == (long long)(cart.lines[0].quantity)
+/src/tests/test_main.c:28: assertion failed: (long long)(US_ERR_RANGE) == (long long)(us_cart_add(&cart, &product, 1))
+[FAIL] test_cart_accumulates_repeated_sku
+[FAIL] test_cart_rejects_repeated_quantity_overflow
+[PASS] test_release_rejects_stock_overflow
+[PASS] test_release_rejects_negative_quantity
+[PASS] test_reserve_exact_stock
+[PASS] test_product_regular_initialization
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+8 tests, 2 failures

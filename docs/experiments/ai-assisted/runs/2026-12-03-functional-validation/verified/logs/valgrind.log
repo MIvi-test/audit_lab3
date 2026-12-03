@@ -1,0 +1,41 @@
+==186== Memcheck, a memory error detector
+==186== Copyright (C) 2002-2024, and GNU GPL'd, by Julian Seward et al.
+==186== Using Valgrind-3.25.1 and LibVEX; rerun with -h for copyright info
+==186== Command: /scratch/build/unishop_tests
+==186== 
+[PASS] test_auth_registers_and_signs_in
+[PASS] test_auth_resets_registered_password
+[PASS] test_auth_rejects_unknown_user
+[PASS] test_auth_rejects_missing_arguments
+[PASS] test_product_and_cart_reject_invalid_arguments
+[PASS] test_price_rejects_final_total_overflow
+[PASS] test_price_rejects_subtotal_overflow
+[PASS] test_cart_subtotal_exceeds_int_range
+[PASS] test_percentage_half_up_rounding
+[PASS] test_tax_is_calculated_after_coupon
+[PASS] test_vip_discount_after_coupon
+[PASS] test_free_shipping_inclusive_threshold
+[PASS] test_negative_tax_rate_rejected
+[PASS] test_fixed5_clamps_discount_to_subtotal
+[PASS] test_save10_inclusive_threshold
+[PASS] test_cart_remove_is_idempotent
+[PASS] test_cart_remove_last_from_full_cart
+[PASS] test_cart_rejects_new_sku_when_full
+[PASS] test_cart_accumulates_repeated_sku
+[PASS] test_cart_rejects_repeated_quantity_overflow
+[PASS] test_release_rejects_stock_overflow
+[PASS] test_release_rejects_negative_quantity
+[PASS] test_reserve_exact_stock
+[PASS] test_product_regular_initialization
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+26 tests, 0 failures
+==186== 
+==186== HEAP SUMMARY:
+==186==     in use at exit: 0 bytes in 0 blocks
+==186==   total heap usage: 1 allocs, 1 frees, 4,096 bytes allocated
+==186== 
+==186== All heap blocks were freed -- no leaks are possible
+==186== 
+==186== For lists of detected and suppressed errors, rerun with: -s
+==186== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

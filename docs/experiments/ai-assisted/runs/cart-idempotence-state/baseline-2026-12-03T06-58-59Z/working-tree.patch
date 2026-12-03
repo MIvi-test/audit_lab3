@@ -1,0 +1,35 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 9c663a3..7e50fe4 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -136,7 +136,30 @@ static void test_cart_remove_last_from_full_cart(void) {
+     }
+ }
+ 
++/* Requirement: removing an absent SKU is idempotent. Category: state transition.
++ * Input: a cart with A and B; remove A twice.
++ * Expected: the first call succeeds; the repeated call reports absence;
++ * B and its quantity remain unchanged after each call. */
++static void test_cart_remove_is_idempotent(void) {
++    us_product_t a, b;
++    us_cart_t cart;
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&a, "A", "A", 100, 5));
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&b, "B", "B", 200, 5));
++    us_cart_init(&cart);
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &a, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &b, 2));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_remove(&cart, "A"));
++    MT_ASSERT_INT_EQ(1, cart.count);
++    MT_ASSERT_TRUE(cart.lines[0].product == &b);
++    MT_ASSERT_INT_EQ(2, cart.lines[0].quantity);
++    MT_ASSERT_INT_EQ(US_ERR_NOT_FOUND, us_cart_remove(&cart, "A"));
++    MT_ASSERT_INT_EQ(1, cart.count);
++    MT_ASSERT_TRUE(cart.lines[0].product == &b);
++    MT_ASSERT_INT_EQ(2, cart.lines[0].quantity);
++}
++
+ int main(void) {
++    MT_RUN(test_cart_remove_is_idempotent);
+     MT_RUN(test_cart_remove_last_from_full_cart);
+     MT_RUN(test_cart_rejects_new_sku_when_full);
+     MT_RUN(test_cart_accumulates_repeated_sku);

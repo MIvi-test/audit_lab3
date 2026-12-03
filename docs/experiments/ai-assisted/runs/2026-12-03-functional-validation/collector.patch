@@ -1,0 +1,62 @@
+--- a/scripts/collect_baseline.py
++++ b/scripts/collect_baseline.py
+@@ -116,6 +116,11 @@
+                 ['valgrind', '--leak-check=full', '--show-leak-kinds=all',
+                  '--track-origins=yes', '--error-exitcode=99', binary])
+ 
++    if Path('/scratch/build/unishop_integration_tests').is_file():
++        run('valgrind-integration-tests',
++            ['valgrind', '--leak-check=full', '--show-leak-kinds=all',
++             '--track-origins=yes', '--error-exitcode=99', '/scratch/build/unishop_integration_tests'])
++
+ if 'all' in checks and build('build-clang', ['-DCMAKE_C_COMPILER=clang']):
+     run('clang-unit-tests', ['/scratch/build-clang/unishop_tests'])
+ 
+@@ -132,6 +137,9 @@
+         run('sanitizer-storage-unit-tests', ['/scratch/build-san/unishop_storage_unit_tests'], extra_env=sanitizer_env)
+     if Path('/scratch/build-san/unishop_files_fault_unit_tests').is_file():
+         run('sanitizer-files-fault-unit-tests', ['/scratch/build-san/unishop_files_fault_unit_tests'], extra_env=sanitizer_env)
++    if Path('/scratch/build-san/unishop_integration_tests').is_file():
++        run('sanitizer-integration-tests', ['/scratch/build-san/unishop_integration_tests'],
++            extra_env=sanitizer_env)
+     run('sanitizer-cli', ['/scratch/build-san/unishop_cli'], extra_env=sanitizer_env)
+ 
+ if checks & {'all', 'coverage'} and build('build-cov', ['-DCMAKE_C_COMPILER=gcc', '-DENABLE_COVERAGE=ON']):
+@@ -256,18 +264,24 @@
+                      '--allow-surviving', '/scratch/build-mull/unishop_tests'])
+ 
+ if 'mutation-pricing' in checks and build('build-mull-pricing', [
+-        '-DCMAKE_C_COMPILER=/usr/bin/clang',
++        '-DCMAKE_C_COMPILER=/usr/lib64/llvm22/bin/clang-22',
+         '-DCMAKE_C_FLAGS=-g -grecord-command-line -fpass-plugin=' + mull_prefix + '/lib/mull-ir-frontend-22']):
+     binary = '/scratch/build-mull-pricing/unishop_pricing_unit_tests'
+     if Path(binary).is_file():
+-        baseline_env = {'UNISHOP_MUTATION_BASELINE': '1'}
+-        run('mutation-pricing-baseline-tests', [binary], extra_env=baseline_env)
++        baseline = '/scratch/build-mull-pricing/unishop_tests'
++        run('mutation-pricing-baseline-tests', [baseline])
+         run('mutation-pricing-expanded-tests', [binary])
+         mull = [mull_prefix + '/bin/mull-runner', '--workers', '1', '--timeout', '5000',
+                 '--no-cache', '--reporters', 'IDE', '--ide-reporter-show-killed',
+                 '--allow-surviving', binary]
+-        run('mutation-pricing-baseline', mull, extra_env=baseline_env)
++        run('mutation-pricing-baseline', mull[:-1] + [baseline])
+         run('mutation-pricing-expanded', mull)
++        smoke = '/scratch/pricing-original-smoke'
++        if run('mutation-pricing-original-smoke-build', ['/usr/lib64/llvm22/bin/clang-22',
++                '-std=c11', '-I/src/include', '-I/src/tests', '/original-smoke.c',
++                '/scratch/build-mull-pricing/libunishop.a', '-lm', '-o', smoke]) == 0:
++            run('mutation-pricing-original-smoke-tests', [smoke])
++            run('mutation-pricing-original-smoke', mull[:-1] + [smoke])
+ 
+ # Export bounded fuzz inputs before the private tmpfs disappears. The host
+ # independently validates every payload; its report directory is never mounted.
+@@ -435,6 +449,8 @@
+                 raise SystemExit('Refuse linker outside read-only /usr: ' + str(target))
+             args.extend(['--dir', '/etc/alternatives', '--symlink',
+                          str(target), '/etc/alternatives/ld'])
++        if 'mutation-pricing' in checks:
++            args.extend(['--ro-bind', str(ROOT / 'original-smoke.c'), '/original-smoke.c'])
+         if 'parser-repro' in checks:
+             args.extend(['--ro-bind', str(ROOT / 'docs/repro/parser_bounds.c'), '/repro.c'])
+         local_mull = ROOT / '.tools/mull22/usr'

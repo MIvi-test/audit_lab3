@@ -1,0 +1,7 @@
+[PASS] test_release_rejects_stock_overflow
+[PASS] test_release_rejects_negative_quantity
+[PASS] test_reserve_exact_stock
+[PASS] test_product_regular_initialization
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+6 tests, 0 failures
