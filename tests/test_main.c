@@ -219,7 +219,23 @@ static void test_free_shipping_inclusive_threshold(void) {
     MT_ASSERT_INT_EQ(5000, price.total);
 }
 
+/* Requirement: VIP discount is applied after the coupon. Category: normal.
+ * Input: subtotal 10000, SAVE10, VIP enabled, tax 0.
+ * Expected: discount 1000 + 450, shipping 0, total 8550. */
+static void test_vip_discount_after_coupon(void) {
+    us_product_t product;
+    us_cart_t cart = {0};
+    us_price_t price;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 10000, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, "SAVE10", 1, 0, &price));
+    MT_ASSERT_INT_EQ(1450, price.discount);
+    MT_ASSERT_INT_EQ(0, price.shipping);
+    MT_ASSERT_INT_EQ(8550, price.total);
+}
+
 int main(void) {
+    MT_RUN(test_vip_discount_after_coupon);
     MT_RUN(test_free_shipping_inclusive_threshold);
     MT_RUN(test_negative_tax_rate_rejected);
     MT_RUN(test_fixed5_clamps_discount_to_subtotal);
