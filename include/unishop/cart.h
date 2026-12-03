@@ -16,6 +16,7 @@ typedef struct {
 void us_cart_init(us_cart_t *cart);
 int us_cart_add(us_cart_t *cart, us_product_t *product, int quantity);
 int us_cart_remove(us_cart_t *cart, const char *sku);
+/* Returns US_ERR_RANGE when a nonnegative subtotal cannot fit in int64_t. */
 int64_t us_cart_subtotal(const us_cart_t *cart);
 void us_cart_clear(us_cart_t *cart);
 
