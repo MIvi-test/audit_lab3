@@ -158,7 +158,24 @@ static void test_cart_remove_is_idempotent(void) {
     MT_ASSERT_INT_EQ(2, cart.lines[0].quantity);
 }
 
+/* Requirement: SAVE10 applies from 10000 cents inclusive. Category: boundary.
+ * Input: subtotal 10000, SAVE10, no VIP or tax.
+ * Expected: US_OK, discount 1000 and total 9000. */
+static void test_save10_inclusive_threshold(void) {
+    us_product_t product;
+    us_cart_t cart;
+    us_price_t price;
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 10000, 1));
+    us_cart_init(&cart);
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, "SAVE10", 0, 0, &price));
+    MT_ASSERT_INT_EQ(10000, price.subtotal);
+    MT_ASSERT_INT_EQ(1000, price.discount);
+    MT_ASSERT_INT_EQ(9000, price.total);
+}
+
 int main(void) {
+    MT_RUN(test_save10_inclusive_threshold);
     MT_RUN(test_cart_remove_is_idempotent);
     MT_RUN(test_cart_remove_last_from_full_cart);
     MT_RUN(test_cart_rejects_new_sku_when_full);
