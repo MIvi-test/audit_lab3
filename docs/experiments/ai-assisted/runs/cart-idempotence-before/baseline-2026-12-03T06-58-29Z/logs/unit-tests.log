@@ -1,0 +1,13 @@
+/src/tests/test_main.c:151: assertion failed: (long long)(US_OK) == (long long)(us_cart_remove(&cart, "A"))
+[FAIL] test_cart_remove_is_idempotent
+[PASS] test_cart_remove_last_from_full_cart
+[PASS] test_cart_rejects_new_sku_when_full
+[PASS] test_cart_accumulates_repeated_sku
+[PASS] test_cart_rejects_repeated_quantity_overflow
+[PASS] test_release_rejects_stock_overflow
+[PASS] test_release_rejects_negative_quantity
+[PASS] test_reserve_exact_stock
+[PASS] test_product_regular_initialization
+[PASS] test_regular_cart_subtotal
+[PASS] test_regular_total
+11 tests, 1 failures
