@@ -2,6 +2,12 @@
 
 #include <string.h>
 
+/* Inputs are nonnegative and rate is no greater than the denominator. */
+static int64_t round_ratio(int64_t amount, int64_t rate, int64_t denominator) {
+    return (amount / denominator) * rate +
+           ((amount % denominator) * rate + denominator / 2) / denominator;
+}
+
 int us_calculate_total(const us_cart_t *cart, const char *coupon, int vip,
                        int tax_basis_points, us_price_t *out) {
     int64_t discounted;
@@ -11,15 +17,15 @@ int us_calculate_total(const us_cart_t *cart, const char *coupon, int vip,
     out->subtotal = us_cart_subtotal(cart);
     out->discount = 0;
     if (coupon && strcmp(coupon, "SAVE10") == 0 && out->subtotal >= 10000) {
-        out->discount += out->subtotal / 10;
+        out->discount += round_ratio(out->subtotal, 1, 10);
     } else if (coupon && strcmp(coupon, "FIXED5") == 0) {
         out->discount += out->subtotal < 500 ? out->subtotal : 500;
     }
     if (vip) {
-        out->discount += (out->subtotal - out->discount) / 20;
+        out->discount += round_ratio(out->subtotal - out->discount, 1, 20);
     }
     discounted = out->subtotal - out->discount;
-    out->tax = discounted * tax_basis_points / 10000;
+    out->tax = round_ratio(discounted, tax_basis_points, 10000);
     out->shipping = discounted >= 5000 ? 0 : 499;
     out->total = discounted + out->tax + out->shipping;
     return US_OK;
