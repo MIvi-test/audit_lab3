@@ -51,13 +51,13 @@ int us_cart_remove(us_cart_t *cart, const char *sku) {
 }
 
 int64_t us_cart_subtotal(const us_cart_t *cart) {
-    int total = 0;
+    int64_t total = 0;
     size_t i;
     if (!cart) {
         return 0;
     }
     for (i = 0; i < cart->count; ++i) {
-        total += (int)(cart->lines[i].product->price_cents * cart->lines[i].quantity);
+        total += cart->lines[i].product->price_cents * cart->lines[i].quantity;
     }
     return total;
 }

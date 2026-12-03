@@ -271,7 +271,19 @@ static void test_percentage_half_up_rounding(void) {
     MT_ASSERT_INT_EQ(1, price.tax);
 }
 
+/* Requirement: price calculations preserve valid int64_t amounts.
+ * Category: boundary. Input: one product costing 3000000000 cents.
+ * Expected: cart subtotal is exactly 3000000000 cents. */
+static void test_cart_subtotal_exceeds_int_range(void) {
+    us_product_t product;
+    us_cart_t cart = {0};
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", INT64_C(3000000000), 1));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
+    MT_ASSERT_INT_EQ(INT64_C(3000000000), us_cart_subtotal(&cart));
+}
+
 int main(void) {
+    MT_RUN(test_cart_subtotal_exceeds_int_range);
     MT_RUN(test_percentage_half_up_rounding);
     MT_RUN(test_tax_is_calculated_after_coupon);
     MT_RUN(test_vip_discount_after_coupon);
