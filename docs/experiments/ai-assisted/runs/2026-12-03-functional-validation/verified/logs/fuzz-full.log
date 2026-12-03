@@ -1,0 +1,11 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1
+INFO: Loaded 1 modules   (128 inline 8-bit counters): 128 [0x55e8612c6088, 0x55e8612c6108), 
+INFO: Loaded 1 PC tables (128 PCs): 128 [0x55e8612c6108,0x55e8612c6908), 
+INFO:        4 files found in /scratch/corpus
+INFO: seed corpus: files: 4 min: 4b max: 4b total: 16b rss: 32Mb
+#5	INITED cov: 20 ft: 22 corp: 2/8b exec/s: 0 rss: 32Mb
+#8	NEW    cov: 21 ft: 23 corp: 3/9b lim: 4 exec/s: 0 rss: 33Mb L: 1/4 MS: 3 ChangeBit-ChangeBinInt-CrossOver-
+#739775	RELOAD cov: 21 ft: 24 corp: 4/13b lim: 256 exec/s: 739775 rss: 88Mb
+#1000000	DONE   cov: 21 ft: 24 corp: 4/13b lim: 256 exec/s: 1000000 rss: 107Mb
+Done 1000000 runs in 1 second(s)

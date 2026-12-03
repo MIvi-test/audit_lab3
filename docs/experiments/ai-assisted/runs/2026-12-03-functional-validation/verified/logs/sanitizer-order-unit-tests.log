@@ -1,0 +1,6 @@
+[PASS] test_checkout_rolls_back_reservations
+[PASS] test_order_allows_documented_transitions
+[PASS] test_order_preserves_state_on_rejected_operations
+[PASS] test_order_rejects_missing_checkout_arguments
+[PASS] test_order_create_saves_confirmed_checkout
+5 tests, 0 failures

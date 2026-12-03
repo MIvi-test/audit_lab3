@@ -1,0 +1,8 @@
+[PASS] test_save10_threshold_table
+[PASS] test_fixed5_amount_table
+[PASS] test_shipping_after_discount_table
+[PASS] test_vip_after_save10_table
+[PASS] test_tax_endpoints_table
+[PASS] test_vip_rounding_table
+[PASS] test_tax_rounding_table
+7 tests, 0 failures

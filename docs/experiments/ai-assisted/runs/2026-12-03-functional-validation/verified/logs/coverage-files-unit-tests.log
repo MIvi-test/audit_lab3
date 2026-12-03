@@ -1,0 +1,5 @@
+[PASS] test_import_reads_product_columns
+[PASS] test_import_rejects_incomplete_record
+[PASS] test_export_writes_header_and_product_row
+[PASS] test_export_rejects_unusable_destination
+4 tests, 0 failures
