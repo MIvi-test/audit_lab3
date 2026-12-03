@@ -1,0 +1,28 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 747dd3f..5ad03d3 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -234,7 +234,23 @@ static void test_vip_discount_after_coupon(void) {
+     MT_ASSERT_INT_EQ(8550, price.total);
+ }
+ 
++/* Requirement: tax is calculated after discounts. Category: normal.
++ * Input: subtotal 10000, FIXED5, no VIP, tax 1000 basis points.
++ * Expected: discount 500, tax 950, free shipping and total 10450. */
++static void test_tax_is_calculated_after_coupon(void) {
++    us_product_t product;
++    us_cart_t cart = {0};
++    us_price_t price;
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 10000, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, "FIXED5", 0, 1000, &price));
++    MT_ASSERT_INT_EQ(500, price.discount);
++    MT_ASSERT_INT_EQ(950, price.tax);
++    MT_ASSERT_INT_EQ(10450, price.total);
++}
++
+ int main(void) {
++    MT_RUN(test_tax_is_calculated_after_coupon);
+     MT_RUN(test_vip_discount_after_coupon);
+     MT_RUN(test_free_shipping_inclusive_threshold);
+     MT_RUN(test_negative_tax_rate_rejected);

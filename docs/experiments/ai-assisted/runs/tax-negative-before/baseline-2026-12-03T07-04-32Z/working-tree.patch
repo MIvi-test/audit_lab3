@@ -1,0 +1,27 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index 2d498d0..50751c0 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -191,7 +191,22 @@ static void test_fixed5_clamps_discount_to_subtotal(void) {
+     MT_ASSERT_INT_EQ(499, price.total);
+ }
+ 
++/* Requirement: tax rate is between 0 and 10000 basis points inclusive.
++ * Category: boundary/negative. Input: valid empty cart and rate -1.
++ * Expected: US_ERR_ARGUMENT and output remains unchanged. */
++static void test_negative_tax_rate_rejected(void) {
++    us_cart_t cart = {0};
++    us_price_t price = {1, 2, 3, 4, 5};
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_calculate_total(&cart, NULL, 0, -1, &price));
++    MT_ASSERT_INT_EQ(1, price.subtotal);
++    MT_ASSERT_INT_EQ(2, price.discount);
++    MT_ASSERT_INT_EQ(3, price.tax);
++    MT_ASSERT_INT_EQ(4, price.shipping);
++    MT_ASSERT_INT_EQ(5, price.total);
++}
++
+ int main(void) {
++    MT_RUN(test_negative_tax_rate_rejected);
+     MT_RUN(test_fixed5_clamps_discount_to_subtotal);
+     MT_RUN(test_save10_inclusive_threshold);
+     MT_RUN(test_cart_remove_is_idempotent);
