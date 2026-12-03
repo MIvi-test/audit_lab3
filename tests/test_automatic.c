@@ -78,11 +78,49 @@ static void test_cart_accumulates_same_product(void) {
     MT_ASSERT_INT_EQ(500, us_cart_subtotal(&cart));
 }
 
+/* Requirement: apply tax after discounts and round half-up.
+ * Category: normal/boundary. Input: fixed rebate and tax amounts around half a cent.
+ * Expected: US_OK and the discounted base taxed to the nearest cent, ties up. */
+static void test_tax_uses_discounted_base_and_rounds_half_up(void) {
+    static const struct {
+        int64_t subtotal;
+        const char *coupon;
+        int rate;
+        int64_t expected_tax;
+        int64_t expected_total;
+    } cases[] = {
+        /* FIXED5 changes 1000 to 500; 20% tax is 100; delivery 499. */
+        {1000, "FIXED5", 2000, 100, 1099},
+        /* 10% of 4 rounds to 0; delivery 499. */
+        {4, NULL, 1000, 0, 503},
+        /* 10% of 5 rounds up to 1; delivery 499. */
+        {5, NULL, 1000, 1, 505},
+        /* 10% of 6 rounds to 1; delivery 499. */
+        {6, NULL, 1000, 1, 506},
+    };
+    int64_t observed_tax[sizeof(cases) / sizeof(cases[0])];
+    int64_t observed_total[sizeof(cases) / sizeof(cases[0])];
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        us_product_t product = {.sku = "BOOK", .price_cents = cases[i].subtotal};
+        us_cart_t cart = {0};
+        us_price_t price = {0};
+        MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
+        MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, cases[i].coupon, 0, cases[i].rate, &price));
+        observed_tax[i] = price.tax;
+        observed_total[i] = price.total;
+    }
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        MT_ASSERT_INT_EQ(cases[i].expected_tax, observed_tax[i]);
+        MT_ASSERT_INT_EQ(cases[i].expected_total, observed_total[i]);
+    }
+}
+
 int main(void) {
     MT_RUN(test_product_normalizes_sku);
     MT_RUN(test_product_rejects_blank_sku);
     MT_RUN(test_product_rejects_negative_price);
     MT_RUN(test_reserve_quantity_boundary);
     MT_RUN(test_cart_accumulates_same_product);
+    MT_RUN(test_tax_uses_discounted_base_and_rounds_half_up);
     return MT_RESULT();
 }
