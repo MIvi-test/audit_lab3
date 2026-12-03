@@ -1,0 +1,183 @@
+[info] Using config /scratch/mull.yml
+[info] Warm up run (threads: 1)
+
+       [################################] 1/1. Finished in 0ms
+[info] Applying file path filter (threads: 1)
+
+       [--------------------------------] 1/33. 0ms
+       [#-------------------------------] 2/33. 0ms
+       [##------------------------------] 3/33. 0ms
+       [###-----------------------------] 4/33. 0ms
+       [####----------------------------] 5/33. 0ms
+       [#####---------------------------] 6/33. 0ms
+       [######--------------------------] 7/33. 0ms
+       [#######-------------------------] 8/33. 0ms
+       [########------------------------] 9/33. 0ms
+       [#########-----------------------] 10/33. 0ms
+       [##########----------------------] 11/33. 0ms
+       [###########---------------------] 12/33. 0ms
+       [############--------------------] 13/33. 0ms
+       [#############-------------------] 14/33. 0ms
+       [##############------------------] 15/33. 0ms
+       [###############-----------------] 16/33. 0ms
+       [################----------------] 17/33. 0ms
+       [#################---------------] 18/33. 0ms
+       [##################--------------] 19/33. 0ms
+       [###################-------------] 20/33. 0ms
+       [####################------------] 21/33. 0ms
+       [#####################-----------] 22/33. 0ms
+       [######################----------] 23/33. 0ms
+       [#######################---------] 24/33. 0ms
+       [########################--------] 25/33. 0ms
+       [#########################-------] 26/33. 0ms
+       [##########################------] 27/33. 0ms
+       [###########################-----] 28/33. 0ms
+       [############################----] 29/33. 0ms
+       [#############################---] 30/33. 0ms
+       [##############################--] 31/33. 0ms
+       [###############################-] 32/33. 0ms
+       [################################] 33/33. 0ms
+       [################################] 33/33. Finished in 0ms
+[info] Baseline run (threads: 1)
+
+       [################################] 1/1. Finished in 0ms
+[info] Running mutants (threads: 1)
+
+       [--------------------------------] 1/33. 0ms
+       [#-------------------------------] 2/33. 30ms
+       [##------------------------------] 3/33. 30ms
+       [###-----------------------------] 4/33. 31ms
+       [####----------------------------] 5/33. 61ms
+       [#####---------------------------] 6/33. 61ms
+       [######--------------------------] 7/33. 62ms
+       [#######-------------------------] 8/33. 63ms
+       [########------------------------] 9/33. 63ms
+       [#########-----------------------] 10/33. 64ms
+       [##########----------------------] 11/33. 64ms
+       [###########---------------------] 12/33. 65ms
+       [############--------------------] 13/33. 66ms
+       [#############-------------------] 14/33. 67ms
+       [##############------------------] 15/33. 67ms
+       [###############-----------------] 16/33. 68ms
+       [################----------------] 17/33. 68ms
+       [#################---------------] 18/33. 69ms
+       [##################--------------] 19/33. 69ms
+       [###################-------------] 20/33. 70ms
+       [####################------------] 21/33. 71ms
+       [#####################-----------] 22/33. 71ms
+       [######################----------] 23/33. 72ms
+       [#######################---------] 24/33. 72ms
+       [########################--------] 25/33. 73ms
+       [#########################-------] 26/33. 73ms
+       [##########################------] 27/33. 74ms
+       [###########################-----] 28/33. 74ms
+       [############################----] 29/33. 75ms
+       [#############################---] 30/33. 76ms
+       [##############################--] 31/33. 76ms
+       [###############################-] 32/33. 77ms
+       [################################] 33/33. 77ms
+       [################################] 33/33. Finished in 77ms
+[info] Killed mutants (31/33):
+/src/src/pricing.c:7:20: warning: Killed: Replaced / with * [cxx_div_to_mul]
+    return (amount / denominator) * rate +
+                   ^
+/src/src/pricing.c:7:35: warning: Killed: Replaced * with / [cxx_mul_to_div]
+    return (amount / denominator) * rate +
+                                  ^
+/src/src/pricing.c:7:42: warning: Killed: Replaced + with - [cxx_add_to_sub]
+    return (amount / denominator) * rate +
+                                         ^
+/src/src/pricing.c:8:21: warning: Killed: Replaced % with / [cxx_rem_to_div]
+           ((amount % denominator) * rate + denominator / 2) / denominator;
+                    ^
+/src/src/pricing.c:8:36: warning: Killed: Replaced * with / [cxx_mul_to_div]
+           ((amount % denominator) * rate + denominator / 2) / denominator;
+                                   ^
+/src/src/pricing.c:8:43: warning: Killed: Replaced + with - [cxx_add_to_sub]
+           ((amount % denominator) * rate + denominator / 2) / denominator;
+                                          ^
+/src/src/pricing.c:8:57: warning: Killed: Replaced / with * [cxx_div_to_mul]
+           ((amount % denominator) * rate + denominator / 2) / denominator;
+                                                        ^
+/src/src/pricing.c:8:62: warning: Killed: Replaced / with * [cxx_div_to_mul]
+           ((amount % denominator) * rate + denominator / 2) / denominator;
+                                                             ^
+/src/src/pricing.c:16:43: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    if (!cart || !out || tax_basis_points < 0 || tax_basis_points > 10000) {
+                                          ^
+/src/src/pricing.c:16:43: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    if (!cart || !out || tax_basis_points < 0 || tax_basis_points > 10000) {
+                                          ^
+/src/src/pricing.c:16:67: warning: Killed: Replaced > with >= [cxx_gt_to_ge]
+    if (!cart || !out || tax_basis_points < 0 || tax_basis_points > 10000) {
+                                                                  ^
+/src/src/pricing.c:16:67: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+    if (!cart || !out || tax_basis_points < 0 || tax_basis_points > 10000) {
+                                                                  ^
+/src/src/pricing.c:20:18: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+    if (subtotal < 0) {
+                 ^
+/src/src/pricing.c:20:18: warning: Killed: Replaced < with <= [cxx_lt_to_le]
+    if (subtotal < 0) {
+                 ^
+/src/src/pricing.c:25:44: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    if (coupon && strcmp(coupon, "SAVE10") == 0 && result.subtotal >= 10000) {
+                                           ^
+/src/src/pricing.c:25:68: warning: Killed: Replaced >= with > [cxx_ge_to_gt]
+    if (coupon && strcmp(coupon, "SAVE10") == 0 && result.subtotal >= 10000) {
+                                                                   ^
+/src/src/pricing.c:25:68: warning: Killed: Replaced >= with < [cxx_ge_to_lt]
+    if (coupon && strcmp(coupon, "SAVE10") == 0 && result.subtotal >= 10000) {
+                                                                   ^
+/src/src/pricing.c:27:51: warning: Killed: Replaced == with != [cxx_eq_to_ne]
+    } else if (coupon && strcmp(coupon, "FIXED5") == 0) {
+                                                  ^
+/src/src/pricing.c:28:44: warning: Killed: Replaced < with >= [cxx_lt_to_ge]
+        result.discount += result.subtotal < 500 ? result.subtotal : 500;
+                                           ^
+/src/src/pricing.c:31:56: warning: Killed: Replaced - with + [cxx_sub_to_add]
+        result.discount += round_ratio(result.subtotal - result.discount, 1, 20);
+                                                       ^
+/src/src/pricing.c:33:34: warning: Killed: Replaced - with + [cxx_sub_to_add]
+    discounted = result.subtotal - result.discount;
+                                 ^
+/src/src/pricing.c:35:34: warning: Killed: Replaced >= with > [cxx_ge_to_gt]
+    result.shipping = discounted >= 5000 ? 0 : 499;
+                                 ^
+/src/src/pricing.c:35:34: warning: Killed: Replaced >= with < [cxx_ge_to_lt]
+    result.shipping = discounted >= 5000 ? 0 : 499;
+                                 ^
+/src/src/pricing.c:36:20: warning: Killed: Replaced > with >= [cxx_gt_to_ge]
+    if (discounted > INT64_MAX - result.tax ||
+                   ^
+/src/src/pricing.c:36:20: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+    if (discounted > INT64_MAX - result.tax ||
+                   ^
+/src/src/pricing.c:36:32: warning: Killed: Replaced - with + [cxx_sub_to_add]
+    if (discounted > INT64_MAX - result.tax ||
+                               ^
+/src/src/pricing.c:37:33: warning: Killed: Replaced > with >= [cxx_gt_to_ge]
+        discounted + result.tax > INT64_MAX - result.shipping) {
+                                ^
+/src/src/pricing.c:37:33: warning: Killed: Replaced > with <= [cxx_gt_to_le]
+        discounted + result.tax > INT64_MAX - result.shipping) {
+                                ^
+/src/src/pricing.c:37:45: warning: Killed: Replaced - with + [cxx_sub_to_add]
+        discounted + result.tax > INT64_MAX - result.shipping) {
+                                            ^
+/src/src/pricing.c:40:31: warning: Killed: Replaced + with - [cxx_add_to_sub]
+    result.total = discounted + result.tax + result.shipping;
+                              ^
+/src/src/pricing.c:40:44: warning: Killed: Replaced + with - [cxx_add_to_sub]
+    result.total = discounted + result.tax + result.shipping;
+                                           ^
+[info] Survived mutants (2/33):
+/src/src/pricing.c:28:44: warning: Survived: Replaced < with <= [cxx_lt_to_le]
+        result.discount += result.subtotal < 500 ? result.subtotal : 500;
+                                           ^
+/src/src/pricing.c:37:20: warning: Survived: Replaced + with - [cxx_add_to_sub]
+        discounted + result.tax > INT64_MAX - result.shipping) {
+                   ^
+[info] Mutation score: 93%
+[info] Surviving mutants: 2
+[info] Total execution time: 89ms

@@ -1,0 +1,5 @@
+[PASS] test_checkout_rolls_back_reservations
+[PASS] test_order_transition_matrix
+[PASS] test_order_rejects_missing_arguments
+[PASS] test_order_create_saves_confirmed_checkout
+4 tests, 0 failures

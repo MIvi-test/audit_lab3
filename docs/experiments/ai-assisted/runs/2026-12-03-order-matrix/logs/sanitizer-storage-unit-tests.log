@@ -1,0 +1,4 @@
+[PASS] test_repository_updates_and_searches_existing_product
+[PASS] test_repository_round_trip_preserves_product_values
+[PASS] test_repository_rejects_missing_arguments_and_files
+3 tests, 0 failures

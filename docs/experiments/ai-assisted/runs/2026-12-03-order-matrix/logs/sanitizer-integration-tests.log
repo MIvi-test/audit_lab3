@@ -1,0 +1,7 @@
+[PASS] test_checkout_keeps_cart_and_price_snapshot
+[PASS] test_checkout_pay_and_ship
+[PASS] test_checkout_and_cancel_restores_stock
+[PASS] test_checkout_retry_after_replenishment
+[PASS] test_checkout_retry_after_tax_correction
+[PASS] test_checkout_uses_combined_cart_quantity
+6 tests, 0 failures

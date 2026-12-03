@@ -1,0 +1,170 @@
+diff --git a/src/order.c b/src/order.c
+index 3d8ddf0..f9a73a5 100644
+--- a/src/order.c
++++ b/src/order.c
+@@ -40,12 +40,15 @@ int us_order_pay(us_order_t *order) {
+     if (!order) {
+         return US_ERR_ARGUMENT;
+     }
++    if (order->status != US_ORDER_NEW) {
++        return US_ERR_STATE;
++    }
+     order->status = US_ORDER_PAID;
+     return US_OK;
+ }
+ 
+ int us_order_ship(us_order_t *order) {
+-    if (!order || order->status == US_ORDER_CANCELLED) {
++    if (!order || order->status != US_ORDER_PAID) {
+         return US_ERR_STATE;
+     }
+     order->status = US_ORDER_SHIPPED;
+@@ -54,7 +57,7 @@ int us_order_ship(us_order_t *order) {
+ 
+ int us_order_cancel(us_order_t *order) {
+     size_t i;
+-    if (!order || order->status == US_ORDER_PAID) {
++    if (!order || order->status != US_ORDER_NEW) {
+         return US_ERR_STATE;
+     }
+     for (i = 0; i < order->cart.count; ++i) {
+diff --git a/tests/test_order_unit.c b/tests/test_order_unit.c
+index 443b66c..64e7493 100644
+--- a/tests/test_order_unit.c
++++ b/tests/test_order_unit.c
+@@ -54,53 +54,92 @@ static void test_checkout_rolls_back_reservations(void) {
+     }
+ }
+ 
+-/* Requirement: supported order operations advance the order state.
+- * Category: state transition. Input: every documented legal transition.
+- * Expected: US_OK and the corresponding next state. */
+-static void test_order_allows_documented_transitions(void) {
++/* Requirement: guard all order transitions, preserving rejected orders.
++ * Category: state transition. Input: every operation in each of four states,
++ * with two reserved cart lines. Expected: only the three specified state
++ * changes succeed, and only successful cancellation restores stock. */
++static void test_order_transition_matrix(void) {
+     static const struct {
+         int (*operation)(us_order_t *);
+         us_order_status_t initial;
+-        us_order_status_t expected;
++        int expected_result;
++        us_order_status_t expected_state;
++        int expected_first_stock;
++        int expected_second_stock;
+     } cases[] = {
+-        /* Pay a new order; it becomes PAID. */
+-        {us_order_pay, US_ORDER_NEW, US_ORDER_PAID},
+-        /* Ship a paid order; it becomes SHIPPED. */
+-        {us_order_ship, US_ORDER_PAID, US_ORDER_SHIPPED},
+-        /* Cancel a new order; it becomes CANCELLED. */
+-        {us_order_cancel, US_ORDER_NEW, US_ORDER_CANCELLED},
++        /* Paying NEW succeeds and retains both reservations. */
++        {us_order_pay, US_ORDER_NEW, US_OK, US_ORDER_PAID, 3, 4},
++        /* Paying PAID is rejected with state and stock unchanged. */
++        {us_order_pay, US_ORDER_PAID, US_ERR_STATE, US_ORDER_PAID, 3, 4},
++        /* Paying SHIPPED is rejected with state and stock unchanged. */
++        {us_order_pay, US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED, 3, 4},
++        /* Paying CANCELLED is rejected and leaves the released stock intact. */
++        {us_order_pay, US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED, 5, 7},
++        /* Shipping NEW is rejected with state and stock unchanged. */
++        {us_order_ship, US_ORDER_NEW, US_ERR_STATE, US_ORDER_NEW, 3, 4},
++        /* Shipping PAID succeeds and retains both reservations. */
++        {us_order_ship, US_ORDER_PAID, US_OK, US_ORDER_SHIPPED, 3, 4},
++        /* Shipping SHIPPED is rejected with state and stock unchanged. */
++        {us_order_ship, US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED, 3, 4},
++        /* Shipping CANCELLED is rejected and leaves released stock intact. */
++        {us_order_ship, US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED, 5, 7},
++        /* Cancelling NEW succeeds and restores both reservations. */
++        {us_order_cancel, US_ORDER_NEW, US_OK, US_ORDER_CANCELLED, 5, 7},
++        /* Cancelling PAID is rejected with state and stock unchanged. */
++        {us_order_cancel, US_ORDER_PAID, US_ERR_STATE, US_ORDER_PAID, 3, 4},
++        /* Cancelling SHIPPED is rejected with state and stock unchanged. */
++        {us_order_cancel, US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED, 3, 4},
++        /* Cancelling CANCELLED is rejected and leaves released stock intact. */
++        {us_order_cancel, US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED, 5, 7},
+     };
+ 
+     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+-        us_order_t order = {.status = cases[i].initial};
+-        MT_ASSERT_INT_EQ(US_OK, cases[i].operation(&order));
+-        MT_ASSERT_INT_EQ(cases[i].expected, order.status);
+-    }
+-}
+-
+-/* Requirement: rejected operations preserve the current order state.
+- * Category: state transition. Input: cancelled order for shipping and paid
+- * order for cancellation. Expected: US_ERR_STATE and unchanged states. */
+-static void test_order_preserves_state_on_rejected_operations(void) {
+-    us_order_t cancelled = {.status = US_ORDER_CANCELLED};
+-    us_order_t paid = {.status = US_ORDER_PAID};
++        const int cancelled = cases[i].initial == US_ORDER_CANCELLED;
++        us_product_t first = {0};
++        us_product_t second = {0};
++        us_order_t order = {
++            .id = 17,
++            .username = "student",
++            .price = {.subtotal = 500, .shipping = 499, .total = 999},
++            .status = cases[i].initial,
++        };
+ 
+-    MT_ASSERT_INT_EQ(US_ERR_STATE, us_order_ship(&cancelled));
+-    MT_ASSERT_INT_EQ(US_ORDER_CANCELLED, cancelled.status);
+-    MT_ASSERT_INT_EQ(US_ERR_STATE, us_order_cancel(&paid));
+-    MT_ASSERT_INT_EQ(US_ORDER_PAID, paid.status);
++        MT_ASSERT_INT_EQ(US_OK, us_product_init(&first, "A", "A", 100, cancelled ? 5 : 3));
++        MT_ASSERT_INT_EQ(US_OK, us_product_init(&second, "B", "B", 100, cancelled ? 7 : 4));
++        MT_ASSERT_INT_EQ(US_OK, us_cart_add(&order.cart, &first, 2));
++        MT_ASSERT_INT_EQ(US_OK, us_cart_add(&order.cart, &second, 3));
++        MT_ASSERT_INT_EQ(cases[i].expected_result, cases[i].operation(&order));
++        MT_ASSERT_INT_EQ(cases[i].expected_state, order.status);
++        MT_ASSERT_INT_EQ(cases[i].expected_first_stock, first.stock);
++        MT_ASSERT_INT_EQ(cases[i].expected_second_stock, second.stock);
++        MT_ASSERT_INT_EQ(17, order.id);
++        MT_ASSERT_STR_EQ("student", order.username);
++        MT_ASSERT_INT_EQ(500, order.price.subtotal);
++        MT_ASSERT_INT_EQ(0, order.price.discount);
++        MT_ASSERT_INT_EQ(0, order.price.tax);
++        MT_ASSERT_INT_EQ(499, order.price.shipping);
++        MT_ASSERT_INT_EQ(999, order.price.total);
++        MT_ASSERT_INT_EQ(2, order.cart.count);
++        MT_ASSERT_TRUE(order.cart.lines[0].product == &first);
++        MT_ASSERT_TRUE(order.cart.lines[1].product == &second);
++        MT_ASSERT_INT_EQ(2, order.cart.lines[0].quantity);
++        MT_ASSERT_INT_EQ(3, order.cart.lines[1].quantity);
++    }
+ }
+ 
+-/* Requirement: checkout validates mandatory arguments. Category: negative.
+- * Input: missing order, username or cart. Expected: US_ERR_ARGUMENT and
+- * unchanged caller order and cart. */
+-static void test_order_rejects_missing_checkout_arguments(void) {
++/* Requirement: order operations validate mandatory arguments. Category: negative.
++ * Input: missing order, username or cart. Expected: US_ERR_ARGUMENT for
++ * create/pay, US_ERR_STATE for ship/cancel, and unchanged caller objects. */
++static void test_order_rejects_missing_arguments(void) {
+     us_cart_t cart = {0};
+     us_order_t order = {.id = 17};
+ 
+     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_order_create(NULL, 1, "student", &cart, NULL, 0, 0));
+     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_order_create(&order, 1, NULL, &cart, NULL, 0, 0));
+     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_order_create(&order, 1, "student", NULL, NULL, 0, 0));
++    MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_order_pay(NULL));
++    MT_ASSERT_INT_EQ(US_ERR_STATE, us_order_ship(NULL));
++    MT_ASSERT_INT_EQ(US_ERR_STATE, us_order_cancel(NULL));
+     MT_ASSERT_INT_EQ(17, order.id);
+     MT_ASSERT_INT_EQ(0, cart.count);
+ }
+@@ -128,9 +167,8 @@ static void test_order_create_saves_confirmed_checkout(void) {
+ 
+ int main(void) {
+     MT_RUN(test_checkout_rolls_back_reservations);
+-    MT_RUN(test_order_allows_documented_transitions);
+-    MT_RUN(test_order_preserves_state_on_rejected_operations);
+-    MT_RUN(test_order_rejects_missing_checkout_arguments);
++    MT_RUN(test_order_transition_matrix);
++    MT_RUN(test_order_rejects_missing_arguments);
+     MT_RUN(test_order_create_saves_confirmed_checkout);
+     return MT_RESULT();
+ }
