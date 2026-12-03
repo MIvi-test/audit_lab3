@@ -307,7 +307,25 @@ static void test_price_rejects_subtotal_overflow(void) {
     MT_ASSERT_INT_EQ(1, price.subtotal);
 }
 
+/* Requirement: final price arithmetic cannot overflow int64_t.
+ * Category: boundary. Input: subtotal INT64_MAX and 100% tax.
+ * Expected: US_ERR_RANGE; the output is unchanged. */
+static void test_price_rejects_final_total_overflow(void) {
+    us_product_t product;
+    us_cart_t cart = {0};
+    us_price_t price = {1, 2, 3, 4, 5};
+    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", INT64_MAX, 1));
+    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
+    MT_ASSERT_INT_EQ(US_ERR_RANGE, us_calculate_total(&cart, NULL, 0, 10000, &price));
+    MT_ASSERT_INT_EQ(1, price.subtotal);
+    MT_ASSERT_INT_EQ(2, price.discount);
+    MT_ASSERT_INT_EQ(3, price.tax);
+    MT_ASSERT_INT_EQ(4, price.shipping);
+    MT_ASSERT_INT_EQ(5, price.total);
+}
+
 int main(void) {
+    MT_RUN(test_price_rejects_final_total_overflow);
     MT_RUN(test_price_rejects_subtotal_overflow);
     MT_RUN(test_cart_subtotal_exceeds_int_range);
     MT_RUN(test_percentage_half_up_rounding);
