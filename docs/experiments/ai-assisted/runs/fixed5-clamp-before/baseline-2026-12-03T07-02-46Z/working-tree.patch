@@ -1,0 +1,30 @@
+diff --git a/tests/test_main.c b/tests/test_main.c
+index b7434b4..2d498d0 100644
+--- a/tests/test_main.c
++++ b/tests/test_main.c
+@@ -174,7 +174,25 @@ static void test_save10_inclusive_threshold(void) {
+     MT_ASSERT_INT_EQ(9000, price.total);
+ }
+ 
++/* Requirement: FIXED5 does not reduce the price below zero. Category: boundary.
++ * Input: subtotal 300 cents, FIXED5, no VIP or tax.
++ * Expected: US_OK, discount 300, zero discounted price and total 499 with delivery. */
++static void test_fixed5_clamps_discount_to_subtotal(void) {
++    us_product_t product;
++    us_cart_t cart;
++    us_price_t price;
++    MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "Item", 300, 1));
++    us_cart_init(&cart);
++    MT_ASSERT_INT_EQ(US_OK, us_cart_add(&cart, &product, 1));
++    MT_ASSERT_INT_EQ(US_OK, us_calculate_total(&cart, "FIXED5", 0, 0, &price));
++    MT_ASSERT_INT_EQ(300, price.subtotal);
++    MT_ASSERT_INT_EQ(300, price.discount);
++    MT_ASSERT_INT_EQ(499, price.shipping);
++    MT_ASSERT_INT_EQ(499, price.total);
++}
++
+ int main(void) {
++    MT_RUN(test_fixed5_clamps_discount_to_subtotal);
+     MT_RUN(test_save10_inclusive_threshold);
+     MT_RUN(test_cart_remove_is_idempotent);
+     MT_RUN(test_cart_remove_last_from_full_cart);
