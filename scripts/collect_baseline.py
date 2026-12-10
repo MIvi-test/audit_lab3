@@ -102,19 +102,23 @@ def build(name, options):
         return False
     return run(name + '-build', ['cmake', '--build', directory, '--parallel', '2']) == 0
 
-if checks & {'all', 'unit'} and build('build', ['-DCMAKE_C_COMPILER=gcc']):
-    run('ctest', ['ctest', '--test-dir', '/scratch/build', '--output-on-failure'])
-    run('unit-tests', ['/scratch/build/unishop_tests'])
-    run('cli', ['/scratch/build/unishop_cli'])
-    run('valgrind', ['valgrind', '--leak-check=full', '--show-leak-kinds=all',
-                    '--track-origins=yes', '--error-exitcode=99',
-                    '/scratch/build/unishop_tests'])
-    for module in ('pricing', 'files', 'order', 'storage', 'files_fault'):
-        binary = '/scratch/build/unishop_' + module + '_unit_tests'
-        if Path(binary).is_file():
-            run('valgrind-' + module + '-unit-tests',
-                ['valgrind', '--leak-check=full', '--show-leak-kinds=all',
-                 '--track-origins=yes', '--error-exitcode=99', binary])
+if checks & {'all', 'unit', 'cli', 'valgrind', 'regression'} and build('build', ['-DCMAKE_C_COMPILER=gcc']):
+    if checks & {'all', 'unit', 'regression'}:
+        run('ctest', ['ctest', '--test-dir', '/scratch/build', '--output-on-failure'])
+    if checks & {'all', 'unit'}:
+        run('unit-tests', ['/scratch/build/unishop_tests'])
+    if checks & {'all', 'unit', 'cli'}:
+        run('cli', ['/scratch/build/unishop_cli'])
+    if checks & {'all', 'unit', 'valgrind'}:
+        run('valgrind', ['valgrind', '--leak-check=full', '--show-leak-kinds=all',
+                        '--track-origins=yes', '--error-exitcode=99',
+                        '/scratch/build/unishop_tests'])
+        for module in ('pricing', 'files', 'order', 'storage', 'files_fault'):
+            binary = '/scratch/build/unishop_' + module + '_unit_tests'
+            if Path(binary).is_file():
+                run('valgrind-' + module + '-unit-tests',
+                    ['valgrind', '--leak-check=full', '--show-leak-kinds=all',
+                     '--track-origins=yes', '--error-exitcode=99', binary])
 
 if 'all' in checks and build('build-clang', ['-DCMAKE_C_COMPILER=clang']):
     run('clang-unit-tests', ['/scratch/build-clang/unishop_tests'])
@@ -159,13 +163,15 @@ if checks & {'all', 'coverage'} and build('build-cov', ['-DCMAKE_C_COMPILER=gcc'
                                   '--html-self-contained', '--output', '-'],
         output_limit=2 * 1024**2)
 
-if checks & {'all', 'static'}:
+if checks & {'all', 'static', 'cppcheck'}:
     run('cppcheck', ['cppcheck', '--enable=warning,style,performance,portability',
                     '--inconclusive', '--error-exitcode=1', '--std=c11',
                     '-I/src/include', '/src/src'])
     run('cppcheck-xml', ['cppcheck', '--enable=warning,style,performance,portability',
                         '--inconclusive', '--error-exitcode=1', '--std=c11', '--xml',
                         '-I/src/include', '/src/src'])
+
+if checks & {'all', 'static'}:
     # Analyze each translation unit even when the optional scan-build wrapper
     # is unavailable; keep the wrapper check below as a separate result.
     for source in sorted(Path('/src/src').glob('*.c')):
@@ -181,7 +187,7 @@ if checks & {'all', 'static'} and run('scan-configure', ['scan-build', '--use-cc
                       '-o', '/scratch/scan-reports', 'cmake', '--build',
                       '/scratch/build-scan', '--clean-first', '--parallel', '2'])
 
-if checks & {'all', 'fuzz', 'fuzz-full'} and build('build-fuzz', ['-DCMAKE_C_COMPILER=clang', '-DBUILD_TESTING=OFF',
+if checks & {'all', 'fuzz', 'fuzz-1000', 'fuzz-full'} and build('build-fuzz', ['-DCMAKE_C_COMPILER=clang', '-DBUILD_TESTING=OFF',
                       '-DBUILD_FUZZERS=ON', '-DENABLE_SANITIZERS=ON',
                       '-DCMAKE_C_FLAGS=-fsanitize=fuzzer-no-link']):
     Path('/scratch/corpus').mkdir()
@@ -199,6 +205,11 @@ if checks & {'all', 'fuzz', 'fuzz-full'} and build('build-fuzz', ['-DCMAKE_C_COM
                           '-seed=1', '-runs=1000000', '-max_len=256',
                           '-rss_limit_mb=256', '-timeout=2',
                           '-artifact_prefix=/scratch/artifacts/'], timeout=900)
+    elif 'fuzz-1000' in checks and corpus_ready:
+        run('fuzz-1000', ['/scratch/build-fuzz/fuzz_import', '/scratch/corpus',
+                          '-seed=1', '-runs=1000', '-max_len=256',
+                          '-rss_limit_mb=256', '-timeout=2',
+                          '-artifact_prefix=/scratch/artifacts/'], timeout=90)
     elif corpus_ready:
         run('fuzz-smoke', ['/scratch/build-fuzz/fuzz_import', '/scratch/corpus',
                            '-seed=1', '-max_total_time=10', '-max_len=256',
@@ -293,7 +304,8 @@ def parse_options(argv=None):
     options = parser.parse_args(argv)
     options.checks = options.checks or ['all']
     allowed = {'all', 'unit', 'sanitizers', 'static', 'coverage', 'ubsan', 'fuzz',
-               'fuzz-ubsan', 'fuzz-full', 'parser-repro', 'mutation', 'mutation-pricing'}
+               'fuzz-ubsan', 'fuzz-full', 'fuzz-1000', 'parser-repro', 'mutation', 'mutation-pricing',
+               'cli', 'valgrind', 'regression', 'cppcheck'}
     if not set(options.checks) <= allowed:
         parser.error('Checks: ' + ', '.join(sorted(allowed)))
     if 'fuzz-full' in options.checks and not options.long_checks:

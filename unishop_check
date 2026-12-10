@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+usage() {
+    cat <<'HELP'
+Использование: ./unishop_check ИНСТРУМЕНТ
+Инструменты: program, tests, regression, valgrind, asan, ubsan, cppcheck,
+             static, coverage, fuzz, mutation, help
+Подробнее: quick-start.md
+HELP
+}
+
+if [[ $# -ne 1 ]]; then usage >&2; exit 2; fi
+mode=$1
+case "$mode" in
+    program) check=cli ;;
+    tests|regression) check=regression ;;
+    valgrind) check=valgrind ;;
+    asan) check=sanitizers ;;
+    ubsan) check=ubsan ;;
+    cppcheck) check=cppcheck ;;
+    static) check=static ;;
+    coverage) check=coverage ;;
+    fuzz) check=fuzz-1000 ;;
+    mutation) check=mutation-pricing ;;
+    help|-h|--help) usage; exit 0 ;;
+    *) printf 'Неизвестный инструмент: %s\n' "$mode" >&2; usage >&2; exit 2 ;;
+esac
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+cd "$root" || exit 1
+if ! command -v systemd-run >/dev/null || ! systemctl --user show-environment >/dev/null 2>&1; then
+    printf 'Недоступен пользовательский systemd. Проверка не запущена.\n' >&2
+    exit 1
+fi
+report_root=$(mktemp -d "${TMPDIR:-/tmp}/unishop-check.XXXXXXXX") || exit 1
+printf 'Результаты: %s\n' "$report_root"
+if [[ $mode == mutation ]]; then
+    runtime=1200
+    extra=(--long-checks)
+else
+    runtime=360
+    extra=()
+fi
+systemd-run --user --wait --pipe --collect \
+    --property=MemoryMax=1G --property=MemorySwapMax=0 \
+    --property=TasksMax=256 --property="RuntimeMaxSec=$runtime" \
+    --working-directory="$root" \
+    /usr/bin/python3 "$root/scripts/collect_baseline.py" \
+    --cgroup-memory --worktree "$root" --output-root "$report_root" \
+    "${extra[@]}" "$check"
+status=$?
+if (( status != 0 )); then
+    printf 'Сборщик завершился с кодом %s. Проверьте результаты в %s.\n' "$status" "$report_root" >&2
+    exit "$status"
+fi
+
+# Сборщик сохраняет коды отдельных команд даже при успешном завершении процесса.
+python3 "$root/scripts/show_check_results.py" "$report_root" "$mode"
