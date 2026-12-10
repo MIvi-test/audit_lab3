@@ -55,17 +55,14 @@ int __wrap_PKCS5_PBKDF2_HMAC(const char *password, int password_len,
                                     iterations, digest, key_len, key);
 }
 
-/* Requirement: reset token generation handles interrupted and failed entropy reads.
- * Category: module/failure injection, table. Input: registered user, dummy
- * token buffer, then EIO, zero bytes, partial data followed by EIO, or EINTR
- * followed by several partial reads. Expected: errors preserve store and buffer;
- * the interrupted case retries and produces the complete token and expiry. */
+/* Сценарий: ошибки чтения случайных данных EIO, отсутствие данных, частичное чтение и EINTR с повторными чтениями. Ожидается: при ошибке хранилище и буфер не меняются; после EINTR создаются полный токен и срок действия. */
+/* Проверяет ошибки чтения случайных данных и повторные попытки при создании токена сброса. */
 static void test_auth_reset_random_failures_and_retries(void) {
     static const struct { int mode; int expected; int calls; } cases[] = {
-        /* Immediate read error. */ {1, US_ERR_IO, 1},
-        /* No random bytes returned. */ {2, US_ERR_IO, 1},
-        /* Partial data then read error. */ {3, US_ERR_IO, 2},
-        /* EINTR then four short reads to fill the 15-byte token input. */ {4, US_OK, 5}
+        /* Немедленная ошибка чтения. */ {1, US_ERR_IO, 1},
+        /* Случайные байты не получены. */ {2, US_ERR_IO, 1},
+        /* Частичное чтение, затем ошибка. */ {3, US_ERR_IO, 2},
+        /* EINTR и четыре коротких чтения для заполнения 15-байтового входа токена. */ {4, US_OK, 5}
     };
     us_auth_t base, auth;
     unsigned char before[sizeof(auth)], output_before[US_TOKEN_MAX];
@@ -96,16 +93,14 @@ static void test_auth_reset_random_failures_and_retries(void) {
     }
 }
 
-/* Requirement: crypto failures must not partially register or reset an account.
- * Category: module/failure injection, table. Inputs: valid registration and
- * reset, with RAND_bytes or PBKDF2 forced to fail on each operation.
- * Expected: US_ERR_IO and unchanged authentication store for each case. */
+/* Сценарий: сбой RAND_bytes или PBKDF2 при регистрации и сбросе пароля. Ожидается US_ERR_IO и неизменное хранилище. */
+/* Проверяет сохранение состояния при ошибках криптографии во время регистрации и сброса пароля. */
 static void test_auth_crypto_creation_failure_preserves_state(void) {
     static const struct { int reset; int fail_salt; } cases[] = {
-        /* Registration: salt generation fails. */ {0, 1},
-        /* Registration: password derivation fails. */ {0, 0},
-        /* Password reset: salt generation fails. */ {1, 1},
-        /* Password reset: password derivation fails. */ {1, 0}
+        /* Регистрация: ошибка создания соли. */ {0, 1},
+        /* Регистрация: ошибка получения ключа пароля. */ {0, 0},
+        /* Сброс пароля: ошибка создания соли. */ {1, 1},
+        /* Сброс пароля: ошибка получения ключа пароля. */ {1, 0}
     };
     us_auth_t auth;
     unsigned char before[sizeof(auth)];
@@ -131,10 +126,8 @@ static void test_auth_crypto_creation_failure_preserves_state(void) {
     }
 }
 
-/* Requirement: password verification failures are not failed login attempts.
- * Category: module/failure injection. Input: registered user with two failed
- * attempts and valid password; PBKDF2 is forced to fail during verification.
- * Expected: US_ERR_IO and unchanged authentication store and counter. */
+/* Сценарий: после двух неверных попыток проверка верного пароля завершается сбоем PBKDF2. Ожидается US_ERR_IO без изменения хранилища и счётчика. */
+/* Проверяет сохранение состояния при ошибках криптографии во время проверки пароля. */
 static void test_auth_crypto_verification_failure_preserves_state(void) {
     us_auth_t auth;
     unsigned char before[sizeof(auth)];
@@ -153,10 +146,8 @@ static void test_auth_crypto_verification_failure_preserves_state(void) {
 }
 #endif
 
-/* Requirement: imported records can be exported with formula protection (C-068).
- * Category: integration/security. Input: valid parser record with name =1+1.
- * Expected: parsed product and repository insertion succeed; CSV contains
- * the exact apostrophe-escaped field, and the temporary file is removed. */
+/* Интеграционный сценарий C-068: импорт имени =1+1 и экспорт в CSV. Ожидается успешный импорт и поле с защитным апострофом; временный файл удаляется. */
+/* Проверяет импорт товара и безопасный экспорт имени с признаками формулы. */
 static void test_integration_import_then_export_formula(void) {
     static const char input[] = "SKU,=1+1,100,2";
     static const char expected[] = "sku,name,price_cents,stock\nSKU,'=1+1,100,2\n";
@@ -185,10 +176,8 @@ static void test_integration_import_then_export_formula(void) {
     MT_ASSERT_INT_EQ(0, rmdir(directory));
 }
 
-/* Requirement: imported product fields are escaped correctly in CSV (C-068).
- * Category: integration/normal. Input: parsed record with a quote in its name.
- * Expected: parsing and repository insertion succeed; CSV doubles the quote,
- * encloses the name in quotes and preserves the other logical field values. */
+/* Интеграционный сценарий C-068: импорт имени с кавычкой и экспорт в CSV. Ожидается удвоение кавычки, заключение имени в кавычки и сохранение остальных полей. */
+/* Проверяет импорт и экспорт имени товара с кавычками. */
 static void test_integration_import_then_export_quoted_name(void) {
     static const char input[] = "SKU,Desk \"large\",123,4";
     static const char expected[] = "sku,name,price_cents,stock\nSKU,\"Desk \"\"large\"\"\",123,4\n";
@@ -218,15 +207,13 @@ static void test_integration_import_then_export_quoted_name(void) {
     MT_ASSERT_INT_EQ(0, rmdir(directory));
 }
 
-/* Requirement: normalize usernames and enforce password policy (C-029–C-032).
- * Category: module/security and boundary. Input: Student/Abcd1234, duplicate
- * student/Student, then the three explicitly invalid passwords. Expected:
- * lowercase name, duplicate rejection and unchanged user count for failures. */
+/* Сценарий C-029–C-032: регистрация Student/Abcd1234, повторная регистрация с другим регистром и три недопустимых пароля. Ожидается нормализация имени, отказ в повторной регистрации и неизменное число пользователей при ошибках. */
+/* Проверяет условия для имени пользователя и пароля при аутентификации. */
 static void test_auth_unit_exact_name_and_password_conditions(void) {
     static const char *invalid[] = {
-        /* Seven characters. */ "Abcd123",
-        /* Letters without digits. */ "abcdefghi",
-        /* Digits without letters. */ "123456789"
+        /* Семь символов. */ "Abcd123",
+        /* Буквы без цифр. */ "abcdefghi",
+        /* Цифры без букв. */ "123456789"
     };
     us_auth_t auth = {0}, reverse = {0}, before;
     size_t i;
@@ -250,14 +237,13 @@ static void test_auth_unit_exact_name_and_password_conditions(void) {
     }
 }
 
-/* Requirement: token generation rejects undersized output (C-038).
- * Category: module/boundary, table. Input: sizes 0, 1 and 4 with guard bytes.
- * Expected: US_ERR_RANGE with unchanged user, output and guards for each. */
+/* Граничный сценарий C-038: буферы токена размером 0, 1 и 4 байта с защитными областями. Ожидается US_ERR_RANGE без изменения пользователя, буфера и защитных байтов. */
+/* Проверяет создание токена сброса при слишком малых размерах выходного буфера. */
 static void test_auth_unit_token_tiny_output_sizes(void) {
     static const size_t sizes[] = {
-        /* No available bytes. */ 0,
-        /* Space for only the terminator. */ 1,
-        /* More space but still insufficient. */ 4
+        /* Нет доступных байтов. */ 0,
+        /* Место только для завершающего нуля. */ 1,
+        /* Места больше, но всё ещё недостаточно. */ 4
     };
     us_auth_t auth = {0};
     us_user_t before;
@@ -275,9 +261,8 @@ static void test_auth_unit_token_tiny_output_sizes(void) {
     }
 }
 
-/* Requirement: an empty cart accepts a new SKU and quantity (C-012).
- * Category: module/normal. Input: empty cart, SKU A, quantity 2.
- * Expected: US_OK and exactly one line pointing to A with quantity 2. */
+/* Сценарий C-012: в пустую корзину добавляется товар A в количестве 2. Ожидается US_OK и одна позиция с этим товаром и количеством. */
+/* Проверяет добавление двух единиц товара в пустую корзину. */
 static void test_cart_unit_add_two_to_empty(void) {
     us_product_t product = {.sku = "A", .name = "Item", .price_cents = 100, .stock = 5};
     us_cart_t cart = {0};
@@ -287,10 +272,8 @@ static void test_cart_unit_add_two_to_empty(void) {
     MT_ASSERT_INT_EQ(2, cart.lines[0].quantity);
 }
 
-/* Requirement: checkout reserves goods, calculates price and permits shipping (C-064).
- * Category: integration/normal and state. Input: product 1000 cents, stock 5,
- * quantity 2, tax 2000 bps. Expected: stock 3; subtotal 2000, tax 400,
- * shipping 499, total 2899; NEW -> PAID -> SHIPPED succeeds. */
+/* Интеграционный сценарий C-064: цена 1000, остаток 5, количество 2, налог 2000 базисных пунктов. Ожидается остаток 3, сумма 2000, налог 400, доставка 499, итог 2899 и переходы NEW -> PAID -> SHIPPED. */
+/* Проверяет полный сценарий оформления и выполнения заказа. */
 static void test_integration_checkout_complete(void) {
     us_product_t product = {0};
     us_cart_t cart = {0};
@@ -312,11 +295,8 @@ static void test_integration_checkout_complete(void) {
     MT_ASSERT_INT_EQ(3, product.stock);
 }
 
-/* Requirement: account lockout and one-time recovery are consistent (C-067).
- * Category: integration/security and state. Input: five incorrect logins at
- * 100, correct login at 699 and 700, then reset token used twice.
- * Expected: locked at 699, success at 700, first reset succeeds and second
- * fails; new password authenticates. All credentials are dummy values. */
+/* Интеграционный сценарий C-067: пять неудачных входов во время 100, верный вход во время 699 и 700, затем двукратное использование токена. Ожидается блокировка до 700, успешный вход и только один успешный сброс; новый пароль работает. */
+/* Проверяет блокировку учётной записи и восстановление доступа. */
 static void test_integration_auth_lockout_and_recovery(void) {
     us_auth_t auth = {0};
     char token[US_TOKEN_MAX];
@@ -332,9 +312,8 @@ static void test_integration_auth_lockout_and_recovery(void) {
     MT_ASSERT_INT_EQ(US_OK, us_auth_login(&auth, "alice", "xyz98765", 703));
 }
 
-/* Requirement: failed loading must preserve existing repository data (C-052).
- * Category: module/failure. Input: missing file and one initialized record.
- * Expected: US_ERR_IO and unchanged count, SKU, name, price and stock. */
+/* Сценарий C-052: загрузка отсутствующего файла при наличии записи. Ожидается US_ERR_IO и сохранение количества записей и полей товара. */
+/* Проверяет, что отсутствие файла хранилища не изменяет имеющиеся данные. */
 static void test_repository_unit_missing_file_preserves_data(void) {
     us_repository_t repo = {0};
     const char *temporary = getenv("TMPDIR");
@@ -359,9 +338,8 @@ static void test_repository_unit_missing_file_preserves_data(void) {
     MT_ASSERT_INT_EQ(3, repo.products[0].stock);
 }
 
-/* Requirement: stock must be nonnegative (C-006).
- * Category: module/boundary. Input: price 0, stock -1 and an initialized
- * destination. Expected: US_ERR_ARGUMENT and unchanged product fields. */
+/* Граничный сценарий C-006: цена 0, остаток -1, товар уже инициализирован. Ожидается US_ERR_ARGUMENT и неизменное состояние товара. */
+/* Проверяет отклонение товара с отрицательным начальным остатком. */
 static void test_product_unit_rejects_negative_initial_stock(void) {
     us_product_t product = {0}, before;
     MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "SAFE", "Item", 100, 5));
@@ -373,9 +351,8 @@ static void test_product_unit_rejects_negative_initial_stock(void) {
     MT_ASSERT_INT_EQ(before.stock, product.stock);
 }
 
-/* Requirement: removing a missing SKU is idempotent (C-017).
- * Category: module/negative. Input: empty cart and two removals of SKU A.
- * Expected: both calls return the same result and cart remains empty. */
+/* Негативный сценарий C-017: дважды удаляется A из пустой корзины. Ожидаются одинаковые результаты и пустая корзина. */
+/* Проверяет повторное удаление товара из пустой корзины. */
 static void test_cart_unit_repeated_remove_from_empty(void) {
     us_cart_t cart = {0};
     int first = us_cart_remove(&cart, "A");
@@ -384,9 +361,8 @@ static void test_cart_unit_repeated_remove_from_empty(void) {
     MT_ASSERT_INT_EQ(0, cart.count);
 }
 
-/* Requirement: cart subtotal uses int64_t (C-019).
- * Category: module/boundary. Input: one line priced 3000000000, quantity 2.
- * Expected: 6000000000, and product and cart line retain their fields. */
+/* Граничный сценарий C-019: цена 3000000000, количество 2. Ожидается сумма 6000000000 без изменения товара и корзины. */
+/* Проверяет расчёт суммы корзины, равной шести миллиардам. */
 static void test_cart_unit_subtotal_six_billion(void) {
     us_product_t product = {.sku = "SKU", .name = "Item",
                             .price_cents = INT64_C(3000000000), .stock = 2};
@@ -399,9 +375,8 @@ static void test_cart_unit_subtotal_six_billion(void) {
     MT_ASSERT_INT_EQ(2, product.stock);
 }
 
-/* Requirement: auth API rejects missing mandatory arguments and users.
- * Category: module/negative. Input: NULL for each required argument and an
- * absent username. Expected: documented error and unchanged authentication data. */
+/* Негативный сценарий: NULL вместо обязательных аргументов и отсутствующий пользователь. Ожидаются соответствующие ошибки без изменения данных аутентификации. */
+/* Проверяет отклонение отсутствующих аргументов функций аутентификации. */
 static void test_auth_unit_rejects_missing_arguments(void) {
     us_auth_t auth = {0};
     char token[US_TOKEN_MAX] = "KEEP";
@@ -426,10 +401,8 @@ static void test_auth_unit_rejects_missing_arguments(void) {
     MT_ASSERT_STR_EQ("KEEP", token);
 }
 
-/* Requirement: public functions handle missing mandatory pointers safely (C-063).
- * Category: negative. Inputs: NULL product, SKU, name, repository or order.
- * Expected: product operations reject arguments without changing the product;
- * lookup returns NULL, void initializers return safely, and order actions fail. */
+/* Негативный сценарий C-063: NULL вместо обязательных указателей товара, артикула, имени, хранилища и заказа. Ожидаются безопасные возвраты и ошибки без изменения товара. */
+/* Проверяет обработку остальных нулевых указателей в публичном API. */
 static void test_public_api_remaining_null_arguments(void) {
     us_product_t product;
     us_product_t before;
@@ -456,9 +429,8 @@ static void test_public_api_remaining_null_arguments(void) {
     MT_ASSERT_TRUE(us_order_cancel(NULL) < 0);
 }
 
-/* Requirement: initialization creates empty authentication and repository stores.
- * Category: module/state transition. Input: stores with nonzero counts.
- * Expected: both counts become zero and neither initializer dereferences NULL. */
+/* Сценарий состояния: инициализируются хранилища с ненулевыми счётчиками. Ожидается обнуление счётчиков и безопасная обработка NULL. */
+/* Проверяет обнуление счётчиков при инициализации хранилищ. */
 static void test_store_initializers_reset_counts(void) {
     us_auth_t auth = {0};
     us_repository_t repo = {0};
@@ -470,9 +442,8 @@ static void test_store_initializers_reset_counts(void) {
     MT_ASSERT_INT_EQ(0, repo.count);
 }
 
-/* Requirement: summing valid nonnegative lines must reject int64 overflow.
- * Category: module/boundary. Input: prices INT64_MAX and 1, each quantity 1.
- * Expected: US_ERR_RANGE; both lines and products remain unchanged. */
+/* Граничный сценарий: цены INT64_MAX и 1, количество каждого товара равно 1. Ожидается US_ERR_RANGE без изменения корзины и товаров. */
+/* Проверяет обнаружение переполнения при сложении стоимости товаров в корзине. */
 static void test_cart_unit_rejects_subtotal_addition_overflow(void) {
     us_product_t first = {.sku = "A", .name = "Item", .price_cents = INT64_MAX, .stock = 1};
     us_product_t second = {.sku = "B", .name = "Item", .price_cents = 1, .stock = 1};
@@ -485,9 +456,8 @@ static void test_cart_unit_rejects_subtotal_addition_overflow(void) {
     MT_ASSERT_TRUE(second.price_cents == 1 && second.stock == 1);
 }
 
-/* Requirement: repository capacity must be enforced before accessing records.
- * Category: module/invalid state. Input: count one beyond US_PRODUCTS_MAX.
- * Expected: US_ERR_RANGE; repository and candidate product remain unchanged. */
+/* Недопустимое состояние: число записей на единицу превышает US_PRODUCTS_MAX. Ожидается US_ERR_RANGE без изменения хранилища и товара. */
+/* Проверяет отклонение неверного количества записей в хранилище. */
 static void test_repository_unit_rejects_invalid_count(void) {
     us_repository_t repo = {0};
     us_repository_t before;
@@ -506,20 +476,18 @@ static void test_repository_unit_rejects_invalid_count(void) {
     MT_ASSERT_TRUE(memcmp(&product, &product_before, sizeof(product)) == 0);
 }
 
-/* Requirement: malformed stored password hashes must not authenticate.
- * Category: module/security, table. Input: short encoding, wrong prefix or
- * separator, non-hexadecimal salt and key. Expected: US_ERR_AUTH and one
- * recorded failed attempt without changing the stored encoding. */
+/* Таблица негативных сценариев: короткий хеш, неверные префикс или разделитель, не-шестнадцатеричные соль и ключ. Ожидается US_ERR_AUTH, одна неудачная попытка и неизменный хеш. */
+/* Проверяет отклонение некорректного хеша пароля. */
 static void test_auth_unit_rejects_malformed_password_hash(void) {
     static const char valid[] = "$p5$600000$000102030405060708090a0b0c0d0e0f$"
         "82e48f857fb927bb47d24f71564998f6c2c28d71c64db4e2dff62fbb3ffe1186";
     static const struct { size_t offset; char replacement; } cases[] = {
-        /* Truncated encoding. */ {10, '\0'},
-        /* Wrong scheme. */ {1, 'x'},
-        /* Missing separator. */ {43, 'x'},
-        /* Non-hexadecimal high salt digit. */ {11, 'z'},
-        /* Non-hexadecimal low salt digit. */ {12, 'z'},
-        /* Non-hexadecimal key digit. */ {44, 'z'}
+        /* Усечённый хеш. */ {10, '\0'},
+        /* Неверная схема. */ {1, 'x'},
+        /* Отсутствует разделитель. */ {43, 'x'},
+        /* Нешестнадцатеричный старший разряд соли. */ {11, 'z'},
+        /* Нешестнадцатеричный младший разряд соли. */ {12, 'z'},
+        /* Нешестнадцатеричный разряд ключа. */ {44, 'z'}
     };
     size_t i;
     for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
@@ -537,9 +505,8 @@ static void test_auth_unit_rejects_malformed_password_hash(void) {
     }
 }
 
-/* Requirement: an empty repository can be saved and loaded in version 1.
- * Category: module/boundary. Input: zero records and a temporary path.
- * Expected: US_OK, exact six-byte header and an empty loaded repository. */
+/* Граничный сценарий: сохранение и загрузка пустого хранилища версии 1. Ожидается US_OK, точный шестибайтовый заголовок и пустое загруженное хранилище. */
+/* Проверяет сохранение и загрузку пустого хранилища. */
 static void test_repository_unit_empty_storage_round_trip(void) {
     us_repository_t source = {0}, loaded = {0};
     const unsigned char expected[] = {'U', 'S', 'H', 'P', 1, 0};
@@ -570,18 +537,16 @@ static void test_repository_unit_empty_storage_round_trip(void) {
     MT_ASSERT_INT_EQ(0, unlink(path));
 }
 
-/* Requirement: malformed or incomplete storage must preserve repository data.
- * Category: module/malformed, table. Input: empty file, invalid magic, version
- * or count, trailing byte and truncated header. Expected: US_ERR_IO for empty
- * or truncated input, US_ERR_FORMAT otherwise; entire repository unchanged. */
+/* Таблица повреждённых файлов: пустой файл, неверные сигнатура, версия или количество, лишний байт и неполный заголовок. Ожидается US_ERR_IO для пустого и усечённого файла, иначе US_ERR_FORMAT; данные не меняются. */
+/* Проверяет отклонение некорректного файла пустого хранилища. */
 static void test_repository_unit_rejects_bad_empty_storage(void) {
     static const struct { unsigned char bytes[7]; size_t size; int status; } cases[] = {
-        /* Empty file. */ {{0}, 0, US_ERR_IO},
-        /* Invalid magic. */ {{'B', 'A', 'D', '!', 1, 0}, 6, US_ERR_FORMAT},
-        /* Unsupported version. */ {{'U', 'S', 'H', 'P', 2, 0}, 6, US_ERR_FORMAT},
-        /* Count exceeds capacity. */ {{'U', 'S', 'H', 'P', 1, US_PRODUCTS_MAX + 1}, 6, US_ERR_FORMAT},
-        /* Unexpected trailing byte. */ {{'U', 'S', 'H', 'P', 1, 0, 'X'}, 7, US_ERR_FORMAT},
-        /* Missing count. */ {{'U', 'S', 'H', 'P', 1}, 5, US_ERR_IO}
+        /* Пустой файл. */ {{0}, 0, US_ERR_IO},
+        /* Неверная сигнатура. */ {{'B', 'A', 'D', '!', 1, 0}, 6, US_ERR_FORMAT},
+        /* Неподдерживаемая версия. */ {{'U', 'S', 'H', 'P', 2, 0}, 6, US_ERR_FORMAT},
+        /* Количество превышает ёмкость. */ {{'U', 'S', 'H', 'P', 1, US_PRODUCTS_MAX + 1}, 6, US_ERR_FORMAT},
+        /* Неожиданный лишний байт. */ {{'U', 'S', 'H', 'P', 1, 0, 'X'}, 7, US_ERR_FORMAT},
+        /* Отсутствует количество. */ {{'U', 'S', 'H', 'P', 1}, 5, US_ERR_IO}
     };
     us_repository_t repo = {0}, before;
     const char *directory = getenv("TMPDIR");
@@ -612,9 +577,8 @@ static void test_repository_unit_rejects_bad_empty_storage(void) {
     MT_ASSERT_INT_EQ(0, unlink(path));
 }
 
-/* Requirement: lockout arithmetic must not overflow time_t.
- * Category: boundary. Input: fifth failed login at the largest signed time_t.
- * Expected: US_ERR_RANGE and unchanged user state. */
+/* Граничный сценарий: пятая неудачная попытка входа при максимальном знаковом значении time_t. Ожидается US_ERR_RANGE без изменения пользователя. */
+/* Проверяет отклонение переполнения времени при блокировке учётной записи. */
 static void test_auth_lockout_rejects_time_overflow(void) {
     us_auth_t auth = {0};
     us_user_t before;
@@ -625,16 +589,14 @@ static void test_auth_lockout_rejects_time_overflow(void) {
     before = auth.users[0];
     MT_ASSERT_INT_EQ(US_ERR_RANGE, us_auth_login(&auth, "alice", "wrong123", now));
     MT_ASSERT_TRUE(memcmp(&auth.users[0], &before, sizeof(before)) == 0);
-    /* Boundary: the latest representable lock expiry is accepted. */
+    /* Граница: принимается максимальный представимый срок блокировки. */
     MT_ASSERT_INT_EQ(US_ERR_AUTH, us_auth_login(&auth, "alice", "wrong123", now - (time_t)600));
     MT_ASSERT_INT_EQ(5, auth.users[0].failed_attempts);
     MT_ASSERT_TRUE(auth.users[0].locked_until == now);
 }
 
-/* Requirement: adding the same SKU accumulates quantity; removal preserves
- * unrelated entries. Category: module/normal and negative. Input: direct
- * records for two SKUs and a missing SKU. Expected: accumulated quantity,
- * missing removal returns US_ERR_NOT_FOUND unchanged, NULL args rejected. */
+/* Сценарий: повторное добавление артикула и удаление отсутствующего артикула из корзины с двумя товарами. Ожидаются накопление количества, US_ERR_NOT_FOUND без изменения корзины и отказ при NULL. */
+/* Проверяет добавление товара и удаление отсутствующего товара из корзины. */
 static void test_cart_unit_add_and_missing_remove(void) {
     us_cart_t cart = {0}, before;
     us_product_t first = {.sku = "ONE", .name = "Item", .price_cents = 100, .stock = 1};
@@ -653,28 +615,25 @@ static void test_cart_unit_add_and_missing_remove(void) {
     MT_ASSERT_TRUE(memcmp(&cart, &before, sizeof(cart)) == 0);
 }
 
-/* Requirement: only NEW -> PAID -> SHIPPED and NEW -> CANCELLED are allowed.
- * Category: module/state transitions, table. Input: every status and each
- * operation on an empty order; no other UniShop module is invoked.
- * Expected: specified transitions succeed, others return US_ERR_STATE and
- * preserve the original order. */
+/* Таблица переходов: каждая операция над пустым заказом в каждом состоянии. Допустимы NEW -> PAID -> SHIPPED и NEW -> CANCELLED; остальные возвращают US_ERR_STATE без изменения заказа. */
+/* Проверяет переходы состояний пустого заказа. */
 static void test_order_unit_empty_state_transitions(void) {
     static const struct { int action; us_order_status_t from; int status; us_order_status_t to; } cases[] = {
-        /* Pay NEW; reject PAID, SHIPPED and CANCELLED. */
-        {0, US_ORDER_NEW, US_OK, US_ORDER_PAID}, /* NEW -> PAID: accept. */
-        {0, US_ORDER_PAID, US_ERR_STATE, US_ORDER_PAID}, /* PAID -> PAID: reject. */
-        {0, US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED}, /* SHIPPED -> PAID: reject. */
-        {0, US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED}, /* CANCELLED -> PAID: reject. */
-        /* Ship PAID; reject NEW, SHIPPED and CANCELLED. */
-        {1, US_ORDER_NEW, US_ERR_STATE, US_ORDER_NEW}, /* NEW -> SHIPPED: reject. */
-        {1, US_ORDER_PAID, US_OK, US_ORDER_SHIPPED}, /* PAID -> SHIPPED: accept. */
-        {1, US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED}, /* SHIPPED -> SHIPPED: reject. */
-        {1, US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED}, /* CANCELLED -> SHIPPED: reject. */
-        /* Cancel NEW; reject PAID, SHIPPED and CANCELLED. */
-        {2, US_ORDER_NEW, US_OK, US_ORDER_CANCELLED}, /* NEW -> CANCELLED: accept. */
-        {2, US_ORDER_PAID, US_ERR_STATE, US_ORDER_PAID}, /* PAID -> CANCELLED: reject. */
-        {2, US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED}, /* SHIPPED -> CANCELLED: reject. */
-        {2, US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED} /* CANCELLED -> CANCELLED: reject. */
+        /* Оплата NEW разрешена; PAID, SHIPPED и CANCELLED отклоняются. */
+        {0, US_ORDER_NEW, US_OK, US_ORDER_PAID}, /* NEW -> PAID: разрешён. */
+        {0, US_ORDER_PAID, US_ERR_STATE, US_ORDER_PAID}, /* PAID -> PAID: запрещён. */
+        {0, US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED}, /* SHIPPED -> PAID: запрещён. */
+        {0, US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED}, /* CANCELLED -> PAID: запрещён. */
+        /* Отправка PAID разрешена; NEW, SHIPPED и CANCELLED отклоняются. */
+        {1, US_ORDER_NEW, US_ERR_STATE, US_ORDER_NEW}, /* NEW -> SHIPPED: запрещён. */
+        {1, US_ORDER_PAID, US_OK, US_ORDER_SHIPPED}, /* PAID -> SHIPPED: разрешён. */
+        {1, US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED}, /* SHIPPED -> SHIPPED: запрещён. */
+        {1, US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED}, /* CANCELLED -> SHIPPED: запрещён. */
+        /* Отмена NEW разрешена; PAID, SHIPPED и CANCELLED отклоняются. */
+        {2, US_ORDER_NEW, US_OK, US_ORDER_CANCELLED}, /* NEW -> CANCELLED: разрешён. */
+        {2, US_ORDER_PAID, US_ERR_STATE, US_ORDER_PAID}, /* PAID -> CANCELLED: запрещён. */
+        {2, US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED}, /* SHIPPED -> CANCELLED: запрещён. */
+        {2, US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED} /* CANCELLED -> CANCELLED: запрещён. */
     };
     size_t i;
     for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
@@ -692,15 +651,14 @@ static void test_order_unit_empty_state_transitions(void) {
     }
 }
 
-/* Requirement: export rejects invalid names before touching the filesystem.
- * Category: module/negative, table. Input: empty, dot, dot-dot and path separator.
- * Expected: US_ERR_ARGUMENT and unchanged repository for each case. */
+/* Таблица некорректных имён экспорта: пустое имя, точка, две точки и разделитель пути. Ожидается US_ERR_ARGUMENT без изменения хранилища. */
+/* Проверяет отклонение некорректных имён файлов при экспорте. */
 static void test_export_unit_rejects_invalid_filenames(void) {
     static const char *names[] = {
-        /* Empty filename. */ "",
-        /* Current directory. */ ".",
-        /* Parent directory. */ "..",
-        /* Embedded path separator. */ "sub/file"
+        /* Пустое имя файла. */ "",
+        /* Текущий каталог. */ ".",
+        /* Родительский каталог. */ "..",
+        /* Разделитель пути внутри имени. */ "sub/file"
     };
     us_repository_t repo = {0}, before = {0};
     size_t i;
@@ -713,10 +671,8 @@ static void test_export_unit_rejects_invalid_filenames(void) {
     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_export_csv(&repo, ".", NULL));
 }
 
-/* Requirement: repository update and capacity preserve bounded state.
- * Category: module/boundary. Input: direct product records, duplicate SKU and
- * a full repository. Expected: update succeeds; extra item returns US_ERR_RANGE
- * and leaves repository unchanged. */
+/* Граничный сценарий: обновление существующего артикула и добавление товара в заполненное хранилище. Ожидается успешное обновление и US_ERR_RANGE без изменения хранилища при добавлении. */
+/* Проверяет добавление и обновление записей и ограничение ёмкости хранилища. */
 static void test_repository_unit_put_update_and_capacity(void) {
     us_repository_t repo = {0}, before;
     us_product_t first = {.sku = "ONE", .name = "First", .price_cents = 100, .stock = 1};
@@ -742,9 +698,8 @@ static void test_repository_unit_put_update_and_capacity(void) {
     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_repository_put(&repo, NULL));
 }
 
-/* Requirement: repository search returns at most the provided capacity.
- * Category: module/boundary. Input: two direct matching records, capacity one.
- * Expected: one written result; zero capacity and NULL inputs return zero. */
+/* Граничный сценарий: две подходящие записи и один слот результата. Ожидается одна запись; при нулевой ёмкости или NULL возвращается ноль. */
+/* Проверяет ограничение количества результатов поиска в хранилище. */
 static void test_repository_unit_search_capacity(void) {
     us_repository_t repo = {0};
     us_product_t output[2] = {{0}};
@@ -760,25 +715,23 @@ static void test_repository_unit_search_capacity(void) {
     MT_ASSERT_INT_EQ(0, us_repository_search(&repo, "Apple", NULL, 1));
 }
 
-/* Requirement: cart addition rejects invalid arguments without changing state.
- * Category: module/negative, table. Inputs: NULL cart, NULL product, quantity -1.
- * Expected: US_ERR_ARGUMENT and unchanged cart for every case. */
+/* Таблица некорректных добавлений: NULL вместо корзины или товара и количество -1. Ожидается US_ERR_ARGUMENT без изменения корзины. */
+/* Проверяет отклонение некорректных добавлений в корзину. */
 static void test_cart_unit_rejects_invalid_additions(void) {
     us_cart_t cart = {0}, before = {0};
     us_product_t product = {.sku = "SKU", .name = "Item", .price_cents = 100, .stock = 1};
-    /* NULL cart is rejected. */
+    /* Корзина NULL отклоняется. */
     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_cart_add(NULL, &product, 1));
-    /* NULL product leaves the cart unchanged. */
+    /* Товар NULL не изменяет корзину. */
     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_cart_add(&cart, NULL, 1));
     MT_ASSERT_TRUE(memcmp(&cart, &before, sizeof(cart)) == 0);
-    /* Negative quantity leaves the cart unchanged. */
+    /* Отрицательное количество не изменяет корзину. */
     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_cart_add(&cart, &product, -1));
     MT_ASSERT_TRUE(memcmp(&cart, &before, sizeof(cart)) == 0);
 }
 
-/* Requirement: duplicate SKUs accumulate and capacity must not be exceeded.
- * Category: module/boundary. Input: an existing SKU at INT_MAX, then a full cart
- * and a new SKU. Expected: US_ERR_RANGE and unchanged cart in both cases. */
+/* Граничный сценарий: добавление к количеству INT_MAX и добавление нового артикула в заполненную корзину. Ожидается US_ERR_RANGE без изменения корзины. */
+/* Проверяет обработку переполнения количества и заполненной корзины. */
 static void test_cart_unit_rejects_overflow_and_full_capacity(void) {
     us_product_t first = {.sku = "ONE", .name = "Item", .price_cents = 100, .stock = 1};
     us_product_t second = {.sku = "TWO", .name = "Item", .price_cents = 200, .stock = 1};
@@ -797,9 +750,8 @@ static void test_cart_unit_rejects_overflow_and_full_capacity(void) {
     MT_ASSERT_TRUE(memcmp(&cart, &before, sizeof(cart)) == 0);
 }
 
-/* Requirement: removing a position preserves other positions.
- * Category: module/state transition. Input: two directly constructed lines,
- * remove the first, then clear. Expected: second remains, then cart is empty. */
+/* Сценарий состояния: из двух позиций удаляется первая, затем корзина очищается. Ожидается сохранение второй позиции и затем пустая корзина. */
+/* Проверяет удаление товара и очистку корзины. */
 static void test_cart_unit_remove_and_clear(void) {
     us_product_t first = {.sku = "ONE", .name = "Item", .price_cents = 100, .stock = 1};
     us_product_t second = {.sku = "TWO", .name = "Item", .price_cents = 200, .stock = 1};
@@ -815,16 +767,15 @@ static void test_cart_unit_remove_and_clear(void) {
     us_cart_clear(NULL);
 }
 
-/* Requirement: cart subtotal must not overflow and invalid values are rejected.
- * Category: module/boundary, table. Input: constructed product/quantity pairs.
- * Expected: exact subtotal or US_ERR_RANGE; cart and product remain unchanged. */
+/* Таблица граничных значений цены и количества: ожидается точная сумма либо US_ERR_RANGE без изменения корзины и товара. */
+/* Проверяет граничные значения суммы корзины. */
 static void test_cart_unit_subtotal_boundaries(void) {
     static const struct { int64_t price; int quantity; int64_t expected; } cases[] = {
-        /* Regular multiplication. */ {100, 2, 200},
-        /* Exact maximum is representable. */ {INT64_MAX, 1, INT64_MAX},
-        /* Multiplication overflow is rejected. */ {INT64_MAX, 2, US_ERR_RANGE},
-        /* Negative price is rejected. */ {-1, 1, US_ERR_RANGE},
-        /* Negative quantity is rejected. */ {100, -1, US_ERR_RANGE}
+        /* Обычное умножение. */ {100, 2, 200},
+        /* Точное максимальное значение представимо. */ {INT64_MAX, 1, INT64_MAX},
+        /* Переполнение умножения отклоняется. */ {INT64_MAX, 2, US_ERR_RANGE},
+        /* Отрицательная цена отклоняется. */ {-1, 1, US_ERR_RANGE},
+        /* Отрицательное количество отклоняется. */ {100, -1, US_ERR_RANGE}
     };
     size_t i;
     for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
@@ -840,10 +791,8 @@ static void test_cart_unit_subtotal_boundaries(void) {
     MT_ASSERT_INT_EQ(0, us_cart_subtotal(NULL));
 }
 
-/* Requirement: password verification uses PBKDF2-HMAC-SHA-256.
- * Category: known-answer/negative. Input: fixed salt, 600000 iterations,
- * password abc12345 and a separately calculated derived key.
- * Expected: correct password succeeds, a wrong password is rejected. */
+/* Проверка по известному результату: PBKDF2-HMAC-SHA-256, фиксированная соль, 600000 итераций и пароль abc12345. Верный пароль принимается, неверный отклоняется. */
+/* Проверяет результат функции получения ключа пароля по известному примеру. */
 static void test_auth_password_kdf_known_answer(void) {
     us_auth_t auth = {0};
     strcpy(auth.users[0].username, "alice");
@@ -855,10 +804,8 @@ static void test_auth_password_kdf_known_answer(void) {
     MT_ASSERT_INT_EQ(US_ERR_AUTH, us_auth_login(&auth, "alice", "wrong123", 101));
 }
 
-/* Requirement: passwords must be stored using a KDF with independent salts.
- * Category: security/integration. Input: two users register with the same
- * password, then each logs in; the first resets to the same password.
- * Expected: both logins and reset succeed; all three stored encodings differ. */
+/* Сценарий безопасности: два пользователя с одинаковыми паролями входят в систему, затем первый сбрасывает пароль на тот же. Ожидаются успешные операции и три различных сохранённых хеша. */
+/* Проверяет использование независимой соли при хешировании паролей. */
 static void test_auth_password_hash_uses_independent_salts(void) {
     us_auth_t auth = {0};
     char first[sizeof(auth.users[0].password_hash)], token[US_TOKEN_MAX];
@@ -874,10 +821,8 @@ static void test_auth_password_hash_uses_independent_salts(void) {
     MT_ASSERT_INT_EQ(US_OK, us_auth_login(&auth, "first", "abc12345", 102));
 }
 
-/* Requirement: storage failures must preserve existing data.
- * Category: resource failure/integration. Input: an existing valid file,
- * then save a different repository with the child's file size limited to 1 byte.
- * Expected: US_ERR_IO; original file remains loadable and unchanged. */
+/* Интеграционный сценарий отказа ресурса: существующий файл и сохранение других данных при ограничении размера файла дочернего процесса до 1 байта. Ожидается US_ERR_IO и сохранность исходного файла. */
+/* Проверяет сохранность файла хранилища при ошибке записи. */
 static void test_repository_save_preserves_file_on_write_failure(void) {
     us_repository_t original = {0}, replacement = {0}, loaded = {0};
     char path[512];
@@ -911,17 +856,16 @@ static void test_repository_save_preserves_file_on_write_failure(void) {
     MT_ASSERT_INT_EQ(100, loaded.products[0].price_cents);
 }
 
-/* Requirement: invalid header and record fields do not change the repository.
- * Category: table-driven malformed input. Each case corrupts one saved byte.
- * Expected: US_ERR_FORMAT; repository remains unchanged. */
+/* Таблица повреждений: в сохранённом файле изменяется один байт заголовка или записи. Ожидается US_ERR_FORMAT и неизменное хранилище. */
+/* Проверяет обнаружение повреждений файла хранилища. */
 static void test_repository_storage_rejects_corruption(void) {
     static const struct { long offset; unsigned char value; } cases[] = {
-        /* Unsupported version. */ {4, 2},
-        /* More records than capacity. */ {5, US_PRODUCTS_MAX + 1},
-        /* Wrong record length. */ {6, 0},
-        /* SKU length exceeds its buffer. */ {8, US_SKU_MAX},
-        /* Price exceeds INT64_MAX. */ {17, 0x80},
-        /* Embedded NUL in the SKU. */ {22, 0}
+        /* Неподдерживаемая версия. */ {4, 2},
+        /* Число записей превышает ёмкость. */ {5, US_PRODUCTS_MAX + 1},
+        /* Неверная длина записи. */ {6, 0},
+        /* Длина артикула превышает размер буфера. */ {8, US_SKU_MAX},
+        /* Цена превышает INT64_MAX. */ {17, 0x80},
+        /* Символ NUL внутри артикула. */ {22, 0}
     };
     us_repository_t source = {0}, loaded, before;
     char path[512];
@@ -956,10 +900,8 @@ static void test_repository_storage_rejects_corruption(void) {
     unlink(path);
 }
 
-/* Requirement: storage uses a versioned, length-prefixed format.
- * Category: positive/integration. Input: two distinct valid products.
- * Expected: header is present, products survive save/load and both fit in a
- * two-element search result without changing its adjacent guard. */
+/* Интеграционный сценарий: сохранение и загрузка двух товаров в формате с версией и длинами полей. Ожидаются корректный заголовок, сохранение товаров и поиск без изменения защитной области. */
+/* Проверяет сохранение и последующую загрузку данных хранилища. */
 static void test_repository_storage_round_trip(void) {
     us_repository_t source = {0}, loaded = {0};
     struct { us_product_t items[2]; unsigned long guard; } found = {0};
@@ -999,9 +941,8 @@ static void test_repository_storage_round_trip(void) {
     MT_ASSERT_INT_EQ(0x1234UL, found.guard);
 }
 
-/* Requirement: corrupted storage must not replace current data.
- * Category: malformed input. Input: a full-size zero-filled file with no magic.
- * Expected: US_ERR_FORMAT and unchanged repository. */
+/* Повреждённые данные: заполненный нулями файл без сигнатуры. Ожидается US_ERR_FORMAT и неизменное хранилище. */
+/* Проверяет отклонение файла хранилища с неверной сигнатурой. */
 static void test_repository_load_rejects_bad_magic(void) {
     us_repository_t repo = {0}, before, invalid = {0};
     char path[512];
@@ -1026,9 +967,8 @@ static void test_repository_load_rejects_bad_magic(void) {
     MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
 }
 
-/* Requirement: incomplete storage data must not replace current data.
- * Category: malformed input. Input: a file containing only one byte.
- * Expected: US_ERR_IO and unchanged repository. */
+/* Неполные данные: файл из одного байта. Ожидается US_ERR_IO и неизменное хранилище. */
+/* Проверяет отклонение усечённого файла хранилища. */
 static void test_repository_load_rejects_truncated_file(void) {
     us_repository_t repo = {0};
     us_repository_t before;
@@ -1055,9 +995,8 @@ static void test_repository_load_rejects_truncated_file(void) {
     MT_ASSERT_TRUE(memcmp(&repo, &before, sizeof(repo)) == 0);
 }
 
-/* Requirement: reset expiry must be representable without undefined behavior.
- * Category: boundary. Input: issuance at the maximum signed time_t.
- * Expected: US_ERR_RANGE; the user and output buffer remain unchanged. */
+/* Граничный сценарий: выдача токена при максимальном знаковом значении time_t. Ожидается US_ERR_RANGE без изменения пользователя и выходного буфера. */
+/* Проверяет отклонение переполнения времени истечения токена сброса. */
 static void test_auth_reset_rejects_expiry_overflow(void) {
     us_auth_t auth = {0};
     us_user_t before;
@@ -1074,9 +1013,8 @@ static void test_auth_reset_rejects_expiry_overflow(void) {
     MT_ASSERT_TRUE(memcmp(token, original, sizeof(token)) == 0);
 }
 
-/* Requirement: reset tokens must be unpredictable. Category: security.
- * Input: reset rand() to the same seed before each of two token requests.
- * Expected: both succeed and their tokens differ; repetition exposes rand()-based generation. */
+/* Сценарий безопасности: перед каждым из двух запросов токена rand() инициализируется одинаково. Ожидаются успешные запросы и разные токены. */
+/* Проверяет, что токены сброса не повторяются при одинаковой инициализации rand. */
 static void test_auth_reset_token_does_not_repeat_with_rand_seed(void) {
     us_auth_t auth = {0};
     char first[US_TOKEN_MAX], second[US_TOKEN_MAX];
@@ -1088,10 +1026,8 @@ static void test_auth_reset_token_does_not_repeat_with_rand_seed(void) {
     MT_ASSERT_TRUE(strcmp(first, second) != 0);
 }
 
-/* Requirement: usernames are normalized to lower-case and unique.
- * Category: normal/security. Input: mixed-case registration and lookups,
- * followed by a duplicate differing only in case.
- * Expected: normalized stored name, successful login/reset and duplicate rejection. */
+/* Сценарий безопасности: регистрация и поиск имени в разном регистре, затем попытка регистрации дубликата. Ожидаются нормализация имени, успешный вход и сброс, отказ для дубликата. */
+/* Проверяет нормализацию регистра имени пользователя. */
 static void test_auth_username_case_normalization(void) {
     us_auth_t auth = {0};
     char token[US_TOKEN_MAX];
@@ -1104,9 +1040,8 @@ static void test_auth_username_case_normalization(void) {
     MT_ASSERT_INT_EQ(US_OK, us_auth_reset_password(&auth, "ALICE", token, "xyz98765", 101));
 }
 
-/* Requirement: fixed-size stores must not write past their capacity.
- * Category: boundary. Input: register a new user in a full store.
- * Expected: US_ERR_RANGE and the store and adjacent guard remain unchanged. */
+/* Граничный сценарий: регистрация в заполненном хранилище. Ожидается US_ERR_RANGE без изменения хранилища и защитной области. */
+/* Проверяет отказ в регистрации при заполненном хранилище пользователей. */
 static void test_auth_register_rejects_full_store(void) {
     struct { us_auth_t auth; unsigned char guard[sizeof(us_user_t) + 32]; } state = {0};
     unsigned char before[sizeof(state)];
@@ -1122,9 +1057,8 @@ static void test_auth_register_rejects_full_store(void) {
     MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
 }
 
-/* Requirement: oversized strings are rejected without buffer overflow.
- * Category: boundary. Input: username or email at its array capacity.
- * Expected: US_ERR_RANGE and the entire authentication store is unchanged. */
+/* Граничный сценарий: имя пользователя достигает размера массива. Ожидается US_ERR_RANGE и неизменное хранилище. */
+/* Проверяет отклонение слишком длинного имени пользователя при регистрации. */
 static void test_auth_register_rejects_oversized_username(void) {
     struct { unsigned char left[16]; us_auth_t auth; unsigned char right[16]; } state = {0};
     unsigned char before[sizeof(state)];
@@ -1138,9 +1072,8 @@ static void test_auth_register_rejects_oversized_username(void) {
     MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
 }
 
-/* Requirement: maximum fitting authentication fields are accepted safely.
- * Category: boundary. Input: username and email one byte below array capacity.
- * Expected: US_OK, exact stored values, one user and unchanged adjacent guards. */
+/* Граничный сценарий: имя и адрес электронной почты на байт короче размера массивов. Ожидается US_OK, точное сохранение полей и неизменные защитные области. */
+/* Проверяет регистрацию с максимально допустимой длиной полей. */
 static void test_auth_register_accepts_maximum_fields(void) {
     struct { unsigned char before[16]; us_auth_t auth; unsigned char after[16]; } state = {0};
     unsigned char guard[16];
@@ -1161,9 +1094,8 @@ static void test_auth_register_accepts_maximum_fields(void) {
     MT_ASSERT_TRUE(memcmp(state.after, guard, sizeof(guard)) == 0);
 }
 
-/* Requirement: oversized strings are rejected without buffer overflow.
- * Category: boundary. Input: email length equals its array capacity.
- * Expected: US_ERR_RANGE and the authentication store is unchanged. */
+/* Граничный сценарий: длина адреса электронной почты равна размеру массива. Ожидается US_ERR_RANGE и неизменное хранилище. */
+/* Проверяет отклонение слишком длинного адреса электронной почты. */
 static void test_auth_register_rejects_oversized_email(void) {
     struct { unsigned char left[16]; us_auth_t auth; unsigned char right[16]; } state = {0};
     unsigned char before[sizeof(state)];
@@ -1177,9 +1109,8 @@ static void test_auth_register_rejects_oversized_email(void) {
     MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
 }
 
-/* Requirement: oversized product strings do not modify destination or guards (C-004).
- * Category: boundary, table. Inputs: SKU length US_SKU_MAX or name length US_NAME_MAX.
- * Expected: US_ERR_RANGE and the destination and adjacent guard bytes unchanged. */
+/* Таблица C-004: длина артикула равна US_SKU_MAX или длина имени равна US_NAME_MAX. Ожидается US_ERR_RANGE без изменения товара и защитных байтов. */
+/* Проверяет защитные области памяти при слишком длинных строках товара. */
 static void test_product_oversized_strings_preserve_guards(void) {
     struct { unsigned char left[16]; us_product_t product; unsigned char right[16]; } state = {0};
     unsigned char before[sizeof(state)];
@@ -1190,17 +1121,16 @@ static void test_product_oversized_strings_preserve_guards(void) {
     memcpy(before, &state, sizeof(state));
     memset(sku, 'A', sizeof(sku) - 1); sku[sizeof(sku) - 1] = '\0';
     memset(name, 'N', sizeof(name) - 1); name[sizeof(name) - 1] = '\0';
-    /* SKU at capacity must be rejected. */
+    /* Артикул длиной с буфер отклоняется. */
     MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_init(&state.product, sku, "Item", 100, 1));
     MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
-    /* Name at capacity must be rejected. */
+    /* Имя длиной с буфер отклоняется. */
     MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_init(&state.product, "A", name, 100, 1));
     MT_ASSERT_TRUE(memcmp(&state, before, sizeof(state)) == 0);
 }
 
-/* Requirement: strings never overflow caller buffers. Category: boundary.
- * Input: reset token output buffer of four bytes with guard bytes.
- * Expected: US_ERR_RANGE, unchanged user, output buffer and guards. */
+/* Граничный сценарий: выходной буфер токена размером четыре байта с защитными байтами. Ожидается US_ERR_RANGE без изменения пользователя, буфера и защиты. */
+/* Проверяет отказ в выдаче токена сброса при недостаточном размере буфера. */
 static void test_auth_issue_reset_rejects_small_output(void) {
     us_auth_t auth = {0};
     us_user_t before;
@@ -1215,9 +1145,8 @@ static void test_auth_issue_reset_rejects_small_output(void) {
     MT_ASSERT_TRUE(memcmp(&output, snapshot, sizeof(output)) == 0);
 }
 
-/* Requirement: reset token is valid for 15 minutes. Category: boundary.
- * Input: issued at time 100, requests at 999, 1000 and 1001 in separate accounts.
- * Expected: accepted at 999, expired at 1000 and 1001; expired users unchanged. */
+/* Граничный сценарий: токен выдан во время 100 и проверяется во время 999, 1000 и 1001 для разных учётных записей. Ожидается успех в 999 и истечение срока в 1000 и 1001 без изменения пользователей при отказе. */
+/* Проверяет срок действия токена сброса на границе истечения. */
 static void test_auth_reset_token_expiration_boundary(void) {
     us_auth_t auth = {0};
     us_user_t before;
@@ -1237,9 +1166,8 @@ static void test_auth_reset_token_expiration_boundary(void) {
     MT_ASSERT_TRUE(memcmp(&auth.users[2], &before, sizeof(before)) == 0);
 }
 
-/* Requirement: reset tokens are single-use. Category: security/state.
- * Input: valid dummy token, two successive reset requests. Expected: first
- * succeeds; second returns US_ERR_AUTH and preserves the changed password. */
+/* Сценарий безопасности: один токен используется дважды. Первый сброс успешен, второй возвращает US_ERR_AUTH и сохраняет изменённый пароль. */
+/* Проверяет, что токен сброса можно использовать только один раз. */
 static void test_auth_reset_token_is_single_use(void) {
     us_auth_t auth = {0};
     us_user_t after_first;
@@ -1254,10 +1182,8 @@ static void test_auth_reset_token_is_single_use(void) {
     MT_ASSERT_TRUE(memcmp(&auth.users[0], &after_first, sizeof(after_first)) == 0);
 }
 
-/* Requirement: passwords and reset tokens do not appear in output (C-043).
- * Category: security. Input: registration, successful and failed login, token
- * issuance, failed and successful reset using dummy credentials. Expected:
- * the appropriate status for each operation and no secret in captured streams. */
+/* Сценарий безопасности C-043: регистрация, вход, выдача токена и сброс с тестовыми данными. Ожидаются соответствующие коды и отсутствие пароля и токена в перехваченном выводе. */
+/* Проверяет, что неудачная аутентификация не записывает пароль в журнал. */
 static void test_auth_failure_does_not_log_password(void) {
     us_auth_t auth = {0};
     FILE *capture;
@@ -1333,9 +1259,8 @@ static void test_auth_failure_does_not_log_password(void) {
     MT_ASSERT_TRUE(strstr(output, token) == NULL);
 }
 
-/* Requirement: successful authentication resets failed attempts.
- * Category: state transition. Input: four failures, successful login, then
- * one failure. Expected: success resets counter; new failure does not lock. */
+/* Сценарий состояния: четыре ошибки входа, успешный вход и ещё одна ошибка. Ожидается обнуление счётчика после успеха и отсутствие блокировки после новой ошибки. */
+/* Проверяет сброс числа неудачных попыток после успешной аутентификации. */
 static void test_auth_success_resets_failed_attempts(void) {
     us_auth_t auth = {0};
     int i;
@@ -1351,10 +1276,8 @@ static void test_auth_success_resets_failed_attempts(void) {
     MT_ASSERT_INT_EQ(0, auth.users[0].locked_until);
 }
 
-/* Requirement: the fifth failed login locks the account for ten minutes.
- * Category: state transition/boundary. Input: five incorrect attempts at time
- * 100, followed by a correct password at times 699 and 700. Expected: blocked
- * before time 700, then allowed at time 700. All credentials are dummy data. */
+/* Граничный сценарий: пять неверных попыток во время 100 и верный пароль во время 699 и 700. Ожидается блокировка до 700 и успешный вход в 700. */
+/* Проверяет блокировку на десять минут после пятой неудачной попытки. */
 static void test_auth_locks_on_fifth_failure_for_ten_minutes(void) {
     us_auth_t auth = {0};
     int i;
@@ -1367,15 +1290,14 @@ static void test_auth_locks_on_fifth_failure_for_ten_minutes(void) {
     MT_ASSERT_INT_EQ(US_OK, us_auth_login(&auth, "alice", "abc12345", 700));
 }
 
-/* Requirement: reset passwords obey the same length and composition rules.
- * Category: boundary/negative. Input: valid, unexpired dummy reset token and
- * invalid candidate passwords. Expected: US_ERR_ARGUMENT and unchanged user. */
+/* Негативный граничный сценарий: действительный токен и недопустимые новые пароли. Ожидается US_ERR_ARGUMENT без изменения пользователя. */
+/* Проверяет отклонение недопустимых новых паролей при сбросе. */
 static void test_auth_reset_rejects_invalid_passwords(void) {
     static const char *invalid[] = {
-        "123",     /* Three digits: too short and no letter. */
-        "abc1234",  /* Seven characters: too short. */
-        "abcdefgh", /* Eight letters: no digit. */
-        "12345678"  /* Eight digits: no letter. */
+        "123",     /* Три цифры: слишком короткий пароль и нет букв. */
+        "abc1234",  /* Семь символов: слишком короткий пароль. */
+        "abcdefgh", /* Восемь букв: нет цифр. */
+        "12345678"  /* Восемь цифр: нет букв. */
     };
     us_auth_t auth = {0};
     us_user_t before;
@@ -1388,14 +1310,13 @@ static void test_auth_reset_rejects_invalid_passwords(void) {
         MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_reset_password(&auth, "alice", "dummy-token", invalid[i], 100));
         MT_ASSERT_TRUE(memcmp(&auth.users[0], &before, sizeof(before)) == 0);
     }
-    /* Eight characters with both a letter and a digit are accepted. */
+    /* Восемь символов с буквами и цифрами принимаются. */
     MT_ASSERT_INT_EQ(US_OK, us_auth_reset_password(&auth, "alice", "dummy-token", "xyz98765", 100));
     MT_ASSERT_TRUE(strcmp(auth.users[0].password_hash, before.password_hash) != 0);
 }
 
-/* Requirement: passwords contain letters and digits. Category: negative.
- * Inputs: eight letters only and eight digits only. Expected: US_ERR_ARGUMENT
- * for each and no registered users. */
+/* Негативный сценарий: пароли из восьми букв или восьми цифр. Ожидается US_ERR_ARGUMENT и отсутствие зарегистрированных пользователей. */
+/* Проверяет требование букв и цифр в пароле при регистрации. */
 static void test_auth_registration_requires_letters_and_digits(void) {
     us_auth_t auth = {0};
     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_register(&auth, "first", "abcdefgh", "a@example.invalid"));
@@ -1404,9 +1325,8 @@ static void test_auth_registration_requires_letters_and_digits(void) {
     MT_ASSERT_INT_EQ(0, auth.count);
 }
 
-/* Requirement: password minimum length is eight characters.
- * Category: boundary. Input: seven and eight alphanumeric characters.
- * Expected: seven is rejected without adding a user; eight is accepted. */
+/* Граничный сценарий: пароль длиной семь и восемь буквенно-цифровых символов. Первый отклоняется, второй принимается. */
+/* Проверяет граничные значения длины пароля при регистрации. */
 static void test_auth_registration_password_length_boundary(void) {
     us_auth_t auth = {0};
     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, us_auth_register(&auth, "first", "abc1234", "a@example.invalid"));
@@ -1415,10 +1335,8 @@ static void test_auth_registration_password_length_boundary(void) {
     MT_ASSERT_INT_EQ(1, auth.count);
 }
 
-/* Requirement: oversized input is rejected without modifying state.
- * Category: boundary. Input: username one character longer than the entire
- * destination buffer and a one-line cart. Expected: US_ERR_RANGE; the order,
- * cart, and product retain their previous states. */
+/* Граничный сценарий: имя пользователя длиннее буфера заказа и корзина с одной позицией. Ожидается US_ERR_RANGE без изменения заказа, корзины и товара. */
+/* Проверяет отклонение имени пользователя, не помещающегося в буфер заказа. */
 static void test_order_rejects_username_beyond_buffer(void) {
     char username[US_USER_MAX + 2];
     us_product_t product = {0}, product_before;
@@ -1437,9 +1355,8 @@ static void test_order_rejects_username_beyond_buffer(void) {
     MT_ASSERT_TRUE(memcmp(&order, &order_before, sizeof(order)) == 0);
 }
 
-/* Requirement: paths that do not fit with a terminating NUL are rejected.
- * Category: boundary. Input: directory length 125 and filename length 2,
- * making the formatted path exactly 128 characters. Expected: US_ERR_RANGE. */
+/* Граничный сценарий: каталог длиной 125 и имя файла длиной 2 образуют путь длиной 128 символов. Ожидается US_ERR_RANGE, поскольку завершающий NUL не помещается. */
+/* Проверяет отклонение пути экспорта длиной ровно с размер буфера. */
 static void test_export_rejects_path_exactly_buffer_size(void) {
     us_repository_t repo = {0};
     char directory[126];
@@ -1448,9 +1365,8 @@ static void test_export_rejects_path_exactly_buffer_size(void) {
     MT_ASSERT_INT_EQ(US_ERR_RANGE, us_export_csv(&repo, directory, "ab"));
 }
 
-/* Requirement: quantity is nonnegative. Category: boundary.
- * Input: empty cart and quantity zero. Expected: US_OK and one line with
- * the requested product and quantity zero. */
+/* Граничный сценарий: добавление нулевого количества в пустую корзину. Ожидается US_OK и одна позиция с количеством 0. */
+/* Проверяет добавление товара с нулевым количеством в корзину. */
 static void test_cart_accepts_zero_quantity(void) {
     us_cart_t cart = {0};
     us_product_t product;
@@ -1461,9 +1377,8 @@ static void test_cart_accepts_zero_quantity(void) {
     MT_ASSERT_INT_EQ(0, cart.lines[0].quantity);
 }
 
-/* Requirement: existing SKU quantities are added without int overflow.
- * Category: boundary. Input: INT_MAX-1 followed by 1. Expected: US_OK,
- * one line with quantity exactly INT_MAX. */
+/* Граничный сценарий: к количеству INT_MAX-1 добавляется 1. Ожидается US_OK и одна позиция с количеством INT_MAX. */
+/* Проверяет, что суммарное количество товара может достигать INT_MAX. */
 static void test_cart_accumulation_allows_exact_int_max(void) {
     us_cart_t cart = {0};
     us_product_t product;
@@ -1474,9 +1389,8 @@ static void test_cart_accumulation_allows_exact_int_max(void) {
     MT_ASSERT_INT_EQ(INT_MAX, cart.lines[0].quantity);
 }
 
-/* Requirement: removing an absent SKU is idempotent. Category: negative.
- * Input: one-item cart, remove a different SKU twice. Expected: identical
- * results and the original line and quantity remain unchanged each time. */
+/* Негативный сценарий: из корзины с одним товаром дважды удаляется другой артикул. Ожидаются одинаковые результаты и неизменная позиция. */
+/* Проверяет, что повторное удаление отсутствующего товара даёт одинаковый результат и не меняет корзину. */
 static void test_cart_remove_missing_is_idempotent(void) {
     us_cart_t cart = {0};
     us_product_t product;
@@ -1494,9 +1408,8 @@ static void test_cart_remove_missing_is_idempotent(void) {
     MT_ASSERT_INT_EQ(2, cart.lines[0].quantity);
 }
 
-/* Requirement: removing a position preserves the order of other positions.
- * Category: normal/boundary. Input: three distinct products, remove the first.
- * Expected: US_OK and exactly the other two lines retain their quantities. */
+/* Граничный сценарий: из трёх товаров удаляется первый. Ожидается US_OK и сохранение двух остальных позиций и их количества. */
+/* Проверяет сохранение остальных позиций и их порядка при удалении первой. */
 static void test_cart_remove_first_preserves_remaining_lines(void) {
     us_cart_t cart = {0};
     us_product_t products[3];
@@ -1514,16 +1427,16 @@ static void test_cart_remove_first_preserves_remaining_lines(void) {
     MT_ASSERT_INT_EQ(3, cart.lines[1].quantity);
 }
 
-/* Requirement: SKU letters normalize to uppercase. Category: boundary.
- * Input: SKU "az". Expected: US_OK and normalized SKU "AZ". */
+/* Граничный сценарий: артикул az. Ожидается US_OK и нормализованный артикул AZ. */
+/* Проверяет преобразование крайних букв алфавита в артикуле к верхнему регистру. */
 static void test_product_normalizes_alphabet_endpoints(void) {
     us_product_t product;
     MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "az", "item", 0, 0));
     MT_ASSERT_STR_EQ("AZ", product.sku);
 }
 
-/* Requirement: nonnegative stock must not overflow. Category: boundary.
- * Input: stock INT_MAX-1, release 1. Expected: US_OK and stock INT_MAX. */
+/* Граничный сценарий: к остатку INT_MAX-1 возвращается одна единица. Ожидается US_OK и остаток INT_MAX. */
+/* Проверяет увеличение остатка товара до значения INT_MAX. */
 static void test_product_release_allows_exact_int_max(void) {
     us_product_t product;
     MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A", "item", 0, INT_MAX - 1));
@@ -1531,15 +1444,14 @@ static void test_product_release_allows_exact_int_max(void) {
     MT_ASSERT_INT_EQ(INT_MAX, product.stock);
 }
 
-/* Requirement: CSV formula prefixes must be escaped. Category: security.
- * Inputs: names beginning with =, +, -, and @. Expected: US_OK and each
- * exported name is prefixed with an apostrophe to prevent formula evaluation. */
+/* Сценарий безопасности: имена начинаются с =, +, - и @. Ожидается US_OK и защитный апостроф перед каждым именем в CSV. */
+/* Проверяет защиту экспортируемых полей от интерпретации как формул. */
 static void test_export_escapes_formula_prefixes(void) {
     static const char *names[] = {
-        "=1+1", /* '=': prefix with apostrophe. */
-        "+cmd", /* '+': prefix with apostrophe. */
-        "-cmd", /* '-': prefix with apostrophe. */
-        "@cmd"  /* '@': prefix with apostrophe. */
+        "=1+1", /* '=': добавить апостроф в начало. */
+        "+cmd", /* '+': добавить апостроф в начало. */
+        "-cmd", /* '-': добавить апостроф в начало. */
+        "@cmd"  /* '@': добавить апостроф в начало. */
     };
     static const char expected[] = "sku,name,price_cents,stock\n"
         "SKU0,'=1+1,100,1\nSKU1,'+cmd,100,1\n"
@@ -1568,9 +1480,8 @@ static void test_export_escapes_formula_prefixes(void) {
     MT_ASSERT_STR_EQ(expected, actual);
 }
 
-/* Requirement: CSV fields preserve commas, quotes and newlines.
- * Category: malformed/special characters. Input: product name with all three.
- * Expected: US_OK and a quoted CSV field with doubled embedded quotes. */
+/* Специальные символы: имя товара содержит запятую, кавычку и перевод строки. Ожидается US_OK и поле CSV в кавычках с удвоенной внутренней кавычкой. */
+/* Проверяет заключение специальных полей CSV в кавычки и экранирование. */
 static void test_export_quotes_special_csv_fields(void) {
     us_repository_t repo = {0};
     const char *directory = getenv("TMPDIR");
@@ -1595,9 +1506,8 @@ static void test_export_quotes_special_csv_fields(void) {
     MT_ASSERT_STR_EQ("sku,name,price_cents,stock\nSKU,\"Tea, \"\"green\"\"\nleaf\",123,2\n", actual);
 }
 
-/* Requirement: export filenames cannot escape the selected directory.
- * Category: security. Input: parent-relative filename and valid repository.
- * Expected: US_ERR_ARGUMENT; no file is created outside the directory. */
+/* Сценарий безопасности: имя файла экспорта указывает в родительский каталог. Ожидается US_ERR_ARGUMENT без создания файла вне выбранного каталога. */
+/* Проверяет отклонение имени файла экспорта с переходом в родительский каталог. */
 static void test_export_rejects_parent_directory_filename(void) {
     us_repository_t repo = {0};
     const char *directory = getenv("TMPDIR");
@@ -1627,9 +1537,8 @@ static void test_export_rejects_parent_directory_filename(void) {
     MT_ASSERT_TRUE(file == NULL);
 }
 
-/* Requirement: overly long paths must be rejected without buffer overflow.
- * Category: boundary. Input: 127-character directory and a one-byte filename.
- * Expected: US_ERR_RANGE, with no attempt to write beyond the path buffer. */
+/* Граничный сценарий: каталог длиной 127 символов и имя файла длиной один символ. Ожидается US_ERR_RANGE без переполнения буфера пути. */
+/* Проверяет отклонение слишком длинного пути экспорта. */
 static void test_export_rejects_oversized_path(void) {
     us_repository_t repo = {0};
     char directory[128];
@@ -1638,9 +1547,8 @@ static void test_export_rejects_oversized_path(void) {
     MT_ASSERT_INT_EQ(US_ERR_RANGE, us_export_csv(&repo, directory, "x"));
 }
 
-/* Requirement: backup must not destroy its source. Category: alias path.
- * Input: source and destination refer to the same file via different paths.
- * Expected: US_ERR_ARGUMENT, and source contents remain unchanged. */
+/* Сценарий совпадающих путей: исходный файл и назначение указывают на один файл через разные пути. Ожидается US_ERR_ARGUMENT и сохранность исходного содержимого. */
+/* Проверяет отказ резервного копирования, если назначение совпадает с исходным файлом. */
 static void test_backup_rejects_source_path_alias(void) {
     const char *directory = getenv("TMPDIR");
     char source[512];
@@ -1674,10 +1582,8 @@ static void test_backup_rejects_source_path_alias(void) {
     MT_ASSERT_INT_EQ(US_ERR_ARGUMENT, result);
 }
 
-/* Requirement: copy files using the file API without shell interpretation.
- * Category: normal, special characters. Input: a binary file whose path
- * contains spaces and shell metacharacters. Expected: US_OK and an exact
- * binary copy at the destination without interpreting the filenames. */
+/* Сценарий специальных символов: копирование двоичного файла с пробелами и метасимволами оболочки в пути. Ожидается US_OK и точная копия без интерпретации имён. */
+/* Проверяет копирование двоичного файла по пути с пробелами. */
 static void test_backup_copies_binary_file_with_spaces(void) {
     const char *directory = getenv("TMPDIR");
     char source[512];
@@ -1713,9 +1619,8 @@ static void test_backup_copies_binary_file_with_spaces(void) {
     MT_ASSERT_TRUE(memcmp(contents, actual, sizeof(contents)) == 0);
 }
 
-/* Requirement: parser must reject input that cannot fit including NUL.
- * Category: boundary. Input: 96 bytes, and an initialized output product.
- * Expected: US_ERR_RANGE with the output unchanged and no memory error. */
+/* Граничный сценарий: вход длиной 96 байт и инициализированный товар. Ожидается US_ERR_RANGE без изменения товара и ошибок памяти. */
+/* Проверяет отклонение слишком длинной входной строки парсером. */
 static void test_parser_rejects_oversized_input(void) {
     uint8_t input[96];
     us_product_t product = {0};
@@ -1727,9 +1632,8 @@ static void test_parser_rejects_oversized_input(void) {
     MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
 }
 
-/* Requirement: accept a valid record that fits in the parser buffer.
- * Category: boundary. Input: a 95-byte record with maximum-length SKU and name.
- * Expected: US_OK and all parsed fields retain their values. */
+/* Граничный сценарий: корректная запись длиной 95 байт с максимальными длинами артикула и имени. Ожидается US_OK и сохранение всех полей. */
+/* Проверяет разбор самой длинной записи, помещающейся в буфер. */
 static void test_parser_accepts_largest_fitting_record(void) {
     const char input[] = "ABCDEFGHIJKLMNO,"
         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789X,"
@@ -1745,9 +1649,8 @@ static void test_parser_accepts_largest_fitting_record(void) {
     MT_ASSERT_INT_EQ(1234, product.stock);
 }
 
-/* Requirement: initialize valid product. Category: normal.
- * Input: A-1, Keyboard, price=2000, stock=5.
- * Expected: US_OK; SKU and price match the input. */
+/* Обычный сценарий: товар A-1, Keyboard, цена 2000, остаток 5. Ожидается US_OK и совпадение артикула и цены с входными данными. */
+/* Проверяет обычную инициализацию товара. */
 static void test_product_regular_initialization(void) {
     us_product_t product;
     MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, "A-1", "Keyboard", 2000, 5));
@@ -1755,9 +1658,8 @@ static void test_product_regular_initialization(void) {
     MT_ASSERT_INT_EQ(2000, product.price_cents);
 }
 
-/* Requirement: PROD-01, C-001; trim SKU spaces and uppercase letters.
- * Category: normal. Input: SKU " a-1 ", valid product fields.
- * Expected: US_OK; stored SKU is "A-1" and other fields retain their values. */
+/* Сценарий PROD-01, C-001: артикул « a-1 » и корректные поля. Ожидается US_OK, артикул A-1 и сохранение остальных полей. */
+/* Проверяет нормализацию артикула товара. */
 static void test_product_normalizes_sku(void) {
     us_product_t product = {0};
     MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, " a-1 ", "Item", 100, 2));
@@ -1767,14 +1669,13 @@ static void test_product_normalizes_sku(void) {
     MT_ASSERT_INT_EQ(2, product.stock);
 }
 
-/* Requirement: PROD-01, C-002; normalized SKU cannot be empty.
- * Category: malformed, table T01. Inputs: empty and spaces-only SKU.
- * Expected: US_ERR_ARGUMENT; existing product is unchanged for each case. */
+/* Таблица PROD-01, C-002: пустой артикул и артикул из пробелов. Ожидается US_ERR_ARGUMENT без изменения товара. */
+/* Проверяет отклонение пустого артикула. */
 static void test_product_rejects_empty_sku(void) {
     static const char *cases[] = {
-        /* Empty SKU: reject without changing product. */
+        /* Пустой артикул: отказ без изменения товара. */
         "",
-        /* Spaces-only SKU: reject without changing product. */
+        /* Артикул из пробелов: отказ без изменения товара. */
         "   "
     };
     us_product_t product = {0};
@@ -1789,9 +1690,8 @@ static void test_product_rejects_empty_sku(void) {
     }
 }
 
-/* Requirement: product price is nonnegative. Category: boundary/malformed.
- * Input: prices 0 and -1, otherwise valid product fields.
- * Expected: zero succeeds; -1 returns US_ERR_ARGUMENT and preserves the product. */
+/* Граничный сценарий: цена 0 и -1 при остальных корректных полях. Нулевая цена принимается, отрицательная возвращает US_ERR_ARGUMENT без изменения товара. */
+/* Проверяет граничные значения цены при создании товара. */
 static void test_product_init_price_boundary(void) {
     us_product_t product = {0};
     us_product_t before;
@@ -1802,10 +1702,8 @@ static void test_product_init_price_boundary(void) {
     MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
 }
 
-/* Requirement: STR-01, C-003/C-004; reject strings that do not fit.
- * Category: boundary. Inputs: SKU and name at capacity minus one and capacity.
- * Expected: maximum fitting strings succeed; oversized strings return
- * US_ERR_RANGE and leave the entire destination unchanged. */
+/* Граничный сценарий STR-01, C-003/C-004: длины артикула и имени равны размеру буфера минус один и размеру буфера. Первые принимаются, вторые возвращают US_ERR_RANGE без изменения товара. */
+/* Проверяет граничные длины строк при создании товара. */
 static void test_product_init_string_boundaries(void) {
     char sku[US_SKU_MAX + 1];
     char name[US_NAME_MAX + 1];
@@ -1815,21 +1713,20 @@ static void test_product_init_string_boundaries(void) {
     memset(name, 'N', sizeof(name));
     sku[US_SKU_MAX - 1] = '\0';
     name[US_NAME_MAX - 1] = '\0';
-    /* Both strings have the maximum accepted length. */
+    /* Обе строки имеют максимальную допустимую длину. */
     MT_ASSERT_INT_EQ(US_OK, us_product_init(&product, sku, name, 100, 1));
     MT_ASSERT_STR_EQ(sku, product.sku);
     MT_ASSERT_STR_EQ(name, product.name);
     before = product;
-    /* SKU length equals its destination capacity. */
+    /* Длина артикула равна размеру буфера. */
     sku[US_SKU_MAX - 1] = 'A';
     sku[US_SKU_MAX] = '\0';
     MT_ASSERT_INT_EQ(US_ERR_RANGE, us_product_init(&product, sku, "Item", 100, 1));
     MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
 }
 
-/* Requirement: STR-01, C-004; reject an oversized name.
- * Category: boundary. Input: name length equals US_NAME_MAX.
- * Expected: US_ERR_RANGE; the destination remains unchanged. */
+/* Граничный сценарий STR-01, C-004: длина имени равна US_NAME_MAX. Ожидается US_ERR_RANGE и неизменный товар. */
+/* Проверяет отклонение слишком длинного названия товара. */
 static void test_product_init_rejects_long_name(void) {
     char name[US_NAME_MAX + 1];
     us_product_t product = {0};
@@ -1843,8 +1740,8 @@ static void test_product_init_rejects_long_name(void) {
     MT_ASSERT_TRUE(memcmp(&product, &before, sizeof(product)) == 0);
 }
 
-/* Requirement: subtotal sums product price times quantity. Category: normal.
- * Input: 2*1000 + 1*500. Expected: subtotal=2500. */
+/* Обычный сценарий: сумма корзины 2*1000 + 1*500. Ожидается 2500. */
+/* Проверяет расчёт суммы обычной корзины. */
 static void test_regular_cart_subtotal(void) {
     us_product_t a;
     us_product_t b;
@@ -1857,9 +1754,8 @@ static void test_regular_cart_subtotal(void) {
     MT_ASSERT_INT_EQ(2500, us_cart_subtotal(&cart));
 }
 
-/* Requirement: tax and shipping for a regular cart. Category: normal.
- * Input: subtotal=1000, tax=2000 bps, no discounts.
- * Expected: US_OK; total=1699. */
+/* Обычный сценарий: сумма товаров 1000, налог 2000 базисных пунктов, скидок нет. Ожидается US_OK и итог 1699. */
+/* Проверяет расчёт итоговой стоимости с налогом и доставкой. */
 static void test_regular_total(void) {
     us_product_t product;
     us_cart_t cart;
@@ -1871,17 +1767,15 @@ static void test_regular_total(void) {
     MT_ASSERT_INT_EQ(1699, price.total);
 }
 
-/* Requirement: PRICE-01, C-021; SAVE10 applies at and above 10000 cents.
- * Category: boundary, table T04. Inputs: subtotals immediately below, at and
- * above threshold, with zero tax and no VIP. Expected: US_OK and discounts
- * 0, 1000 and 1000 cents respectively. */
+/* Таблица PRICE-01, C-021: суммы ниже, на уровне и выше 10000 центов без налога и VIP. Ожидается US_OK и скидки 0, 1000 и 1000 соответственно. */
+/* Проверяет применение скидки SAVE10 ниже, на уровне и выше порога. */
 static void test_save10_threshold(void) {
     static const struct { int64_t subtotal; int64_t discount; } cases[] = {
-        /* Below threshold: no discount. */
+        /* Ниже порога: скидки нет. */
         {9999, 0},
-        /* At threshold: discount 1000. */
+        /* На пороге: скидка 1000. */
         {10000, 1000},
-        /* Above threshold: discount 1000. */
+        /* Выше порога: скидка 1000. */
         {10001, 1000}
     };
     size_t i;
@@ -1897,19 +1791,17 @@ static void test_save10_threshold(void) {
     }
 }
 
-/* Requirement: PRICE-02, C-022; FIXED5 cannot reduce the base below zero.
- * Category: boundary, table T04. Inputs: subtotals 0, 499, 500 and 501;
- * FIXED5, zero tax, no VIP. Expected: US_OK; effective discount is capped at
- * subtotal, with totals 499, 499, 499 and 500 respectively. */
+/* Таблица PRICE-02, C-022: суммы 0, 499, 500 и 501 с FIXED5, без налога и VIP. Ожидается US_OK, скидка не больше суммы товаров и итоги 499, 499, 499 и 500. */
+/* Проверяет, что скидка FIXED5 не уменьшает стоимость товаров ниже нуля. */
 static void test_fixed5_clamps_discounted_base(void) {
     static const struct { int64_t subtotal; int64_t discount; int64_t total; } cases[] = {
-        /* Empty-valued item: discount 0, total 499. */
+        /* Товар с нулевой ценой: скидка 0, итог 499. */
         {0, 0, 499},
-        /* Below coupon value: discount 499, total 499. */
+        /* Ниже номинала купона: скидка 499, итог 499. */
         {499, 499, 499},
-        /* Equal to coupon value: discount 500, total 499. */
+        /* Равно номиналу купона: скидка 500, итог 499. */
         {500, 500, 499},
-        /* Above coupon value: discount 500, total 500. */
+        /* Выше номинала купона: скидка 500, итог 500. */
         {501, 500, 500}
     };
     size_t i;
@@ -1926,9 +1818,8 @@ static void test_fixed5_clamps_discounted_base(void) {
     }
 }
 
-/* Requirement: PRICE-03, C-023; VIP applies after the coupon.
- * Category: normal/integration. Input: subtotal 20000, SAVE10, VIP, tax 0.
- * Expected: US_OK; discount 2900, shipping 0, total 17100 cents. */
+/* Интеграционный сценарий PRICE-03, C-023: сумма 20000, SAVE10, VIP, налог 0. Ожидается US_OK, скидка 2900, доставка 0 и итог 17100. */
+/* Проверяет применение скидки VIP после купона. */
 static void test_vip_applies_after_coupon(void) {
     us_product_t product = {0};
     us_cart_t cart = {0};
@@ -1943,9 +1834,8 @@ static void test_vip_applies_after_coupon(void) {
     MT_ASSERT_INT_EQ(17100, price.total);
 }
 
-/* Requirement: PRICE-04, C-024; tax applies after discounts.
- * Category: normal/integration. Input: subtotal 20000, SAVE10, tax 2000 bps.
- * Expected: US_OK; discount 2000, tax 3600, shipping 0, total 21600 cents. */
+/* Интеграционный сценарий PRICE-04, C-024: сумма 20000, SAVE10, налог 2000 базисных пунктов. Ожидается US_OK, скидка 2000, налог 3600, доставка 0 и итог 21600. */
+/* Проверяет начисление налога после применения скидок. */
 static void test_tax_applies_after_discounts(void) {
     us_product_t product = {0};
     us_cart_t cart = {0};
@@ -1960,19 +1850,17 @@ static void test_tax_applies_after_discounts(void) {
     MT_ASSERT_INT_EQ(21600, price.total);
 }
 
-/* Requirement: PRICE-04, C-025/C-026; tax rate is 0..10000 bps.
- * Category: boundary/malformed, table T04. Input: subtotal 1000, no discount;
- * rates -1, 0, 10000, 10001. Expected: invalid rates return US_ERR_ARGUMENT
- * without changing output; endpoints return US_OK with exact tax and total. */
+/* Таблица PRICE-04, C-025/C-026: сумма 1000 и ставки -1, 0, 10000 и 10001 базисных пунктов. Недопустимые ставки возвращают US_ERR_ARGUMENT без изменения результата; граничные принимаются с точными налогом и итогом. */
+/* Проверяет граничные значения налоговой ставки в базисных пунктах. */
 static void test_tax_basis_points_boundaries(void) {
     static const struct { int rate; int status; int tax; int total; } cases[] = {
-        /* Below range: reject without changing output. */
+        /* Ниже диапазона: отказ без изменения результата. */
         {-1, US_ERR_ARGUMENT, 0, 0},
-        /* Lower endpoint: no tax, total includes shipping. */
+        /* Нижняя граница: налог отсутствует, итог включает доставку. */
         {0, US_OK, 0, 1499},
-        /* Upper endpoint: 100% tax, total includes shipping. */
+        /* Верхняя граница: налог 100%, итог включает доставку. */
         {10000, US_OK, 1000, 2499},
-        /* Above range: reject without changing output. */
+        /* Выше диапазона: отказ без изменения результата. */
         {10001, US_ERR_ARGUMENT, 0, 0}
     };
     us_product_t product = {0};
@@ -1994,16 +1882,15 @@ static void test_tax_basis_points_boundaries(void) {
     }
 }
 
-/* Requirement: PRICE-06, C-028; tax rounds half up to cents.
- * Category: boundary, table T04. Input: subtotals 4, 5, 6 cents, tax 1000 bps,
- * no discounts. Expected: US_OK; tax 0, 1, 1 and totals 503, 505, 506. */
+/* Таблица PRICE-06, C-028: суммы 4, 5 и 6 центов, налог 1000 базисных пунктов, скидок нет. Ожидается US_OK, налог 0, 1 и 1 и итоги 503, 505 и 506. */
+/* Проверяет округление налога до ближайшего целого при половинном значении. */
 static void test_tax_rounds_half_up(void) {
     static const struct { int subtotal; int tax; int total; } cases[] = {
-        /* 0.4 cents rounds down. */
+        /* 0,4 цента округляется вниз. */
         {4, 0, 503},
-        /* 0.5 cents rounds up. */
+        /* 0,5 цента округляется вверх. */
         {5, 1, 505},
-        /* 0.6 cents rounds up. */
+        /* 0,6 цента округляется вверх. */
         {6, 1, 506}
     };
     size_t i;
@@ -2019,10 +1906,8 @@ static void test_tax_rounds_half_up(void) {
     }
 }
 
-/* Requirement: NUM-01; total must remain representable in int64_t.
- * Category: boundary. Input: subtotal INT64_MAX, no coupon, tax 0 then 10000 bps.
- * Expected: zero tax succeeds with total INT64_MAX; 100% tax returns
- * US_ERR_RANGE without modifying output or the cart. */
+/* Граничный сценарий NUM-01: сумма INT64_MAX без купона, налог 0 и затем 10000 базисных пунктов. Нулевой налог даёт итог INT64_MAX; налог 100% возвращает US_ERR_RANGE без изменения результата и корзины. */
+/* Проверяет обнаружение переполнения при сложении итоговой стоимости. */
 static void test_total_rejects_addition_overflow(void) {
     us_product_t product = {0};
     us_cart_t cart = {0};
@@ -2040,16 +1925,15 @@ static void test_total_rejects_addition_overflow(void) {
     MT_ASSERT_TRUE(memcmp(&cart, &cart_before, sizeof(cart)) == 0);
 }
 
-/* Requirement: PRICE-05, C-027; free shipping begins at 5000 cents after discounts.
- * Category: boundary, table T04. Inputs: subtotals 5499, 5500, 5501 with FIXED5,
- * no VIP or tax. Expected: US_OK; shipping 499, 0, 0 and totals 5498, 5000, 5001. */
+/* Таблица PRICE-05, C-027: суммы 5499, 5500 и 5501 с FIXED5, без VIP и налога. Ожидается US_OK, доставка 499, 0 и 0 и итоги 5498, 5000 и 5001. */
+/* Проверяет стоимость доставки на границе пороговой суммы. */
 static void test_shipping_threshold(void) {
     static const struct { int subtotal; int shipping; int total; } cases[] = {
-        /* Discounted base 4999: paid shipping. */
+        /* Сумма после скидки 4999: платная доставка. */
         {5499, 499, 5498},
-        /* Discounted base 5000: free shipping. */
+        /* Сумма после скидки 5000: бесплатная доставка. */
         {5500, 0, 5000},
-        /* Discounted base 5001: free shipping. */
+        /* Сумма после скидки 5001: бесплатная доставка. */
         {5501, 0, 5001}
     };
     size_t i;
@@ -2066,19 +1950,17 @@ static void test_shipping_threshold(void) {
     }
 }
 
-/* Requirement: ORDER-01, C-044/C-045; payment is allowed only from NEW.
- * Category: state transition, table T06. Inputs: each of four order statuses.
- * Expected: NEW becomes PAID with US_OK; all other statuses return
- * US_ERR_STATE and preserve the entire order and stock. */
+/* Таблица ORDER-01, C-044/C-045: оплата в каждом из четырёх состояний. NEW переходит в PAID с US_OK; остальные возвращают US_ERR_STATE без изменения заказа и остатков. */
+/* Проверяет допустимые и недопустимые переходы состояния при оплате заказа. */
 static void test_order_pay_transitions(void) {
     static const struct { us_order_status_t initial; int status; us_order_status_t final; } cases[] = {
-        /* NEW -> PAID is allowed. */
+        /* NEW -> PAID разрешён. */
         {US_ORDER_NEW, US_OK, US_ORDER_PAID},
-        /* PAID -> PAID is forbidden. */
+        /* PAID -> PAID запрещён. */
         {US_ORDER_PAID, US_ERR_STATE, US_ORDER_PAID},
-        /* SHIPPED -> PAID is forbidden. */
+        /* SHIPPED -> PAID запрещён. */
         {US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED},
-        /* CANCELLED -> PAID is forbidden. */
+        /* CANCELLED -> PAID запрещён. */
         {US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED}
     };
     size_t i;
@@ -2101,19 +1983,17 @@ static void test_order_pay_transitions(void) {
     }
 }
 
-/* Requirement: ORDER-01, C-044/C-045; shipping is allowed only from PAID.
- * Category: state transition, table T06. Inputs: all four order statuses.
- * Expected: PAID becomes SHIPPED with US_OK; all other calls return
- * US_ERR_STATE with order and product unchanged. */
+/* Таблица ORDER-01, C-044/C-045: отправка в каждом из четырёх состояний. PAID переходит в SHIPPED с US_OK; остальные возвращают US_ERR_STATE без изменения заказа и товара. */
+/* Проверяет допустимые и недопустимые переходы состояния при отправке заказа. */
 static void test_order_ship_transitions(void) {
     static const struct { us_order_status_t initial; int status; us_order_status_t final; } cases[] = {
-        /* NEW -> SHIPPED is forbidden. */
+        /* NEW -> SHIPPED запрещён. */
         {US_ORDER_NEW, US_ERR_STATE, US_ORDER_NEW},
-        /* PAID -> SHIPPED is allowed. */
+        /* PAID -> SHIPPED разрешён. */
         {US_ORDER_PAID, US_OK, US_ORDER_SHIPPED},
-        /* SHIPPED -> SHIPPED is forbidden. */
+        /* SHIPPED -> SHIPPED запрещён. */
         {US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED},
-        /* CANCELLED -> SHIPPED is forbidden. */
+        /* CANCELLED -> SHIPPED запрещён. */
         {US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED}
     };
     size_t i;
@@ -2136,19 +2016,17 @@ static void test_order_ship_transitions(void) {
     }
 }
 
-/* Requirement: ORDER-01, C-044/C-045; cancellation is allowed only from NEW.
- * Category: state transition, table T06. Inputs: all four order statuses with
- * one reserved item. Expected: NEW returns US_OK, becomes CANCELLED and restores
- * one item; other statuses return US_ERR_STATE and preserve order and stock. */
+/* Таблица ORDER-01, C-044/C-045: отмена в каждом из четырёх состояний с одним зарезервированным товаром. NEW переходит в CANCELLED с US_OK и возвратом товара; остальные возвращают US_ERR_STATE без изменений. */
+/* Проверяет допустимые и недопустимые переходы состояния при отмене заказа. */
 static void test_order_cancel_transitions(void) {
     static const struct { us_order_status_t initial; int status; us_order_status_t final; int stock; } cases[] = {
-        /* NEW -> CANCELLED restores stock. */
+        /* NEW -> CANCELLED возвращает остаток. */
         {US_ORDER_NEW, US_OK, US_ORDER_CANCELLED, 6},
-        /* PAID -> CANCELLED is forbidden. */
+        /* PAID -> CANCELLED запрещён. */
         {US_ORDER_PAID, US_ERR_STATE, US_ORDER_PAID, 5},
-        /* SHIPPED -> CANCELLED is forbidden. */
+        /* SHIPPED -> CANCELLED запрещён. */
         {US_ORDER_SHIPPED, US_ERR_STATE, US_ORDER_SHIPPED, 5},
-        /* CANCELLED -> CANCELLED is forbidden. */
+        /* CANCELLED -> CANCELLED запрещён. */
         {US_ORDER_CANCELLED, US_ERR_STATE, US_ORDER_CANCELLED, 5}
     };
     size_t i;
@@ -2171,10 +2049,8 @@ static void test_order_cancel_transitions(void) {
     }
 }
 
-/* Requirement: ORDER-02, C-046; a failed reservation rolls back earlier ones.
- * Category: failure/integration. Input: two cart lines, first has enough stock,
- * second has stock 0 for quantity 1. Expected: US_ERR_STOCK; both products,
- * cart and previously initialized order remain unchanged. */
+/* Интеграционный сценарий ORDER-02, C-046: две позиции, первой хватает остатка, у второй остаток 0 при количестве 1. Ожидается US_ERR_STOCK и откат изменений товаров, корзины и заказа. */
+/* Проверяет откат частичного резервирования товаров при ошибке оформления. */
 static void test_order_rolls_back_partial_reservation(void) {
     us_product_t first = {0};
     us_product_t second = {0};
@@ -2201,11 +2077,8 @@ static void test_order_rolls_back_partial_reservation(void) {
     MT_ASSERT_TRUE(memcmp(&order, &order_before, sizeof(order)) == 0);
 }
 
-/* Requirement: an order retains a cart snapshot when the source cart is reused.
- * Category: integration/state transition. Input: order reserves two units of A;
- * the cleared source cart is reused for B; order is cancelled twice.
- * Expected: order retains A and quantity 2, source cart retains B; the first
- * cancellation restores A, the second is rejected without another release. */
+/* Интеграционный сценарий: заказ резервирует две единицы A, корзина очищается и используется для B, заказ отменяется дважды. Заказ сохраняет A, корзина содержит B; первая отмена возвращает остаток A, вторая отклоняется. */
+/* Проверяет сохранность снимка заказа при повторном использовании корзины и отмене. */
 static void test_order_snapshot_survives_cart_reuse_and_cancel(void) {
     us_product_t first = {0}, second = {0};
     us_cart_t cart = {0};
@@ -2233,9 +2106,8 @@ static void test_order_snapshot_survives_cart_reuse_and_cancel(void) {
     MT_ASSERT_TRUE(cart.lines[0].product == &second);
 }
 
-/* Requirement: ORDER-02, C-048; failed pricing must not publish a partial order.
- * Category: failure/integration. Input: valid cart and stock, tax -1.
- * Expected: US_ERR_ARGUMENT; product, cart and initialized order unchanged. */
+/* Интеграционный сценарий ORDER-02, C-048: корректная корзина и остаток, налог -1. Ожидается US_ERR_ARGUMENT без изменения товара, корзины и заказа. */
+/* Проверяет откат резервирования при ошибке расчёта стоимости заказа. */
 static void test_order_rolls_back_pricing_failure(void) {
     us_product_t product = {0};
     us_product_t product_before;
@@ -2256,9 +2128,8 @@ static void test_order_rolls_back_pricing_failure(void) {
     MT_ASSERT_TRUE(memcmp(&order, &order_before, sizeof(order)) == 0);
 }
 
-/* Requirement: STR-01; order username must fit its destination including NUL.
- * Category: boundary/failure. Input: username length US_USER_MAX, valid cart.
- * Expected: US_ERR_RANGE; product, cart and existing order unchanged. */
+/* Граничный сценарий STR-01: имя длиной US_USER_MAX и корректная корзина. Ожидается US_ERR_RANGE без изменения товара, корзины и заказа. */
+/* Проверяет отклонение слишком длинного имени пользователя в заказе. */
 static void test_order_rejects_long_username(void) {
     char username[US_USER_MAX + 1];
     us_product_t product = {0};
@@ -2282,10 +2153,8 @@ static void test_order_rejects_long_username(void) {
     MT_ASSERT_TRUE(memcmp(&order, &order_before, sizeof(order)) == 0);
 }
 
-/* Requirement: STR-01, C-053; repository must respect fixed capacity.
- * Category: boundary, table T07. Input: 32 distinct products, then update
- * an existing SKU and insert a 33rd. Expected: fill/update US_OK; new SKU
- * US_ERR_RANGE with repository and surrounding canaries unchanged. */
+/* Таблица STR-01, C-053: добавление 32 товаров, обновление существующего и добавление 33-го. Заполнение и обновление успешны; новая запись возвращает US_ERR_RANGE без изменения хранилища и защитных областей. */
+/* Проверяет ограничение количества записей в хранилище. */
 static void test_repository_enforces_capacity(void) {
     struct guarded_repository {
         unsigned long before;
@@ -2316,9 +2185,8 @@ static void test_repository_enforces_capacity(void) {
     MT_ASSERT_INT_EQ(654321UL, guarded.after);
 }
 
-/* Requirement: public API must not write beyond output capacity.
- * Category: boundary. Input: two matching products, one output slot.
- * Expected: one result written and returned; adjacent canary unchanged. */
+/* Граничный сценарий: два подходящих товара и один слот результата. Ожидается одна запись без изменения соседней защитной области. */
+/* Проверяет соблюдение ёмкости выходного массива при поиске в хранилище. */
 static void test_repository_search_respects_capacity(void) {
     us_repository_t repo = {0};
     us_product_t product = {0};
@@ -2333,10 +2201,8 @@ static void test_repository_search_respects_capacity(void) {
     MT_ASSERT_INT_EQ(123456UL, output.canary);
 }
 
-/* Requirement: STOCK-01, C-007/C-008/C-009; reserve nonnegative quantity
- * no greater than stock. Category: normal/boundary/malformed, table T02.
- * Inputs: independently initialized products and quantities below.
- * Expected: exact status and remaining stock; rejection preserves product. */
+/* Таблица STOCK-01, C-007/C-008/C-009: различные остатки и запрашиваемые количества. Проверяются точный код и остаток; при отказе товар не меняется. */
+/* Проверяет граничные случаи резервирования товара. */
 static void test_product_reserve_boundaries(void) {
     static const struct {
         int stock;
@@ -2344,15 +2210,15 @@ static void test_product_reserve_boundaries(void) {
         int expected_status;
         int expected_stock;
     } cases[] = {
-        /* Normal: stock=5, quantity=2; US_OK, stock=3. */
+        /* Обычный случай: остаток 5, количество 2; US_OK, остаток 3. */
         {5, 2, US_OK, 3},
-        /* Boundary: stock=5, quantity=5; US_OK, stock=0. */
+        /* Граница: остаток 5, количество 5; US_OK, остаток 0. */
         {5, 5, US_OK, 0},
-        /* Boundary: stock=0, quantity=0; US_OK, stock=0. */
+        /* Граница: остаток 0, количество 0; US_OK, остаток 0. */
         {0, 0, US_OK, 0},
-        /* Boundary: stock=5, quantity=6; US_ERR_STOCK, unchanged. */
+        /* Граница: остаток 5, количество 6; US_ERR_STOCK, без изменений. */
         {5, 6, US_ERR_STOCK, 5},
-        /* Malformed: stock=5, quantity=-1; US_ERR_ARGUMENT, unchanged. */
+        /* Некорректное значение: остаток 5, количество -1; US_ERR_ARGUMENT, без изменений. */
         {5, -1, US_ERR_ARGUMENT, 5}
     };
     size_t i;
@@ -2371,9 +2237,8 @@ static void test_product_reserve_boundaries(void) {
     }
 }
 
-/* Requirement: STOCK-01, C-010; release must reject negative quantity.
- * Category: malformed. Input: product with stock 5, quantity -1.
- * Expected: US_ERR_ARGUMENT; product remains unchanged. */
+/* Негативный сценарий STOCK-01, C-010: остаток 5, возвращаемое количество -1. Ожидается US_ERR_ARGUMENT без изменения товара. */
+/* Проверяет отклонение отрицательного количества при возврате товара на склад. */
 static void test_product_release_rejects_negative_quantity(void) {
     us_product_t product = {0};
     us_product_t before;
@@ -2383,9 +2248,8 @@ static void test_product_release_rejects_negative_quantity(void) {
     MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
 }
 
-/* Requirement: STOCK-01, C-011; released stock must remain representable.
- * Category: boundary. Input: stock INT_MAX, release quantity 1.
- * Expected: US_ERR_RANGE; product remains unchanged and no overflow occurs. */
+/* Граничный сценарий STOCK-01, C-011: остаток INT_MAX, возвращается одна единица. Ожидается US_ERR_RANGE без изменения товара и переполнения. */
+/* Проверяет предотвращение переполнения остатка при возврате товара на склад. */
 static void test_product_release_rejects_stock_overflow(void) {
     us_product_t product = {0};
     us_product_t before;
@@ -2395,9 +2259,8 @@ static void test_product_release_rejects_stock_overflow(void) {
     MT_ASSERT_TRUE(memcmp(&before, &product, sizeof(product)) == 0);
 }
 
-/* Requirement: CART-01, C-013; repeated SKU increases its quantity.
- * Category: normal. Input: product A added with quantities 2 and 3.
- * Expected: both calls return US_OK; one line retains the product with quantity 5. */
+/* Обычный сценарий CART-01, C-013: товар A добавляется в количестве 2 и 3. Ожидаются два US_OK и одна позиция с количеством 5. */
+/* Проверяет суммирование количества товара с уже имеющимся артикулом в корзине. */
 static void test_cart_accumulates_existing_sku(void) {
     us_product_t product = {0};
     us_cart_t cart = {0};
@@ -2410,9 +2273,8 @@ static void test_cart_accumulates_existing_sku(void) {
     MT_ASSERT_INT_EQ(5, cart.lines[0].quantity);
 }
 
-/* Requirement: CART-01; accumulating quantities must remain representable.
- * Category: boundary. Input: quantity INT_MAX followed by quantity 1.
- * Expected: US_ERR_RANGE; cart and product remain unchanged. */
+/* Граничный сценарий CART-01: к количеству INT_MAX добавляется 1. Ожидается US_ERR_RANGE без изменения корзины и товара. */
+/* Проверяет отклонение переполнения количества товара в корзине. */
 static void test_cart_rejects_quantity_overflow(void) {
     us_product_t product = {0};
     us_cart_t cart = {0};
@@ -2428,10 +2290,8 @@ static void test_cart_rejects_quantity_overflow(void) {
     MT_ASSERT_TRUE(memcmp(&product_before, &product, sizeof(product)) == 0);
 }
 
-/* Requirement: CART-01, C-014/C-015/C-016; respect cart capacity.
- * Category: boundary. Input: 16 distinct products, then existing and new SKU.
- * Expected: last slot and existing SKU succeed; new SKU returns US_ERR_RANGE
- * with cart and adjacent canaries unchanged. */
+/* Граничный сценарий CART-01, C-014/C-015/C-016: 16 различных товаров, затем существующий и новый артикул. Последний слот и существующий артикул принимаются; новый возвращает US_ERR_RANGE без изменения корзины и защитных областей. */
+/* Проверяет заполнение корзины и добавление товара с уже имеющимся артикулом. */
 static void test_cart_capacity_and_existing_item(void) {
     struct guarded_cart {
         unsigned long before;
@@ -2450,7 +2310,7 @@ static void test_cart_capacity_and_existing_item(void) {
         MT_ASSERT_INT_EQ(US_OK, us_product_init(&products[i], sku, "Item", 100, 5));
     }
     for (i = 0; i < US_CART_MAX; ++i) {
-        /* At the final insertion exactly 15 slots are occupied (C-014). */
+        /* Перед последним добавлением занято ровно 15 мест (C-014). */
         if (i == US_CART_MAX - 1) MT_ASSERT_INT_EQ(US_CART_MAX - 1, guarded.cart.count);
         MT_ASSERT_INT_EQ(US_OK, us_cart_add(&guarded.cart, &products[i], 1));
     }
@@ -2465,10 +2325,8 @@ static void test_cart_capacity_and_existing_item(void) {
     MT_ASSERT_INT_EQ(654321UL, guarded.after);
 }
 
-/* Requirement: removing a cart item must stay within the cart array.
- * Category: boundary. Input: a full cart, remove its last SKU.
- * Expected: US_OK, count decreases by one, preceding lines stay intact,
- * and no out-of-bounds read occurs. */
+/* Граничный сценарий: из полной корзины удаляется последняя позиция. Ожидается US_OK, уменьшение количества позиций, сохранение остальных и отсутствие чтения за границами массива. */
+/* Проверяет удаление последней позиции из полной корзины. */
 static void test_cart_remove_last_from_full_cart(void) {
     us_cart_t cart = {0};
     us_product_t products[US_CART_MAX] = {0};
@@ -2487,9 +2345,8 @@ static void test_cart_remove_last_from_full_cart(void) {
     }
 }
 
-/* Requirement: removal at capacity stays within the array (C-018).
- * Category: integration/boundary. Input: full cart, remove the first SKU.
- * Expected: US_OK, count 15 and the remaining positions stay in order. */
+/* Интеграционный граничный сценарий C-018: из полной корзины удаляется первая позиция. Ожидается US_OK, 15 позиций и сохранение их порядка. */
+/* Проверяет удаление первой позиции из полной корзины. */
 static void test_cart_remove_first_from_full_cart(void) {
     us_cart_t cart = {0};
     us_product_t products[US_CART_MAX] = {0};
@@ -2508,9 +2365,8 @@ static void test_cart_remove_first_from_full_cart(void) {
     }
 }
 
-/* Requirement: cart prices and representable subtotals use int64_t.
- * Category: boundary. Input: two units at 1500000000 cents each.
- * Expected: subtotal 3000000000 cents; the cart and product remain unchanged. */
+/* Граничный сценарий: две единицы по 1500000000 центов. Ожидается сумма 3000000000 без изменения корзины и товара. */
+/* Проверяет расчёт суммы корзины, превышающей INT_MAX. */
 static void test_cart_subtotal_above_int_max(void) {
     us_product_t product = {0};
     us_cart_t cart = {0};
@@ -2525,9 +2381,8 @@ static void test_cart_subtotal_above_int_max(void) {
     MT_ASSERT_TRUE(memcmp(&product, &product_before, sizeof(product)) == 0);
 }
 
-/* Requirement: subtotal arithmetic must not overflow int64_t.
- * Category: boundary. Input: INT64_MAX cents with quantity two.
- * Expected: US_ERR_RANGE; cart and output price remain unchanged. */
+/* Граничный сценарий: цена INT64_MAX и количество 2. Ожидается US_ERR_RANGE без изменения корзины и выходной цены. */
+/* Проверяет обнаружение переполнения при умножении цены на количество. */
 static void test_cart_subtotal_rejects_multiplication_overflow(void) {
     us_product_t product = {0};
     us_cart_t cart = {0};
@@ -2542,9 +2397,8 @@ static void test_cart_subtotal_rejects_multiplication_overflow(void) {
     MT_ASSERT_INT_EQ(2, cart.lines[0].quantity);
 }
 
-/* Requirement: subtotal arithmetic must not overflow int64_t.
- * Category: boundary. Input: INT64_MAX cents plus one cent.
- * Expected: US_ERR_RANGE; both cart lines remain unchanged. */
+/* Граничный сценарий: цена INT64_MAX и ещё один цент. Ожидается US_ERR_RANGE без изменения обеих позиций корзины. */
+/* Проверяет обнаружение переполнения при сложении стоимости позиций корзины. */
 static void test_cart_subtotal_rejects_addition_overflow(void) {
     us_product_t a = {0};
     us_product_t b = {0};
